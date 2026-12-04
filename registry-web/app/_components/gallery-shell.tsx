@@ -19,6 +19,7 @@ import {
   TerminalIcon,
 } from "lucide-react"
 
+import { REGISTRY_BASE_URL } from "@/app/_lib/registry-base"
 import {
   DENSITY_PRESETS,
   THEME_PRESETS,
@@ -85,7 +86,7 @@ export function SingleComponentCard({
 
   function handleQuickCopy(e: React.MouseEvent) {
     e.stopPropagation()
-    const cmd = `npx shadcn@latest add http://localhost:3000/r/${item.registryName}.json`
+    const cmd = `npx shadcn@latest add ${REGISTRY_BASE_URL}/r/${item.registryName}.json`
     navigator.clipboard.writeText(cmd).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 1600)
@@ -176,7 +177,7 @@ export function SingleComponentInspectorSheet({
   const [copiedCode, setCopiedCode] = React.useState(false)
 
   const cliCmd = item
-    ? `npx shadcn@latest add http://localhost:3000/r/${item.registryName}.json`
+    ? `npx shadcn@latest add ${REGISTRY_BASE_URL}/r/${item.registryName}.json`
     : ""
 
   return (
@@ -331,7 +332,7 @@ export function PreviewBooth({
   const [copiedCmd, setCopiedCmd] = React.useState(false)
 
   const cliCommand = registryName
-    ? `npx shadcn@latest add http://localhost:3000/r/${registryName}.json`
+    ? `npx shadcn@latest add ${REGISTRY_BASE_URL}/r/${registryName}.json`
     : ""
 
   function copyInstall() {

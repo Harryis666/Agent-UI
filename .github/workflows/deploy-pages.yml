@@ -1,0 +1,81 @@
+name: Deploy gallery to GitHub Pages
+
+# 组件走廊（registry-web 的 app/ 画廊）+ 注册表端点（public/r/*.json）
+# 一起静态导出到 out/，再发布为 GitHub Pages 站点：
+#   https://<owner>.github.io/Agent-UI/
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "registry-web/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+env:
+  # 项目站点挂在 /Agent-UI 子路径；next.config.mjs 用它设置 basePath
+  NEXT_PUBLIC_BASE_PATH: /Agent-UI
+  # 走廊里展示/复制的 npx shadcn add 命令要指向线上注册表，而不是 localhost
+  NEXT_PUBLIC_REGISTRY_BASE: https://yangaeronautics.github.io/Agent-UI
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: registry-web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: registry-web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build registry + static export
+        run: pnpm build
+
+      - name: Verify static export
+        run: |
+          set -euo pipefail
+          test -f out/index.html
+          test -d out/r
+          # basePath 必须生效，否则 Pages 子路径下 _next 资产会 404
+          grep -q '/Agent-UI/_next/' out/index.html
+          echo "export ok: $(find out -type f | wc -l) files"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: registry-web/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

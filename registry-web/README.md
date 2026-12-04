@@ -14,3 +14,32 @@
   - SSR 安全、跨组件同步并持久化 `skin`、`mode` 与 `density`
 
 详见工作区根目录 `AGENTS.md`。
+
+## 线上预览：GitHub Pages
+
+仓库推送到 `main` 后，`.github/workflows/deploy-pages.yml` 会自动：
+
+1. `pnpm install --frozen-lockfile` + `pnpm build`（`registry:build` 生成 `public/r/*.json`，随后 `next build` 静态导出到 `out/`）
+2. 校验导出产物里带 `/Agent-UI/_next/` 前缀（确认 basePath 生效）
+3. 上传 artifact 并通过 `actions/deploy-pages` 发布
+
+- 走廊地址：<https://yangaeronautics.github.io/Agent-UI/>
+- 注册表端点：`https://yangaeronautics.github.io/Agent-UI/r/<资产名>.json`
+  - 例：`npx shadcn@latest add https://yangaeronautics.github.io/Agent-UI/r/button.json`
+
+本地开发不受影响（`pnpm dev` 仍是 `http://localhost:3000`，安装命令也指向 localhost）。
+两个部署期变量决定线上行为：
+
+| 变量 | 作用 | 本地默认 |
+| --- | --- | --- |
+| `NEXT_PUBLIC_BASE_PATH` | Next 的 `basePath`，项目站点跑在 `/Agent-UI` 子路径 | 空（根路径） |
+| `NEXT_PUBLIC_REGISTRY_BASE` | 走廊里展示的 `npx shadcn add` 命令的域名前缀 | `http://localhost:3000` |
+
+手动复现一次线上构建：
+
+```bash
+cd registry-web
+NEXT_PUBLIC_BASE_PATH=/Agent-UI NEXT_PUBLIC_REGISTRY_BASE=https://yangaeronautics.github.io/Agent-UI pnpm build
+# 产物在 registry-web/out，任意静态服务器即可预览
+npx serve out
+```
