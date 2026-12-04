@@ -1,0 +1,16 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-ai-profile-data",
+  "title": "block-ai-profile-data",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/ai-profile/ai-profile-data.ts",
+      "content": "/**\n * AI Profile 复合块的确定性 mock 数据。\n *\n * 全部数据均为常量或纯函数，无 Math.random / Date.now，保证 SSR 与客户端\n * 首帧一致。所有展示组件都通过 Props 接收这些数据（默认值来自本文件），\n * 可在外部替换为真实接口返回值。\n */\n\nexport const MONTH_NAMES = [\n  \"January\", \"February\", \"March\", \"April\", \"May\", \"June\",\n  \"July\", \"August\", \"September\", \"October\", \"November\", \"December\",\n];\n\n/** 柱状图轨道高 206px；设计稿中最高柱为 158px。 */\nexport const AGENTS_TRACK_HEIGHT = 206;\nexport const AGENTS_MAX_BAR = 158;\n/** 零活跃日渲染 4px 的灰色短柱。 */\nexport const AGENTS_ZERO_BAR = 4;\n\n/** 12 月的柱子高度直接取自设计稿，30 根 —— 每天一根，0 表示当天无 agent。 */\nconst DECEMBER_BARS = [\n  73, 141, 118, 0, 118, 18, 0, 0, 0, 95,\n  0, 158, 78, 45, 0, 45, 135, 88, 0, 0,\n  107, 21, 45, 105, 87, 66, 19, 128, 98, 34,\n];\n\n/** 小型 bit-mixing 哈希，与贡献热力图同一套配方。 */\nfunction hash(a: number, b: number) {\n  let h = a * 374761393 + b * 668265263;\n  h = Math.imul(h ^ (h >>> 13), 1274126177);\n  return (h ^ (h >>> 16)) >>> 0;\n}\n\n/** 返回某月 30 根日柱高度（px）；12 月为设计稿原值。 */\nexport function agentBarsFor(month: number): number[] {\n  if (month === 11) return DECEMBER_BARS;\n  return Array.from({ length: 30 }, (_, day) => {\n    const seed = hash(month + 1, day + 7);\n    if (seed % 4 === 0) return 0;\n    return 18 + (seed % (AGENTS_MAX_BAR - 18));\n  });\n}\n\n/** 每月的 agent 总数；12 月与设计稿的 “32 agents” 一致。 */\nexport function agentCountFor(month: number): number {\n  if (month === 11) return 32;\n  return 22 + (hash(month + 3, 17) % 27);\n}\n\n/**\n * Token 折线：30 天日用量（百万），从 Jun 14 起。\n * 刻意做成有间歇的突发型序列 —— 早期会话衰减、长空档、孤立尖峰、月末大推。\n */\nexport const TOKENS_SERIES = [\n  34.2, 28.6, 6.1, 0, 0, 0, 0, 0, 0, 0,\n  0, 0, 31.4, 4.8, 2.2, 1.1, 5.6, 1.4, 0.8, 42.1,\n  51.8, 48.3, 33.6, 9.2, 3.4, 18.7, 25.3, 37.9, 30.2, 24.6,\n].map((value, i) => ({ day: i, value }));\n\n/** 个人资料卡片的默认文案与数据。 */\nexport const AI_PROFILE = {\n  name: \"Mertcan Esmergül\",\n  handle: \"@sitenley\",\n  initials: \"M\",\n  badge: \"PRO\",\n  contributionsLabel: \"Contributions this year\",\n  contributionsTotal: 7462,\n  change: \"+14.8%\",\n  activityLabel: \"Activity\",\n  /** 不提供封面图时，卡片改用主题 token 渐变作为封面。 */\n  coverSrc: \"\",\n} as const;\n\nexport const AI_PROFILE_STATS: { value: string; label: string }[] = [\n  { value: \"9B\", label: \"Lifetime tokens\" },\n  { value: \"562.7M\", label: \"Peak tokens\" },\n  { value: \"12h 54m\", label: \"Longest task\" },\n  { value: \"62 days\", label: \"Top streak\" },\n];\n\n/** 贡献热力图的默认列数（资料卡 38 列，dashboard 卡片 37 列）。 */\nexport const AI_PROFILE_CONTRIBUTION_COLUMNS = 38;\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/ai-profile/ai-profile-data.ts"
+    }
+  ],
+  "type": "registry:block"
+}

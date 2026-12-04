@@ -1,0 +1,18 @@
+{
+  "title": "Agent Thinking Indicator",
+  "description": "智能体思考态微动效指示器（支持 wave/spin/stars/infinity 变体、流光文案与等宽秒表，自动适配三皮肤 --glow 微光）",
+  "css": {
+    "@keyframes fx-star-twinkle": {
+      "0%, 100%": { "opacity": "0.16", "transform": "scale(0.65)" },
+      "50%": { "opacity": "1", "transform": "scale(1)" }
+    },
+    "@keyframes fx-infinity-comet": {
+      "from": { "stroke-dashoffset": "0" },
+      "to": { "stroke-dashoffset": "-100" }
+    },
+    "@keyframes fx-text-shimmer": {
+      "0%": { "background-position": "100% 50%" },
+      "100%": { "background-position": "-100% 50%" }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "fx-agent-thinking",
+  "title": "Agent Thinking Indicator",
+  "description": "智能体思考态微动效指示器（支持 wave/spin/stars/infinity 变体、流光文案与等宽秒表，自动适配三皮肤 --glow 微光）",
+  "dependencies": [],
+  "registryDependencies": [
+    "use-motion-config",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/motion/text/agent-thinking.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { useMotionConfig } from \"@/registry/hooks/use-motion-config\"\nimport { cn } from \"@/registry/lib/utils\"\n\nexport type AgentThinkingVariant = \"wave\" | \"spin\" | \"stars\" | \"infinity\"\nexport type AgentThinkingTone =\n  | \"subtle\"\n  | \"default\"\n  | \"primary\"\n  | \"accent\"\n  | \"success\"\n  | \"warning\"\n\nexport interface AgentThinkingProps extends React.ComponentProps<\"div\"> {\n  /** 动画变体：对角点阵波浪 | 顺时针点阵 | 星光闪烁 | 莫比乌斯彗星轨 */\n  variant?: AgentThinkingVariant\n  /** 状态文案，如 \"正在深度推理\" 或 \"正在检索知识库\" */\n  label?: string\n  /** 语义色调，accent 自动绑定当前皮肤的 --glow 微光色 */\n  tone?: AgentThinkingTone\n  /** 是否开启文案流光扫过效果 */\n  shimmer?: boolean\n  /** 是否显示挂载以来的实时秒表计时 */\n  showTimer?: boolean\n}\n\nconst TONE_COLORS: Record<AgentThinkingTone, string> = {\n  subtle: \"color-mix(in oklab, var(--muted-foreground) 72%, transparent)\",\n  default: \"var(--muted-foreground)\",\n  primary: \"var(--foreground)\",\n  accent: \"var(--glow, var(--primary))\",\n  success: \"var(--success)\",\n  warning: \"var(--warning)\",\n}\n\nconst VARIANT_TONE: Record<AgentThinkingVariant, AgentThinkingTone> = {\n  wave: \"accent\",\n  spin: \"default\",\n  stars: \"accent\",\n  infinity: \"accent\",\n}\n\n/* ------------------------------------------------------------------- dots */\n\nconst DOTS_GRID = 3\nconst DOTS_SIZE = 4\nconst DOTS_GAP = 2\nconst DOTS_TICK_MS = 85\nconst DOTS_FADE_MS = 220\nconst DOTS_TRAIL = 0.32\nconst DOTS_MIN_OPACITY = 0.14\nconst DOTS_PHASE_STEP = 1 / 8\n\nconst DOTS_SEED = [0.55, 0.3, 0.15, 0.85, 0.55, 0.3, 1, 0.85, 0.55]\n\nfunction dotScalar(variant: \"wave\" | \"spin\", col: number, row: number) {\n  const m = DOTS_GRID - 1\n  if (variant === \"wave\") {\n    return ((col + row) / (2 * m)) * (DOTS_GRID / (DOTS_GRID + 1))\n  }\n  const center = m / 2\n  return (Math.atan2(row - center, col - center) / (2 * Math.PI) + 1) % 1\n}\n\nfunction dotOpacities(variant: \"wave\" | \"spin\", phase: number) {\n  return Array.from({ length: DOTS_GRID * DOTS_GRID }, (_, i) => {\n    const s = dotScalar(variant, i % DOTS_GRID, Math.floor(i / DOTS_GRID))\n    const behind = (phase - s + 1) % 1\n    const lit = Math.max(0, 1 - behind / DOTS_TRAIL) ** 1.5\n    return DOTS_MIN_OPACITY + (1 - DOTS_MIN_OPACITY) * lit\n  })\n}\n\nfunction DotsIndicator({\n  variant,\n  animate,\n}: {\n  variant: \"wave\" | \"spin\"\n  animate: boolean\n}) {\n  const [opacities, setOpacities] = React.useState<number[]>(DOTS_SEED)\n\n  React.useEffect(() => {\n    if (!animate) {\n      setOpacities(DOTS_SEED)\n      return\n    }\n    let phase = 0\n    const id = window.setInterval(() => {\n      phase = (phase + DOTS_PHASE_STEP) % 1\n      setOpacities(dotOpacities(variant, phase))\n    }, DOTS_TICK_MS)\n    return () => window.clearInterval(id)\n  }, [variant, animate])\n\n  return (\n    <span\n      aria-hidden=\"true\"\n      data-slot=\"fx-agent-thinking-dots\"\n      className=\"grid shrink-0\"\n      style={{\n        gridTemplateColumns: `repeat(${DOTS_GRID}, ${DOTS_SIZE}px)`,\n        gap: DOTS_GAP,\n      }}\n    >\n      {opacities.map((opacity, i) => (\n        <span\n          key={i}\n          className=\"rounded-[1px] bg-current\"\n          style={{\n            width: DOTS_SIZE,\n            height: DOTS_SIZE,\n            opacity,\n            transition: animate ? `opacity ${DOTS_FADE_MS}ms ease` : undefined,\n          }}\n        />\n      ))}\n    </span>\n  )\n}\n\n/* ------------------------------------------------------------------ stars */\n\nconst STAR_PERIOD_S = 1.4\nconst STAR_SIZE = 14\nconst STAR_LAYOUT = [\n  { x: 50, y: 46, scale: 1 },\n  { x: 18, y: 22, scale: 0.55 },\n  { x: 82, y: 26, scale: 0.45 },\n  { x: 78, y: 76, scale: 0.55 },\n  { x: 22, y: 78, scale: 0.4 },\n]\nconst STAR_PATH =\n  \"M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z\"\n\nfunction StarsIndicator({ animate }: { animate: boolean }) {\n  const box = STAR_SIZE * 1.5\n  return (\n    <span\n      aria-hidden=\"true\"\n      data-slot=\"fx-agent-thinking-stars\"\n      className=\"relative block shrink-0\"\n      style={{ width: box, height: box }}\n    >\n      {STAR_LAYOUT.map((star, i) => {\n        const size = STAR_SIZE * star.scale\n        return (\n          <svg\n            key={i}\n            viewBox=\"0 0 24 24\"\n            className={cn(\"absolute\", animate && \"fx-thinking-star\")}\n            style={{\n              width: size,\n              height: size,\n              left: `${star.x}%`,\n              top: `${star.y}%`,\n              marginLeft: -size / 2,\n              marginTop: -size / 2,\n              animationDuration: `${STAR_PERIOD_S}s`,\n              animationDelay: `${(i * STAR_PERIOD_S * 0.7) / STAR_LAYOUT.length}s`,\n            }}\n          >\n            <path d={STAR_PATH} fill=\"currentColor\" />\n          </svg>\n        )\n      })}\n    </span>\n  )\n}\n\n/* --------------------------------------------------------------- infinity */\n\nconst INFINITY_WIDTH = 32\nconst INFINITY_TRAIL = 14\nconst INFINITY_STROKE = 2.75\nconst INFINITY_DURATION_S = 1.25\nconst INFINITY_PATH =\n  \"M28 14C33 5 47 5 47 14C47 23 33 23 28 14C23 5 9 5 9 14C9 23 23 23 28 14Z\"\n\nfunction InfinityIndicator({ animate }: { animate: boolean }) {\n  return (\n    <svg\n      aria-hidden=\"true\"\n      data-slot=\"fx-agent-thinking-infinity\"\n      viewBox=\"0 0 56 28\"\n      className=\"shrink-0\"\n      style={{\n        width: INFINITY_WIDTH,\n        height: INFINITY_WIDTH / 2,\n        margin: \"0 -4px\",\n      }}\n    >\n      <path\n        d={INFINITY_PATH}\n        fill=\"none\"\n        stroke=\"currentColor\"\n        strokeWidth={INFINITY_STROKE}\n        opacity={0.18}\n      />\n      <path\n        d={INFINITY_PATH}\n        pathLength={100}\n        fill=\"none\"\n        stroke=\"currentColor\"\n        strokeWidth={INFINITY_STROKE}\n        strokeLinecap=\"round\"\n        strokeDasharray={`${INFINITY_TRAIL} ${100 - INFINITY_TRAIL}`}\n        className={cn(animate && \"fx-thinking-comet\")}\n        style={{ animationDuration: `${INFINITY_DURATION_S}s` }}\n      />\n    </svg>\n  )\n}\n\n/* ------------------------------------------------------------------ timer */\n\nfunction ElapsedTimer({ active }: { active: boolean }) {\n  const [elapsed, setElapsed] = React.useState(0)\n\n  React.useEffect(() => {\n    if (!active) return\n    const started = performance.now()\n    const id = window.setInterval(\n      () => setElapsed((performance.now() - started) / 1000),\n      100\n    )\n    return () => window.clearInterval(id)\n  }, [active])\n\n  return (\n    <span\n      data-slot=\"fx-agent-thinking-timer\"\n      className=\"font-mono text-xs text-muted-foreground/80 tabular-nums\"\n    >\n      {elapsed.toFixed(1)}s\n    </span>\n  )\n}\n\n/* ----------------------------------------------------------------- root */\n\nexport function AgentThinking({\n  variant = \"wave\",\n  label = \"正在思考\",\n  tone,\n  shimmer = true,\n  showTimer = true,\n  className,\n  ref: forwardedRef,\n  ...props\n}: AgentThinkingProps) {\n  const { ref, shouldAnimate, isDocumentVisible } =\n    useMotionConfig<HTMLDivElement>(forwardedRef)\n  const resolvedColor = TONE_COLORS[tone ?? VARIANT_TONE[variant]]\n\n  return (\n    <div\n      {...props}\n      ref={ref}\n      role=\"status\"\n      data-slot=\"fx-agent-thinking\"\n      data-variant={variant}\n      className={cn(\"inline-flex items-center gap-2.5 text-sm\", className)}\n      style={\n        {\n          color: resolvedColor,\n          \"--fx-thinking-color\": resolvedColor,\n          ...props.style,\n        } as React.CSSProperties\n      }\n    >\n      {(variant === \"wave\" || variant === \"spin\") && (\n        <DotsIndicator variant={variant} animate={shouldAnimate} />\n      )}\n      {variant === \"stars\" && <StarsIndicator animate={shouldAnimate} />}\n      {variant === \"infinity\" && <InfinityIndicator animate={shouldAnimate} />}\n      <span\n        data-slot=\"fx-agent-thinking-label\"\n        className={cn(\n          \"font-medium text-foreground/90\",\n          shimmer && shouldAnimate && \"fx-thinking-shimmer\"\n        )}\n      >\n        {label}\n      </span>\n      {showTimer && <ElapsedTimer active={isDocumentVisible} />}\n    </div>\n  )\n}\n",
+      "type": "registry:ui",
+      "target": "components/motion/text/agent-thinking.tsx"
+    }
+  ],
+  "css": {
+    "@keyframes fx-star-twinkle": {
+      "0%, 100%": {
+        "opacity": "0.16",
+        "transform": "scale(0.65)"
+      },
+      "50%": {
+        "opacity": "1",
+        "transform": "scale(1)"
+      }
+    },
+    "@keyframes fx-infinity-comet": {
+      "from": {
+        "stroke-dashoffset": "0"
+      },
+      "to": {
+        "stroke-dashoffset": "-100"
+      }
+    },
+    "@keyframes fx-text-shimmer": {
+      "0%": {
+        "background-position": "100% 50%"
+      },
+      "100%": {
+        "background-position": "-100% 50%"
+      }
+    }
+  },
+  "type": "registry:ui"
+}

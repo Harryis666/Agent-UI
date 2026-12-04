@@ -1,0 +1,1936 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "my-agent-ui",
+  "homepage": "http://localhost:3000",
+  "items": [
+    {
+      "name": "theme-caffeine",
+      "type": "registry:theme",
+      "title": "Caffeine (Warm Editorial)",
+      "description": "羊皮暖白与意式深咖阅读主题，已修复暗色侧边栏色温与 5 阶琥珀咖啡图表色，适用于 AI 深度研究、知识库与长对话。",
+      "cssVars": {
+        "theme": {
+          "radius": "0.5rem"
+        },
+        "light": {
+          "background": "oklch(0.982 0.004 75)",
+          "foreground": "oklch(0.2435 0.01 50)",
+          "card": "oklch(0.993 0.002 75)",
+          "card-foreground": "oklch(0.2435 0.01 50)",
+          "popover": "oklch(0.993 0.002 75)",
+          "popover-foreground": "oklch(0.2435 0.01 50)",
+          "primary": "oklch(0.4341 0.0392 41.99)",
+          "primary-foreground": "oklch(0.99 0.003 75)",
+          "secondary": "oklch(0.92 0.045 74.37)",
+          "secondary-foreground": "oklch(0.35 0.068 40.83)",
+          "muted": "oklch(0.952 0.008 72)",
+          "muted-foreground": "oklch(0.503 0.018 52)",
+          "accent": "oklch(0.935 0.016 72)",
+          "accent-foreground": "oklch(0.2435 0.01 50)",
+          "destructive": "oklch(0.58 0.195 30)",
+          "destructive-foreground": "oklch(0.99 0 0)",
+          "success": "oklch(0.52 0.13 152)",
+          "success-foreground": "oklch(0.99 0 0)",
+          "warning": "oklch(0.66 0.165 62)",
+          "warning-foreground": "oklch(0.20 0.04 45)",
+          "info": "oklch(0.53 0.15 245)",
+          "info-foreground": "oklch(0.99 0 0)",
+          "glow": "oklch(0.68 0.15 65)",
+          "border": "oklch(0.888 0.012 70)",
+          "input": "oklch(0.888 0.012 70)",
+          "ring": "oklch(0.4341 0.0392 41.99)",
+          "chart-1": "oklch(0.76 0.14 72)",
+          "chart-2": "oklch(0.64 0.15 56)",
+          "chart-3": "oklch(0.52 0.11 45)",
+          "chart-4": "oklch(0.43 0.05 42)",
+          "chart-5": "oklch(0.70 0.06 85)",
+          "radius": "0.5rem",
+          "sidebar": "oklch(0.968 0.007 72)",
+          "sidebar-foreground": "oklch(0.265 0.012 50)",
+          "sidebar-primary": "oklch(0.4341 0.0392 41.99)",
+          "sidebar-primary-foreground": "oklch(0.99 0.003 75)",
+          "sidebar-accent": "oklch(0.94 0.015 72)",
+          "sidebar-accent-foreground": "oklch(0.2435 0.01 50)",
+          "sidebar-border": "oklch(0.905 0.01 70)",
+          "sidebar-ring": "oklch(0.62 0.05 55)"
+        },
+        "dark": {
+          "background": "oklch(0.182 0.007 55)",
+          "foreground": "oklch(0.949 0.006 75)",
+          "card": "oklch(0.222 0.009 55)",
+          "card-foreground": "oklch(0.949 0.006 75)",
+          "popover": "oklch(0.252 0.010 55)",
+          "popover-foreground": "oklch(0.949 0.006 75)",
+          "primary": "oklch(0.905 0.055 68)",
+          "primary-foreground": "oklch(0.20 0.025 45)",
+          "secondary": "oklch(0.316 0.019 63.7)",
+          "secondary-foreground": "oklch(0.925 0.052 66.17)",
+          "muted": "oklch(0.255 0.009 55)",
+          "muted-foreground": "oklch(0.74 0.015 68)",
+          "accent": "oklch(0.29 0.014 58)",
+          "accent-foreground": "oklch(0.949 0.006 75)",
+          "destructive": "oklch(0.68 0.185 28)",
+          "destructive-foreground": "oklch(0.99 0 0)",
+          "success": "oklch(0.65 0.15 152)",
+          "success-foreground": "oklch(0.16 0.03 152)",
+          "warning": "oklch(0.76 0.16 68)",
+          "warning-foreground": "oklch(0.20 0.04 45)",
+          "info": "oklch(0.66 0.15 245)",
+          "info-foreground": "oklch(0.15 0.03 245)",
+          "glow": "oklch(0.76 0.14 70)",
+          "border": "oklch(1 0 0 / 10%)",
+          "input": "oklch(1 0 0 / 15%)",
+          "ring": "oklch(0.905 0.055 68)",
+          "chart-1": "oklch(0.84 0.12 75)",
+          "chart-2": "oklch(0.73 0.15 62)",
+          "chart-3": "oklch(0.62 0.13 50)",
+          "chart-4": "oklch(0.52 0.08 45)",
+          "chart-5": "oklch(0.78 0.05 85)",
+          "sidebar": "oklch(0.155 0.008 55)",
+          "sidebar-foreground": "oklch(0.949 0.006 75)",
+          "sidebar-primary": "oklch(0.76 0.14 70)",
+          "sidebar-primary-foreground": "oklch(0.18 0.03 45)",
+          "sidebar-accent": "oklch(0.245 0.012 58)",
+          "sidebar-accent-foreground": "oklch(0.949 0.006 75)",
+          "sidebar-border": "oklch(1 0 0 / 9%)",
+          "sidebar-ring": "oklch(0.76 0.14 70)"
+        }
+      }
+    },
+    {
+      "name": "theme-mono",
+      "type": "registry:theme",
+      "title": "Mono (Technical Terminal)",
+      "description": "零阴影扁平线框 + 中英等宽极客终端主题，已修复暗色白边 Bug、主按钮对比度与 5 阶银灰图表色阶。",
+      "cssVars": {
+        "theme": {
+          "radius": "0.375rem"
+        },
+        "light": {
+          "background": "oklch(1 0 0)",
+          "foreground": "oklch(0.145 0 0)",
+          "card": "oklch(1 0 0)",
+          "card-foreground": "oklch(0.145 0 0)",
+          "popover": "oklch(1 0 0)",
+          "popover-foreground": "oklch(0.145 0 0)",
+          "primary": "oklch(0.22 0 0)",
+          "primary-foreground": "oklch(0.985 0 0)",
+          "secondary": "oklch(0.96 0 0)",
+          "secondary-foreground": "oklch(0.18 0 0)",
+          "muted": "oklch(0.96 0 0)",
+          "muted-foreground": "oklch(0.50 0 0)",
+          "accent": "oklch(0.94 0 0)",
+          "accent-foreground": "oklch(0.145 0 0)",
+          "destructive": "oklch(0.577 0.245 27.325)",
+          "destructive-foreground": "oklch(0.985 0 0)",
+          "success": "oklch(0.50 0.14 150)",
+          "success-foreground": "oklch(0.985 0 0)",
+          "warning": "oklch(0.65 0.16 60)",
+          "warning-foreground": "oklch(0.16 0 0)",
+          "info": "oklch(0.52 0.18 255)",
+          "info-foreground": "oklch(0.985 0 0)",
+          "glow": "oklch(0.60 0 0)",
+          "border": "oklch(0.89 0 0)",
+          "input": "oklch(0.89 0 0)",
+          "ring": "oklch(0.55 0 0)",
+          "chart-1": "oklch(0.22 0 0)",
+          "chart-2": "oklch(0.40 0 0)",
+          "chart-3": "oklch(0.56 0 0)",
+          "chart-4": "oklch(0.72 0 0)",
+          "chart-5": "oklch(0.84 0 0)",
+          "radius": "0.375rem",
+          "sidebar": "oklch(0.978 0 0)",
+          "sidebar-foreground": "oklch(0.145 0 0)",
+          "sidebar-primary": "oklch(0.18 0 0)",
+          "sidebar-primary-foreground": "oklch(0.985 0 0)",
+          "sidebar-accent": "oklch(0.94 0 0)",
+          "sidebar-accent-foreground": "oklch(0.18 0 0)",
+          "sidebar-border": "oklch(0.89 0 0)",
+          "sidebar-ring": "oklch(0.55 0 0)"
+        },
+        "dark": {
+          "background": "oklch(0.145 0 0)",
+          "foreground": "oklch(0.98 0 0)",
+          "card": "oklch(0.195 0 0)",
+          "card-foreground": "oklch(0.98 0 0)",
+          "popover": "oklch(0.24 0 0)",
+          "popover-foreground": "oklch(0.98 0 0)",
+          "primary": "oklch(0.92 0 0)",
+          "primary-foreground": "oklch(0.145 0 0)",
+          "secondary": "oklch(0.26 0 0)",
+          "secondary-foreground": "oklch(0.98 0 0)",
+          "muted": "oklch(0.25 0 0)",
+          "muted-foreground": "oklch(0.69 0 0)",
+          "accent": "oklch(0.31 0 0)",
+          "accent-foreground": "oklch(0.98 0 0)",
+          "destructive": "oklch(0.704 0.191 22.216)",
+          "destructive-foreground": "oklch(0.145 0 0)",
+          "success": "oklch(0.66 0.16 152)",
+          "success-foreground": "oklch(0.145 0 0)",
+          "warning": "oklch(0.77 0.16 68)",
+          "warning-foreground": "oklch(0.145 0 0)",
+          "info": "oklch(0.66 0.17 255)",
+          "info-foreground": "oklch(0.145 0 0)",
+          "glow": "oklch(0.85 0 0)",
+          "border": "oklch(0.28 0 0)",
+          "input": "oklch(0.34 0 0)",
+          "ring": "oklch(0.60 0 0)",
+          "chart-1": "oklch(0.90 0 0)",
+          "chart-2": "oklch(0.74 0 0)",
+          "chart-3": "oklch(0.58 0 0)",
+          "chart-4": "oklch(0.44 0 0)",
+          "chart-5": "oklch(0.32 0 0)",
+          "sidebar": "oklch(0.12 0 0)",
+          "sidebar-foreground": "oklch(0.98 0 0)",
+          "sidebar-primary": "oklch(0.92 0 0)",
+          "sidebar-primary-foreground": "oklch(0.145 0 0)",
+          "sidebar-accent": "oklch(0.24 0 0)",
+          "sidebar-accent-foreground": "oklch(0.98 0 0)",
+          "sidebar-border": "oklch(0.26 0 0)",
+          "sidebar-ring": "oklch(0.60 0 0)"
+        }
+      }
+    },
+    {
+      "name": "theme-studio",
+      "type": "registry:theme",
+      "title": "Studio (Default Flagship)",
+      "description": "高对比极简黑白骨架配 5 阶科技靛蓝图表与 OLED 四阶深色层次，适用于 AI 智能体主力工作台与 SaaS 看板。",
+      "cssVars": {
+        "theme": {
+          "radius": "0.625rem"
+        },
+        "light": {
+          "background": "oklch(1 0 0)",
+          "foreground": "oklch(0.145 0 0)",
+          "card": "oklch(1 0 0)",
+          "card-foreground": "oklch(0.145 0 0)",
+          "popover": "oklch(1 0 0)",
+          "popover-foreground": "oklch(0.145 0 0)",
+          "primary": "oklch(0.205 0 0)",
+          "primary-foreground": "oklch(0.985 0 0)",
+          "secondary": "oklch(0.97 0 0)",
+          "secondary-foreground": "oklch(0.205 0 0)",
+          "muted": "oklch(0.965 0 0)",
+          "muted-foreground": "oklch(0.52 0 0)",
+          "accent": "oklch(0.965 0 0)",
+          "accent-foreground": "oklch(0.205 0 0)",
+          "destructive": "oklch(0.577 0.245 27.325)",
+          "destructive-foreground": "oklch(0.985 0 0)",
+          "success": "oklch(0.527 0.154 150.07)",
+          "success-foreground": "oklch(0.985 0 0)",
+          "warning": "oklch(0.666 0.179 58.32)",
+          "warning-foreground": "oklch(0.18 0.04 50)",
+          "info": "oklch(0.546 0.245 262.88)",
+          "info-foreground": "oklch(0.985 0 0)",
+          "glow": "oklch(0.55 0.22 263)",
+          "border": "oklch(0.922 0 0)",
+          "input": "oklch(0.922 0 0)",
+          "ring": "oklch(0.708 0 0)",
+          "chart-1": "oklch(0.81 0.10 252)",
+          "chart-2": "oklch(0.62 0.19 260)",
+          "chart-3": "oklch(0.55 0.22 263)",
+          "chart-4": "oklch(0.49 0.22 264)",
+          "chart-5": "oklch(0.42 0.18 266)",
+          "radius": "0.625rem",
+          "sidebar": "oklch(0.982 0 0)",
+          "sidebar-foreground": "oklch(0.145 0 0)",
+          "sidebar-primary": "oklch(0.205 0 0)",
+          "sidebar-primary-foreground": "oklch(0.985 0 0)",
+          "sidebar-accent": "oklch(0.96 0 0)",
+          "sidebar-accent-foreground": "oklch(0.205 0 0)",
+          "sidebar-border": "oklch(0.922 0 0)",
+          "sidebar-ring": "oklch(0.708 0 0)"
+        },
+        "dark": {
+          "background": "oklch(0.105 0 0)",
+          "foreground": "oklch(0.985 0 0)",
+          "card": "oklch(0.165 0 0)",
+          "card-foreground": "oklch(0.985 0 0)",
+          "popover": "oklch(0.205 0 0)",
+          "popover-foreground": "oklch(0.985 0 0)",
+          "primary": "oklch(0.922 0 0)",
+          "primary-foreground": "oklch(0.145 0 0)",
+          "secondary": "oklch(0.24 0 0)",
+          "secondary-foreground": "oklch(0.985 0 0)",
+          "muted": "oklch(0.22 0 0)",
+          "muted-foreground": "oklch(0.708 0 0)",
+          "accent": "oklch(0.269 0 0)",
+          "accent-foreground": "oklch(0.985 0 0)",
+          "destructive": "oklch(0.704 0.191 22.216)",
+          "destructive-foreground": "oklch(0.985 0 0)",
+          "success": "oklch(0.648 0.175 152)",
+          "success-foreground": "oklch(0.145 0.03 152)",
+          "warning": "oklch(0.769 0.188 70.08)",
+          "warning-foreground": "oklch(0.18 0.05 55)",
+          "info": "oklch(0.623 0.214 259.82)",
+          "info-foreground": "oklch(0.985 0 0)",
+          "glow": "oklch(0.62 0.21 260)",
+          "border": "oklch(1 0 0 / 12%)",
+          "input": "oklch(1 0 0 / 16%)",
+          "ring": "oklch(0.556 0 0)",
+          "chart-1": "oklch(0.81 0.10 252)",
+          "chart-2": "oklch(0.62 0.19 260)",
+          "chart-3": "oklch(0.55 0.22 263)",
+          "chart-4": "oklch(0.49 0.22 264)",
+          "chart-5": "oklch(0.42 0.18 266)",
+          "sidebar": "oklch(0.075 0 0)",
+          "sidebar-foreground": "oklch(0.985 0 0)",
+          "sidebar-primary": "oklch(0.55 0.22 263)",
+          "sidebar-primary-foreground": "oklch(0.985 0 0)",
+          "sidebar-accent": "oklch(0.18 0 0)",
+          "sidebar-accent-foreground": "oklch(0.985 0 0)",
+          "sidebar-border": "oklch(1 0 0 / 10%)",
+          "sidebar-ring": "oklch(0.556 0 0)"
+        }
+      }
+    },
+    {
+      "name": "scroll-direction",
+      "type": "registry:lib",
+      "title": "scroll-direction",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/scroll-direction.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "template-copy",
+      "type": "registry:lib",
+      "title": "template-copy",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/template-copy.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "utils",
+      "type": "registry:lib",
+      "title": "utils",
+      "dependencies": [
+        "clsx",
+        "tailwind-merge"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/utils.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "use-count-up",
+      "type": "registry:hook",
+      "title": "use-count-up",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/hooks/use-count-up.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "use-mobile",
+      "type": "registry:hook",
+      "title": "use-mobile",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/hooks/use-mobile.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "use-motion-config",
+      "type": "registry:hook",
+      "title": "use-motion-config",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/hooks/use-motion-config.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "use-theme-config",
+      "type": "registry:hook",
+      "title": "use-theme-config",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/hooks/use-theme-config.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "use-token-rgb",
+      "type": "registry:hook",
+      "title": "use-token-rgb",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/hooks/use-token-rgb.ts",
+          "type": "registry:hook"
+        }
+      ]
+    },
+    {
+      "name": "agent-avatar",
+      "type": "registry:ui",
+      "title": "agent-avatar",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-avatar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "alert",
+      "type": "registry:ui",
+      "title": "alert",
+      "dependencies": [
+        "class-variance-authority"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/alert.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "attachment",
+      "type": "registry:ui",
+      "title": "attachment",
+      "dependencies": [
+        "class-variance-authority",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/attachment.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "avatar",
+      "type": "registry:ui",
+      "title": "avatar",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/avatar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "type": "registry:ui",
+      "title": "badge",
+      "dependencies": [
+        "class-variance-authority",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/badge.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "branched-menu",
+      "type": "registry:ui",
+      "title": "branched-menu",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/branched-menu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "bubble",
+      "type": "registry:ui",
+      "title": "bubble",
+      "dependencies": [
+        "class-variance-authority",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/bubble.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "button-group",
+      "type": "registry:ui",
+      "title": "button-group",
+      "dependencies": [
+        "class-variance-authority",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "separator",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/button-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "button",
+      "dependencies": [
+        "class-variance-authority",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "card",
+      "type": "registry:ui",
+      "title": "card",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "carousel",
+      "type": "registry:ui",
+      "title": "carousel",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "direction",
+        "icon-button",
+        "scroll-direction",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/carousel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "chart-card",
+      "type": "registry:ui",
+      "title": "chart-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/chart-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "title": "checkbox",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/checkbox.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "code-block",
+      "type": "registry:ui",
+      "title": "code-block",
+      "dependencies": [
+        "class-variance-authority",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/code-block.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "collapsible",
+      "type": "registry:ui",
+      "title": "collapsible",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/ui/collapsible.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "direction",
+      "type": "registry:ui",
+      "title": "direction",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/ui/direction.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "dropdown-menu",
+      "type": "registry:ui",
+      "title": "dropdown-menu",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/dropdown-menu.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "empty",
+      "type": "registry:ui",
+      "title": "empty",
+      "dependencies": [
+        "class-variance-authority"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/empty.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "field",
+      "type": "registry:ui",
+      "title": "field",
+      "dependencies": [
+        "class-variance-authority"
+      ],
+      "registryDependencies": [
+        "label",
+        "separator",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/field.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "file-upload",
+      "type": "registry:ui",
+      "title": "file-upload",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/file-upload.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "icon-button",
+      "type": "registry:ui",
+      "title": "icon-button",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/icon-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "input-group",
+      "type": "registry:ui",
+      "title": "input-group",
+      "dependencies": [
+        "class-variance-authority"
+      ],
+      "registryDependencies": [
+        "button",
+        "input",
+        "textarea",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/input-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "input",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "item",
+      "type": "registry:ui",
+      "title": "item",
+      "dependencies": [
+        "class-variance-authority",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "separator",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/item.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "kbd",
+      "type": "registry:ui",
+      "title": "kbd",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/kbd.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "label",
+      "type": "registry:ui",
+      "title": "label",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/label.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "marker",
+      "type": "registry:ui",
+      "title": "marker",
+      "dependencies": [
+        "class-variance-authority",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/marker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "message-scroller",
+      "type": "registry:ui",
+      "title": "message-scroller",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/message-scroller.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "message",
+      "type": "registry:ui",
+      "title": "message",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/message.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "pagination",
+      "type": "registry:ui",
+      "title": "pagination",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/pagination.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "popover",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/popover.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "progress",
+      "type": "registry:ui",
+      "title": "progress",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/progress.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:ui",
+      "title": "radio-group",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/radio-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "resizable",
+      "type": "registry:ui",
+      "title": "resizable",
+      "dependencies": [
+        "lucide-react",
+        "react-resizable-panels"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/resizable.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "scroll-area",
+      "type": "registry:ui",
+      "title": "scroll-area",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/scroll-area.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "segmented-control",
+      "type": "registry:ui",
+      "title": "segmented-control",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/segmented-control.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "select",
+      "type": "registry:ui",
+      "title": "select",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/select.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "separator",
+      "type": "registry:ui",
+      "title": "separator",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/separator.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "sheet",
+      "type": "registry:ui",
+      "title": "sheet",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/sheet.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "title": "sidebar",
+      "dependencies": [
+        "class-variance-authority",
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "button",
+        "input",
+        "separator",
+        "sheet",
+        "skeleton",
+        "tooltip",
+        "use-mobile",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/sidebar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:ui",
+      "title": "skeleton",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/skeleton.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "slider",
+      "type": "registry:ui",
+      "title": "slider",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/slider.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "social-button",
+      "type": "registry:ui",
+      "title": "social-button",
+      "dependencies": [],
+      "registryDependencies": [
+        "social-color-logos",
+        "social-providers",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/social-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "social-color-logos",
+      "type": "registry:ui",
+      "title": "social-color-logos",
+      "dependencies": [],
+      "registryDependencies": [
+        "social-providers"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/social-color-logos.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "social-providers",
+      "type": "registry:ui",
+      "title": "social-providers",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/ui/social-providers.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "spinner",
+      "type": "registry:ui",
+      "title": "spinner",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/spinner.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "switch",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/switch.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "type": "registry:ui",
+      "title": "tabs",
+      "dependencies": [
+        "class-variance-authority",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/tabs.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "textarea",
+      "type": "registry:ui",
+      "title": "textarea",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/textarea.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "tooltip",
+      "dependencies": [
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/tooltip.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "trace",
+      "type": "registry:ui",
+      "title": "trace",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "collapsible",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/trace.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "fx-spotlight-card",
+      "type": "registry:ui",
+      "title": "fx-spotlight-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/surfaces/spotlight-card.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/surfaces/spotlight-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-agent-thinking",
+      "type": "registry:ui",
+      "title": "Agent Thinking Indicator",
+      "description": "智能体思考态微动效指示器（支持 wave/spin/stars/infinity 变体、流光文案与等宽秒表，自动适配三皮肤 --glow 微光）",
+      "css": {
+        "@keyframes fx-star-twinkle": {
+          "0%, 100%": {
+            "opacity": "0.16",
+            "transform": "scale(0.65)"
+          },
+          "50%": {
+            "opacity": "1",
+            "transform": "scale(1)"
+          }
+        },
+        "@keyframes fx-infinity-comet": {
+          "from": {
+            "stroke-dashoffset": "0"
+          },
+          "to": {
+            "stroke-dashoffset": "-100"
+          }
+        },
+        "@keyframes fx-text-shimmer": {
+          "0%": {
+            "background-position": "100% 50%"
+          },
+          "100%": {
+            "background-position": "-100% 50%"
+          }
+        }
+      },
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/text/agent-thinking.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/text/agent-thinking.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-count-up",
+      "type": "registry:ui",
+      "title": "fx-count-up",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/text/count-up.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/text/count-up.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-accent-gloss",
+      "type": "registry:block",
+      "title": "block-accent-gloss",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-accent",
+        "block-custom-color-picker",
+        "block-use-accent-selection",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/accent-gloss.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/accent-gloss.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-accent",
+      "type": "registry:block",
+      "title": "block-accent",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/accent.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/accent.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-editor",
+      "type": "registry:block",
+      "title": "block-agent-editor",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "agent-avatar",
+        "block-accent-gloss",
+        "block-agent-preferences",
+        "block-custom-color-picker",
+        "block-data",
+        "block-emotion-picker",
+        "block-model",
+        "block-scroll-surface",
+        "block-shape-arc",
+        "button",
+        "dropdown-menu",
+        "input",
+        "template-copy",
+        "textarea"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/agent-editor.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/agent-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-preferences",
+      "type": "registry:block",
+      "title": "block-agent-preferences",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-data",
+        "block-settings-rows",
+        "button",
+        "segmented-control",
+        "select",
+        "switch",
+        "template-copy"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/agent-preferences.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/agent-preferences.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-custom-color-picker",
+      "type": "registry:block",
+      "title": "block-custom-color-picker",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-accent",
+        "block-use-accent-selection",
+        "dropdown-menu",
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/custom-color-picker.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/custom-color-picker.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-data",
+      "type": "registry:block",
+      "title": "block-data",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-model"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-emotion-picker",
+      "type": "registry:block",
+      "title": "block-emotion-picker",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "block-face",
+        "block-model",
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/emotion-picker.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/emotion-picker.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-face",
+      "type": "registry:block",
+      "title": "block-face",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-model"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/face.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/face.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-model",
+      "type": "registry:block",
+      "title": "block-model",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/model.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/model.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-scroll-surface",
+      "type": "registry:block",
+      "title": "block-scroll-surface",
+      "dependencies": [],
+      "registryDependencies": [
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/scroll-surface.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/scroll-surface.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-settings-rows",
+      "type": "registry:block",
+      "title": "block-settings-rows",
+      "dependencies": [],
+      "registryDependencies": [
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/settings-rows.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/settings-rows.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-shape-arc",
+      "type": "registry:block",
+      "title": "block-shape-arc",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "agent-avatar",
+        "block-model",
+        "direction",
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/shape-arc.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/shape-arc.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-use-accent-selection",
+      "type": "registry:block",
+      "title": "block-use-accent-selection",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-accent"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-creator/use-accent-selection.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-creator/use-accent-selection.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-limits-card",
+      "type": "registry:block",
+      "title": "block-agent-limits-card",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "chart-card",
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-limits-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-limits-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-progress",
+      "type": "registry:block",
+      "title": "block-agent-progress",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-progress.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-progress.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-workbench",
+      "type": "registry:block",
+      "title": "block-agent-workbench",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "avatar",
+        "badge",
+        "bubble",
+        "button",
+        "code-block",
+        "fx-agent-thinking",
+        "input-group",
+        "item",
+        "message",
+        "message-scroller",
+        "resizable",
+        "separator",
+        "sidebar",
+        "tabs",
+        "trace",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-workbench.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-workbench.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agents-chart-card",
+      "type": "registry:block",
+      "title": "block-agents-chart-card",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "block-ai-profile-data",
+        "block-week-range-pill",
+        "template-copy",
+        "use-count-up",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/agents-chart-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/agents-chart-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-ai-profile-card",
+      "type": "registry:block",
+      "title": "block-ai-profile-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-ai-profile-data",
+        "block-contributions-card",
+        "button",
+        "segmented-control",
+        "template-copy",
+        "use-count-up",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/ai-profile-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/ai-profile-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-ai-profile-data",
+      "type": "registry:block",
+      "title": "block-ai-profile-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/ai-profile-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/ai-profile-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-ai-profile-shell",
+      "type": "registry:block",
+      "title": "block-ai-profile-shell",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "block-agents-chart-card",
+        "block-ai-profile-card",
+        "block-dashboard-sidebar",
+        "block-tokens-chart-card",
+        "direction",
+        "icon-button",
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/ai-profile-shell.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/ai-profile-shell.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-contributions-card",
+      "type": "registry:block",
+      "title": "block-contributions-card",
+      "dependencies": [
+        "react-aria-components"
+      ],
+      "registryDependencies": [
+        "badge",
+        "chart-card",
+        "segmented-control",
+        "template-copy",
+        "tooltip",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/contributions-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/contributions-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-dashboard-sidebar",
+      "type": "registry:block",
+      "title": "block-dashboard-sidebar",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "icon-button",
+        "sidebar",
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/dashboard-sidebar.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/dashboard-sidebar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-date-picker-shared",
+      "type": "registry:block",
+      "title": "block-date-picker-shared",
+      "dependencies": [
+        "@internationalized/date",
+        "react-aria-components"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/date-picker-shared.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/date-picker-shared.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-tokens-chart-card",
+      "type": "registry:block",
+      "title": "block-tokens-chart-card",
+      "dependencies": [
+        "motion",
+        "recharts"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-ai-profile-data",
+        "template-copy",
+        "use-count-up",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/tokens-chart-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/tokens-chart-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-week-range-pill",
+      "type": "registry:block",
+      "title": "block-week-range-pill",
+      "dependencies": [
+        "motion"
+      ],
+      "registryDependencies": [
+        "block-date-picker-shared",
+        "template-copy",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/ai-profile/week-range-pill.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/ai-profile/week-range-pill.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-composer-panel",
+      "type": "registry:block",
+      "title": "旗舰级 AI 对话输入舱 (Composer Panel)",
+      "description": "双层立体 AI 对话与智能体指令输入舱：集成顶部环境状态耳标（分支/目录切换/上下文水位环）、56px 顺时针进度环附件磁贴条、@ 引用与 / 指令悬浮菜单、+ 挂载与 MCP 工具即时开关、4 档执行权限选择器、双栏厂商轨模型搜索 + 6 档 Effort 推理强度滑块、语音声波与流式发送/终止三态按钮。",
+      "css": {
+        "@keyframes fx-mic-equalizer": {
+          "0%, 100%": {
+            "transform": "scaleY(0.35)"
+          },
+          "50%": {
+            "transform": "scaleY(1)"
+          }
+        },
+        ".fx-mic-bar": {
+          "transform-origin": "center",
+          "animation-name": "fx-mic-equalizer",
+          "animation-timing-function": "ease-in-out",
+          "animation-iteration-count": "infinite"
+        }
+      },
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "kbd",
+        "popover",
+        "scroll-area",
+        "separator",
+        "slider",
+        "switch",
+        "tooltip",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/composer-panel.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/composer-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-prompt-composer",
+      "type": "registry:block",
+      "title": "block-prompt-composer",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "attachment",
+        "badge",
+        "button",
+        "input-group",
+        "kbd",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/prompt-composer.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/prompt-composer.tsx"
+        }
+      ]
+    }
+  ]
+}

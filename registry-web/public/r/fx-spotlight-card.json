@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "fx-spotlight-card",
+  "title": "fx-spotlight-card",
+  "dependencies": [],
+  "registryDependencies": [
+    "use-motion-config",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/motion/surfaces/spotlight-card.tsx",
+      "content": "\"use client\"\n\nimport type { ComponentProps, PointerEvent as ReactPointerEvent } from \"react\"\n\nimport { useMotionConfig } from \"@/registry/hooks/use-motion-config\"\nimport { cn } from \"@/registry/lib/utils\"\n\nexport interface SpotlightCardProps extends ComponentProps<\"div\"> {\n  /** 光斑强度百分比，默认 16% */\n  strength?: string\n}\n\nexport function SpotlightCard({\n  className,\n  children,\n  strength,\n  onPointerMove,\n  ref: forwardedRef,\n  style,\n  ...props\n}: SpotlightCardProps) {\n  const { ref, reducedMotion } = useMotionConfig<HTMLDivElement>(forwardedRef)\n\n  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {\n    onPointerMove?.(event)\n    if (\n      event.defaultPrevented ||\n      reducedMotion ||\n      event.pointerType === \"touch\"\n    ) {\n      return\n    }\n    const box = event.currentTarget.getBoundingClientRect()\n    event.currentTarget.style.setProperty(\n      \"--fx-x\",\n      `${event.clientX - box.left}px`\n    )\n    event.currentTarget.style.setProperty(\n      \"--fx-y\",\n      `${event.clientY - box.top}px`\n    )\n  }\n\n  return (\n    <div\n      {...props}\n      ref={ref}\n      data-slot=\"fx-spotlight-card\"\n      onPointerMove={handlePointerMove}\n      style={\n        {\n          ...(strength ? { \"--fx-spotlight-strength\": strength } : undefined),\n          ...style,\n        } as React.CSSProperties\n      }\n      className={cn(\n        \"group relative isolate overflow-hidden rounded-xl border bg-card p-[var(--card-padding)] text-card-foreground shadow-xs transition-colors\",\n        className\n      )}\n    >\n      <div\n        aria-hidden=\"true\"\n        data-slot=\"fx-spotlight-card-glow\"\n        className=\"pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:hidden\"\n        style={{\n          background:\n            \"radial-gradient(380px circle at var(--fx-x, 50%) var(--fx-y, 50%), color-mix(in oklab, var(--glow, var(--primary)) var(--fx-spotlight-strength, 16%), transparent 70%), transparent 100%)\",\n        }}\n      />\n      <div data-slot=\"fx-spotlight-card-content\" className=\"relative z-10\">\n        {children}\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:ui",
+      "target": "components/motion/surfaces/spotlight-card.tsx"
+    }
+  ],
+  "type": "registry:ui"
+}

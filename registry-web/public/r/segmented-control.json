@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "segmented-control",
+  "title": "segmented-control",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/segmented-control.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\nimport { cn } from \"@/registry/lib/utils\";\n\n/**\n * 轻量分段控件，替代上游 BoardUI SegmentedControl。\n * 用原生按钮组实现单选语义，保留上游 selectedKeys / onSelectionChange API。\n */\n\ntype SegmentedContextValue = {\n  selectedKeys: Set<string>;\n  onSelectionChange?: (keys: Set<string>) => void;\n};\n\nconst SegmentedContext = React.createContext<SegmentedContextValue>({\n  selectedKeys: new Set(),\n});\n\nfunction SegmentedControl({\n  className,\n  selectedKeys,\n  defaultSelectedKey,\n  onSelectionChange,\n  children,\n  ...props\n}: React.ComponentProps<\"div\"> & {\n  selectedKeys?: Iterable<string>;\n  defaultSelectedKey?: string;\n  onSelectionChange?: (keys: Set<string>) => void;\n}) {\n  const [internal, setInternal] = React.useState<Set<string>>(\n    () => new Set(defaultSelectedKey === undefined ? [] : [defaultSelectedKey]),\n  );\n  const controlled = selectedKeys !== undefined;\n\n  return (\n    <SegmentedContext.Provider\n      value={{\n        selectedKeys: controlled ? new Set(selectedKeys) : internal,\n        onSelectionChange: (keys) => {\n          if (!controlled) setInternal(keys);\n          onSelectionChange?.(keys);\n        },\n      }}\n    >\n      <div\n        data-slot=\"segmented-control\"\n        role=\"radiogroup\"\n        className={cn(\n          \"inline-flex w-full items-center gap-1 rounded-lg bg-muted p-1 outline-none\",\n          className,\n        )}\n        {...props}\n      >\n        {children}\n      </div>\n    </SegmentedContext.Provider>\n  );\n}\n\nfunction SegmentedControlItem({\n  id,\n  className,\n  children,\n  onClick,\n  ...props\n}: React.ComponentProps<\"button\"> & { id: string }) {\n  const context = React.useContext(SegmentedContext);\n  const selected = context.selectedKeys.has(id);\n\n  return (\n    <button\n      type=\"button\"\n      role=\"radio\"\n      aria-checked={selected}\n      data-slot=\"segmented-control-item\"\n      data-selected={selected ? \"\" : undefined}\n      onClick={(event) => {\n        context.onSelectionChange?.(new Set([id]));\n        onClick?.(event);\n      }}\n      className={cn(\n        \"inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md px-2 py-1 text-sm whitespace-nowrap text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none\",\n        selected && \"bg-background text-foreground shadow-sm\",\n        className,\n      )}\n      {...props}\n    >\n      {children}\n    </button>\n  );\n}\n\nexport { SegmentedControl, SegmentedControlItem };\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

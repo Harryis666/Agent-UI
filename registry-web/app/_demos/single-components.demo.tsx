@@ -1,0 +1,1813 @@
+"use client"
+
+import * as React from "react"
+import {
+  AlertTriangleIcon,
+  BotIcon,
+  CheckCircle2Icon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CopyIcon,
+  FileCode2Icon,
+  FileSpreadsheetIcon,
+  FolderGit2Icon,
+  InboxIcon,
+  InfoIcon,
+  KeyRoundIcon,
+  MinusIcon,
+  MoreHorizontalIcon,
+  PanelLeftIcon,
+  PlayIcon,
+  PlusIcon,
+  SearchIcon,
+  Settings2Icon,
+  SparklesIcon,
+  TerminalIcon,
+  Trash2Icon,
+  TrendingUpIcon,
+  XIcon,
+  ZapIcon,
+} from "lucide-react"
+
+import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
+import {
+  AgentThinking,
+  type AgentThinkingVariant,
+} from "@/registry/motion/text/agent-thinking"
+import { CountUp } from "@/registry/motion/text/count-up"
+import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
+import {
+  Attachment,
+  AttachmentContent,
+  AttachmentDescription,
+  AttachmentGroup,
+  AttachmentMedia,
+  AttachmentTitle,
+} from "@/registry/ui/attachment"
+import { Avatar, AvatarFallback } from "@/registry/ui/avatar"
+import { Badge } from "@/registry/ui/badge"
+import { Bubble, BubbleContent } from "@/registry/ui/bubble"
+import { BranchedMenu, DEFAULT_ITEMS } from "@/registry/ui/branched-menu"
+import { Carousel, CarouselItem } from "@/registry/ui/carousel"
+import { FileUpload } from "@/registry/ui/file-upload"
+import { SocialButton } from "@/registry/ui/social-button"
+import { Button } from "@/registry/ui/button"
+import {
+  ButtonGroup,
+  ButtonGroupSeparator,
+} from "@/registry/ui/button-group"
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/registry/ui/card"
+import { Checkbox } from "@/registry/ui/checkbox"
+import {
+  CodeBlock,
+  CodeBlockActions,
+  CodeBlockContent,
+  CodeBlockCopyButton,
+  CodeBlockHeader,
+  CodeBlockLine,
+  CodeBlockTitle,
+} from "@/registry/ui/code-block"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/registry/ui/collapsible"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from "@/registry/ui/dropdown-menu"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/registry/ui/empty"
+import {
+  Field,
+  FieldDescription,
+  FieldLabel,
+} from "@/registry/ui/field"
+import { Input } from "@/registry/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/registry/ui/input-group"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/registry/ui/item"
+import { Kbd, KbdGroup } from "@/registry/ui/kbd"
+import { Label } from "@/registry/ui/label"
+import { Marker, MarkerContent, MarkerIcon } from "@/registry/ui/marker"
+import {
+  Message,
+  MessageAvatar,
+  MessageContent,
+  MessageFooter,
+  MessageHeader,
+} from "@/registry/ui/message"
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerViewport,
+} from "@/registry/ui/message-scroller"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+} from "@/registry/ui/pagination"
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/registry/ui/popover"
+import { Progress } from "@/registry/ui/progress"
+import { RadioGroup, RadioGroupItem } from "@/registry/ui/radio-group"
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/registry/ui/resizable"
+import { ScrollArea } from "@/registry/ui/scroll-area"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/registry/ui/select"
+import { Separator } from "@/registry/ui/separator"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/registry/ui/sheet"
+import { Skeleton } from "@/registry/ui/skeleton"
+import { Slider } from "@/registry/ui/slider"
+import { Spinner } from "@/registry/ui/spinner"
+import { Switch } from "@/registry/ui/switch"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/registry/ui/tabs"
+import { Textarea } from "@/registry/ui/textarea"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/registry/ui/tooltip"
+import {
+  Trace,
+  TraceCollapsible,
+  TraceCollapsibleContent,
+  TraceCollapsibleTrigger,
+  TraceDescription,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/registry/ui/trace"
+
+import type { SingleComponentItem } from "./types"
+
+/* ============================================================================
+ * 内部有状态微舞台组件（让一行 4 列的每张小卡片都可直接点击交互！）
+ * ============================================================================ */
+
+function AlertToastMicro() {
+  const [dismissed, setDismissed] = React.useState(false)
+  if (dismissed) {
+    return (
+      <Button
+        variant="outline"
+        size="xs"
+        onClick={() => setDismissed(false)}
+      >
+        重新触发状态通知
+      </Button>
+    )
+  }
+  return (
+    <Alert className="relative flex w-full max-w-[270px] items-start gap-3 rounded-2xl border bg-background px-4 py-3 shadow-xs">
+      <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
+        <CheckCircle2Icon className="size-4" />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex items-center gap-1.5">
+          <AlertTitle className="text-xs font-semibold">部署完成</AlertTitle>
+          <span className="text-[11px] text-muted-foreground">2m ago</span>
+        </div>
+        <AlertDescription className="text-xs">
+          agent-hub.dev 已上线。
+        </AlertDescription>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label="关闭通知"
+        className="-mt-0.5 -mr-1 text-muted-foreground"
+        onClick={() => setDismissed(true)}
+      >
+        <XIcon className="size-3.5" />
+      </Button>
+    </Alert>
+  )
+}
+
+function StepperInputGroupMicro() {
+  const [seats, setSeats] = React.useState(5)
+  const [discount, setDiscount] = React.useState(10)
+
+  return (
+    <div className="flex w-full max-w-[250px] flex-col gap-2.5">
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-foreground">Seats</span>
+        <InputGroup className="h-9 rounded-xl bg-muted/45">
+          <InputGroupInput
+            readOnly
+            value={String(seats)}
+            aria-label="席位数"
+            className="text-xs font-medium tabular-nums"
+          />
+          <InputGroupAddon align="inline-end" className="gap-1">
+            <InputGroupButton
+              size="icon-xs"
+              aria-label="减少席位"
+              onClick={() => setSeats((v) => Math.max(1, v - 1))}
+            >
+              <MinusIcon className="size-3.5" />
+            </InputGroupButton>
+            <InputGroupButton
+              size="icon-xs"
+              variant="secondary"
+              aria-label="增加席位"
+              onClick={() => setSeats((v) => Math.min(99, v + 1))}
+            >
+              <PlusIcon className="size-3.5" />
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-foreground">Discount</span>
+        <InputGroup className="h-9 rounded-xl bg-muted/45">
+          <InputGroupInput
+            readOnly
+            value={`${discount}%`}
+            aria-label="折扣比例"
+            className="text-xs font-medium tabular-nums"
+          />
+          <InputGroupAddon align="inline-end" className="gap-1">
+            <InputGroupButton
+              size="icon-xs"
+              aria-label="降低折扣"
+              onClick={() => setDiscount((v) => Math.max(0, v - 5))}
+            >
+              <MinusIcon className="size-3.5" />
+            </InputGroupButton>
+            <InputGroupButton
+              size="icon-xs"
+              aria-label="提高折扣"
+              onClick={() => setDiscount((v) => Math.min(50, v + 5))}
+            >
+              <PlusIcon className="size-3.5" />
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+      </div>
+    </div>
+  )
+}
+
+function PaginationMicro() {
+  const [page, setPage] = React.useState(3)
+  return (
+    <Pagination>
+      <PaginationContent className="gap-0.5">
+        <PaginationItem>
+          <PaginationLink
+            href="#prev"
+            size="xs"
+            className="gap-1 px-2 text-xs"
+            onClick={(e) => {
+              e.preventDefault()
+              setPage((p) => Math.max(1, p - 1))
+            }}
+          >
+            <ChevronLeftIcon className="size-3.5" />
+            <span>上一步</span>
+          </PaginationLink>
+        </PaginationItem>
+        {[1, 2, 3, 4].map((n) => (
+          <PaginationItem key={n}>
+            <PaginationLink
+              href={`#p-${n}`}
+              size="icon-xs"
+              isActive={page === n}
+              className="font-mono text-xs tabular-nums"
+              onClick={(e) => {
+                e.preventDefault()
+                setPage(n)
+              }}
+            >
+              {n}
+            </PaginationLink>
+          </PaginationItem>
+        ))}
+        <PaginationItem>
+          <PaginationLink
+            href="#next"
+            size="xs"
+            className="gap-1 px-2 text-xs"
+            onClick={(e) => {
+              e.preventDefault()
+              setPage((p) => Math.min(4, p + 1))
+            }}
+          >
+            <span>下一步</span>
+            <ChevronRightIcon className="size-3.5" />
+          </PaginationLink>
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  )
+}
+
+function PopoverMicro() {
+  return (
+    <div className="flex w-full max-w-[260px] flex-col items-center gap-2.5">
+      <div className="relative w-full rounded-2xl border bg-popover p-3.5 text-popover-foreground shadow-xs">
+        <div className="text-xs font-semibold">上下文缓存命中率</div>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+          过去 12 小时多轮对话复用 System Prompt 前缀节省的推理开销占比。
+        </p>
+      </div>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="outline" size="xs" className="rounded-lg shadow-2xs">
+            <InfoIcon className="size-3.5" />
+            <span>Details</span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64 text-xs">
+          <PopoverHeader>
+            <PopoverTitle>实时缓存详情</PopoverTitle>
+            <PopoverDescription>
+              当前命中率 <strong className="text-foreground tabular-nums">94.2%</strong>，单轮延迟降低 280ms。
+            </PopoverDescription>
+          </PopoverHeader>
+        </PopoverContent>
+      </Popover>
+    </div>
+  )
+}
+
+function ProgressMicro() {
+  const [val, setVal] = React.useState(64)
+  return (
+    <div
+      onClick={() => setVal((v) => (v >= 92 ? 36 : v + 28))}
+      title="点击切换进度数值"
+      className="flex w-full max-w-[250px] cursor-pointer flex-col gap-3"
+    >
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-medium text-foreground">Uploading</span>
+          <span className="font-mono text-muted-foreground tabular-nums">
+            {val}%
+          </span>
+        </div>
+        <Progress value={val} />
+      </div>
+      <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-full w-1/3 rounded-full bg-glow" />
+      </div>
+      <div className="flex items-center gap-3 pt-0.5 text-primary">
+        <Spinner className="size-4 text-muted-foreground" />
+        <Spinner className="size-4 text-primary" />
+        <Spinner className="size-4 text-glow" />
+      </div>
+    </div>
+  )
+}
+
+function RadioGroupMicro() {
+  const [cycle, setCycle] = React.useState("weekly")
+  return (
+    <RadioGroup
+      value={cycle}
+      onValueChange={setCycle}
+      className="gap-2.5"
+    >
+      {[
+        { val: "weekly", label: "每周巡检" },
+        { val: "monthly", label: "每月归档" },
+        { val: "yearly", label: "每年审计" },
+      ].map((opt) => (
+        <div key={opt.val} className="flex items-center gap-2.5">
+          <RadioGroupItem value={opt.val} id={`rg-${opt.val}`} />
+          <Label htmlFor={`rg-${opt.val}`} className="cursor-pointer text-xs">
+            {opt.label}
+          </Label>
+        </div>
+      ))}
+    </RadioGroup>
+  )
+}
+
+function AgentThinkingMicro() {
+  const variants: AgentThinkingVariant[] = ["wave", "spin", "stars", "infinity"]
+  const [idx, setIdx] = React.useState(0)
+  const current = variants[idx]
+
+  return (
+    <div className="flex w-full max-w-[260px] flex-col items-center gap-3">
+      <div className="flex w-full items-center justify-center rounded-2xl border bg-background px-3.5 py-3 shadow-2xs">
+        <AgentThinking
+          key={current}
+          variant={current}
+          tone="accent"
+          label="正在规划子任务图"
+        />
+      </div>
+      <div className="flex items-center gap-1">
+        {variants.map((v, i) => (
+          <Button
+            key={v}
+            variant={idx === i ? "secondary" : "ghost"}
+            size="xs"
+            className="h-6 px-2 font-mono text-[11px]"
+            onClick={() => setIdx(i)}
+          >
+            {v}
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function CountUpMicro() {
+  const [flip, setFlip] = React.useState(false)
+  return (
+    <div className="flex flex-col items-center gap-2.5">
+      <div className="flex items-baseline gap-1.5 text-3xl font-semibold tracking-tight text-foreground">
+        <CountUp
+          key={String(flip)}
+          value={flip ? 99.4 : 96.8}
+          decimals={1}
+          suffix="%"
+        />
+      </div>
+      <Button
+        variant="outline"
+        size="xs"
+        onClick={() => setFlip((f) => !f)}
+      >
+        <PlayIcon className="size-3" />
+        <span>重播滚动</span>
+      </Button>
+    </div>
+  )
+}
+
+function SwitchMicro() {
+  const [s1, setS1] = React.useState(true)
+  const [s2, setS2] = React.useState(false)
+  return (
+    <div className="flex w-full max-w-[240px] flex-col gap-3 rounded-2xl border bg-background p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="sw-web" className="cursor-pointer text-xs">
+          联网实时检索
+        </Label>
+        <Switch id="sw-web" checked={s1} onCheckedChange={setS1} />
+      </div>
+      <Separator />
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="sw-safe" className="cursor-pointer text-xs text-muted-foreground">
+          高危命令自动放行
+        </Label>
+        <Switch id="sw-safe" size="sm" checked={s2} onCheckedChange={setS2} />
+      </div>
+    </div>
+  )
+}
+
+function SliderMicro() {
+  const [temp, setTemp] = React.useState([0.7])
+  return (
+    <div className="flex w-full max-w-[240px] flex-col gap-3 rounded-2xl border bg-background p-4">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium">Temperature</span>
+        <span className="font-mono text-muted-foreground tabular-nums">
+          {temp[0].toFixed(2)}
+        </span>
+      </div>
+      <Slider
+        value={temp}
+        onValueChange={setTemp}
+        min={0}
+        max={1}
+        step={0.05}
+      />
+    </div>
+  )
+}
+
+function CheckboxMicro() {
+  const [c1, setC1] = React.useState(true)
+  const [c2, setC2] = React.useState(true)
+  const [c3, setC3] = React.useState(false)
+  return (
+    <div className="flex flex-col gap-2.5">
+      <label className="flex cursor-pointer items-center gap-2.5 text-xs">
+        <Checkbox checked={c1} onCheckedChange={(v) => setC1(!!v)} />
+        <span>读取工作区代码文件</span>
+      </label>
+      <label className="flex cursor-pointer items-center gap-2.5 text-xs">
+        <Checkbox checked={c2} onCheckedChange={(v) => setC2(!!v)} />
+        <span>运行只读类型检查</span>
+      </label>
+      <label className="flex cursor-pointer items-center gap-2.5 text-xs text-muted-foreground">
+        <Checkbox checked={c3} onCheckedChange={(v) => setC3(!!v)} />
+        <span>允许写入生产数据库</span>
+      </label>
+    </div>
+  )
+}
+
+function CollapsibleMicro() {
+  const [open, setOpen] = React.useState(true)
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className="w-full max-w-[250px] rounded-2xl border bg-background p-3"
+    >
+      <CollapsibleTrigger asChild>
+        <button
+          type="button"
+          className="flex w-full items-center justify-between text-xs font-medium"
+        >
+          <span>已挂载 2 个工具参数</span>
+          <ChevronDownIcon
+            className={`size-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-2 flex flex-col gap-1 border-t pt-2 font-mono text-[11px] text-muted-foreground">
+        <div>timeoutMs: 15000</div>
+        <div>sandbox: &quot;read-only&quot;</div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+function MessageScrollerMicro() {
+  return (
+    <MessageScroller className="h-36 w-full max-w-[250px] rounded-2xl border bg-background">
+      <MessageScrollerViewport className="p-3">
+        <MessageScrollerContent className="gap-2 text-xs">
+          {[
+            "1. 已读取 AGENTS.md 规范",
+            "2. 已扫描 40 个官方原语",
+            "3. 已校验 OKLCH 纯色对比度",
+            "4. 已通过 CLI 零 Error 门禁",
+            "5. 最新产物已就绪（试着上滚）",
+          ].map((line) => (
+            <MessageScrollerItem
+              key={line}
+              className="rounded-lg bg-muted/60 px-2.5 py-1.5"
+            >
+              {line}
+            </MessageScrollerItem>
+          ))}
+        </MessageScrollerContent>
+      </MessageScrollerViewport>
+      <MessageScrollerButton />
+    </MessageScroller>
+  )
+}
+
+/* ============================================================================
+ * 单一组件走廊总表（43 项全量覆盖：3 项 fx-* 动效原语 + 40 项官方 v4 UI 原语）
+ * ============================================================================ */
+export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  /* --------------------------------------------------------------------------
+   * A00. 本轮移植件（BoardUI / React Bits）
+   * -------------------------------------------------------------------------- */
+  {
+    id: "single-branched-menu",
+    title: "分支树形菜单",
+    registryName: "branched-menu",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/branched-menu.tsx",
+    description: "从主干生长出支线的折叠菜单，SVG 路径绘制动画与 active 轨道标记。",
+    keywords: "branched menu tree nav accordion 分支 树形 导航 折叠",
+    usageSnippet: `import { BranchedMenu, DEFAULT_ITEMS } from "@/components/ui/branched-menu"
+
+<BranchedMenu items={DEFAULT_ITEMS} defaultOpen={0} onSelect={(value) => goto(value)} />`,
+    render: () => <BranchedMenu items={DEFAULT_ITEMS} defaultOpen={0} />,
+  },
+  {
+    id: "single-file-upload",
+    title: "文件拖放上传",
+    registryName: "file-upload",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/file-upload.tsx",
+    description: "拖放即上传，内含格式/大小校验、进度与成功态、键盘可达。",
+    keywords: "file upload dropzone drag drop 上传 拖放 文件 进度",
+    usageSnippet: `import { FileUpload } from "@/components/ui/file-upload"
+
+<FileUpload allowedExtensions={["png", "jpg"]} maxBytes={5 * 1024 * 1024} />`,
+    render: () => <FileUpload className="w-full max-w-[320px]" />,
+  },
+  /* --------------------------------------------------------------------------
+   * A0. BoardUI 移植件（外部生态收编，已过四维准入改造）
+   * -------------------------------------------------------------------------- */
+  {
+    id: "single-social-button",
+    title: "第三方登录按钮",
+    registryName: "social-button",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/social-button.tsx",
+    description: "24 个品牌 OAuth 登录按钮，品牌色、Logo 与无障碍名称同源。",
+    keywords: "social oauth login provider brand 登录 第三方 品牌",
+    usageSnippet: `import { SocialButton } from "@/components/ui/social-button"
+
+<SocialButton brand="google" />
+<SocialButton brand="github" appearance="white" href="/auth/github" />`,
+    render: () => (
+      <div className="flex w-full max-w-[300px] flex-col gap-2">
+        <SocialButton brand="google" size="small" />
+        <SocialButton brand="github" size="small" appearance="white" />
+        <SocialButton brand="apple" size="small" iconOnly />
+      </div>
+    ),
+  },
+  {
+    id: "single-carousel",
+    title: "原生滚动快照轮播",
+    registryName: "carousel",
+    category: "feedback-display",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/carousel.tsx",
+    description: "基于 CSS scroll-snap 的画廊轮播，触屏/键盘/RTL 全支持。",
+    keywords: "carousel slider scroll snap gallery 轮播 画廊",
+    usageSnippet: `import { Carousel, CarouselItem } from "@/components/ui/carousel"
+
+<Carousel aria-label="项目图集">
+  <CarouselItem>卡片一</CarouselItem>
+  <CarouselItem>卡片二</CarouselItem>
+</Carousel>`,
+    render: () => (
+      <Carousel aria-label="项目图集" className="w-full max-w-[300px]">
+        {["需求梳理", "Token 改造", "无障碍验收"].map((label, i) => (
+          <CarouselItem key={label}>
+            <div className="rounded-lg border bg-card p-6">
+              <div className="text-xs text-muted-foreground">0{i + 1} / 03</div>
+              <div className="mt-2 text-sm font-medium">{label}</div>
+            </div>
+          </CarouselItem>
+        ))}
+      </Carousel>
+    ),
+  },
+  /* --------------------------------------------------------------------------
+   * A. 智能体与动效核心（排在最前，一眼看见智能体特色原语与参考图高频组件）
+   * -------------------------------------------------------------------------- */
+  {
+    id: "single-fx-agent-thinking",
+    title: "思考态指示器",
+    registryName: "fx-agent-thinking",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/text/agent-thinking.tsx",
+    description: "四种零依赖点阵/星轨微动效、流光提示词与等宽秒表。",
+    keywords: "agent thinking loading wave spin stars infinity 思考 加载 秒表 动效",
+    usageSnippet: `import { AgentThinking } from "@/components/motion/text/agent-thinking"
+
+<AgentThinking variant="wave" tone="accent" label="正在规划子任务图" />`,
+    render: () => <AgentThinkingMicro />,
+  },
+  {
+    id: "single-trace",
+    title: "思考链折叠树",
+    registryName: "trace",
+    category: "agent",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/trace.tsx",
+    description: "展示智能体多步推理链路、工具状态与耗时折叠明细。",
+    keywords: "trace reasoning chain steps agent 思考链 推理 折叠 官方",
+    usageSnippet: `import { Trace, TraceLine, TraceIcon, TraceTitle, TraceDescription } from "@/components/ui/trace"
+
+<Trace>
+  <TraceLine status="running">
+    <TraceTitle>正在执行静态门禁扫描…</TraceTitle>
+  </TraceLine>
+</Trace>`,
+    render: () => (
+      <div className="w-full max-w-[260px] rounded-2xl border bg-background p-3">
+        <Trace>
+          <TraceCollapsible defaultOpen>
+            <TraceCollapsibleTrigger>
+              <TraceLine>
+                <TraceIcon>
+                  <CheckCircle2Icon className="text-success" />
+                </TraceIcon>
+                <TraceTitle className="text-xs">检索规范索引</TraceTitle>
+                <TraceDescription className="tabular-nums">0.8s</TraceDescription>
+              </TraceLine>
+            </TraceCollapsibleTrigger>
+            <TraceCollapsibleContent className="text-[11px]">
+              匹配 3 条 Token 兼容规则
+            </TraceCollapsibleContent>
+          </TraceCollapsible>
+          <TraceLine status="running">
+            <TraceIcon>
+              <Spinner className="size-3.5" />
+            </TraceIcon>
+            <TraceTitle className="text-xs">正在生成 AST 补丁…</TraceTitle>
+          </TraceLine>
+        </Trace>
+      </div>
+    ),
+  },
+  {
+    id: "single-alert",
+    title: "通知",
+    registryName: "alert",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/alert.tsx",
+    description: "包含状态图标、时间戳与关闭操作的内联通知卡片。",
+    keywords: "alert notification toast status 通知 告警 部署 状态",
+    usageSnippet: `import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
+
+<Alert>
+  <CheckCircle2Icon className="text-success" />
+  <AlertTitle>部署完成</AlertTitle>
+  <AlertDescription>服务已上线。</AlertDescription>
+</Alert>`,
+    render: () => <AlertToastMicro />,
+  },
+  {
+    id: "single-input-group",
+    title: "数字与组合输入框",
+    registryName: "input-group",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/input-group.tsx",
+    description: "带步进按钮、单位前后缀或底部工具栏的复合输入容器。",
+    keywords: "input-group number stepper addon prefix suffix 数字输入框 步进 组合输入",
+    usageSnippet: `import { InputGroup, InputGroupInput, InputGroupAddon, InputGroupButton } from "@/components/ui/input-group"
+
+<InputGroup>
+  <InputGroupInput value="5" />
+  <InputGroupAddon align="inline-end">
+    <InputGroupButton size="icon-xs">-</InputGroupButton>
+    <InputGroupButton size="icon-xs">+</InputGroupButton>
+  </InputGroupAddon>
+</InputGroup>`,
+    render: () => <StepperInputGroupMicro />,
+  },
+  {
+    id: "single-pagination",
+    title: "分页",
+    registryName: "pagination",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/pagination.tsx",
+    description: "支持上下翻页与长列表省略的页码导航条。",
+    keywords: "pagination page next prev 分页 页码 导航",
+    usageSnippet: `import { Pagination, PaginationContent, PaginationItem, PaginationLink } from "@/components/ui/pagination"
+
+<Pagination>
+  <PaginationContent>
+    <PaginationItem><PaginationLink isActive>1</PaginationLink></PaginationItem>
+  </PaginationContent>
+</Pagination>`,
+    render: () => <PaginationMicro />,
+  },
+  {
+    id: "single-popover",
+    title: "弹出框",
+    registryName: "popover",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/popover.tsx",
+    description: "锚定在触发器上的丰富说明或轻量参数配置浮层。",
+    keywords: "popover floating details tooltip 弹出框 浮层 详情",
+    usageSnippet: `import { Popover, PopoverTrigger, PopoverContent, PopoverHeader, PopoverTitle } from "@/components/ui/popover"
+
+<Popover>
+  <PopoverTrigger asChild><Button variant="outline">Details</Button></PopoverTrigger>
+  <PopoverContent><PopoverTitle>指标解释</PopoverTitle></PopoverContent>
+</Popover>`,
+    render: () => <PopoverMicro />,
+  },
+  {
+    id: "single-progress",
+    title: "进度",
+    registryName: "progress",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/progress.tsx",
+    description: "确定百分比进度条与加载环组合（点击卡片可切换进度）。",
+    keywords: "progress bar uploading percent 进度 进度条 上传",
+    usageSnippet: `import { Progress } from "@/components/ui/progress"
+
+<Progress value={64} />`,
+    render: () => <ProgressMicro />,
+  },
+  {
+    id: "single-radio-group",
+    title: "单选框",
+    registryName: "radio-group",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/radio-group.tsx",
+    description: "高对比选中圆点、键盘方向键导航与互斥选项组。",
+    keywords: "radio-group radio option 单选框 选项 互斥",
+    usageSnippet: `import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+
+<RadioGroup defaultValue="weekly">
+  <RadioGroupItem value="weekly" id="r1" />
+</RadioGroup>`,
+    render: () => <RadioGroupMicro />,
+  },
+
+  /* --------------------------------------------------------------------------
+   * B. 智能体专属对话与代码原语 + L1-B 动效原语
+   * -------------------------------------------------------------------------- */
+  {
+    id: "single-message",
+    title: "对话消息行",
+    registryName: "message",
+    category: "agent",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/message.tsx",
+    description: "支持用户/AI 左右双向对齐、头像、角色头与耗时脚注。",
+    keywords: "message chat user assistant avatar 对话 消息 聊天",
+    usageSnippet: `import { Message, MessageAvatar, MessageContent, MessageHeader } from "@/components/ui/message"`,
+    render: () => (
+      <div className="w-full max-w-[260px]">
+        <Message align="start">
+          <MessageAvatar>
+            <Avatar className="size-7">
+              <AvatarFallback className="bg-primary text-[11px] text-primary-foreground">
+                <BotIcon className="size-3.5" />
+              </AvatarFallback>
+            </Avatar>
+          </MessageAvatar>
+          <MessageContent>
+            <MessageHeader className="text-[11px]">架构助手</MessageHeader>
+            <Bubble variant="muted">
+              <BubbleContent className="px-3 py-2 text-xs">
+                已完成 3 套主题色阶对齐。
+              </BubbleContent>
+            </Bubble>
+            <MessageFooter className="text-[11px] tabular-nums">
+              耗时 0.9s · 420 Tokens
+            </MessageFooter>
+          </MessageContent>
+        </Message>
+      </div>
+    ),
+  },
+  {
+    id: "single-bubble",
+    title: "对话气泡",
+    registryName: "bubble",
+    category: "agent",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/bubble.tsx",
+    description: "内置主色、次色、柔和灰、描边与告警等语义消息气泡。",
+    keywords: "bubble chat variant 对话气泡 消息框",
+    usageSnippet: `import { Bubble, BubbleContent } from "@/components/ui/bubble"
+
+<Bubble variant="default"><BubbleContent>你好！</BubbleContent></Bubble>`,
+    render: () => (
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        {(["default", "secondary", "muted", "outline", "destructive"] as const).map(
+          (v) => (
+            <Bubble key={v} variant={v}>
+              <BubbleContent className="px-2.5 py-1 text-xs">{v}</BubbleContent>
+            </Bubble>
+          )
+        )}
+      </div>
+    ),
+  },
+  {
+    id: "single-code-block",
+    title: "代码块与行级 Diff",
+    registryName: "code-block",
+    category: "agent",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/code-block.tsx",
+    description: "原生支持行号计数、一键复制及新增/删除行差异高亮。",
+    keywords: "code-block diff copy syntax 代码块 差异 终端",
+    usageSnippet: `import { CodeBlock, CodeBlockHeader, CodeBlockTitle, CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block"`,
+    render: () => (
+      <CodeBlock size="sm" className="w-full max-w-[265px] text-[11px]">
+        <CodeBlockHeader className="px-2.5 py-1.5">
+          <CodeBlockTitle className="text-[11px]">
+            <FileCode2Icon className="size-3.5" />
+            tokens.css
+          </CodeBlockTitle>
+          <CodeBlockActions>
+            <CodeBlockCopyButton value="--glow: oklch(0.585 0.233 277);" />
+          </CodeBlockActions>
+        </CodeBlockHeader>
+        <CodeBlockContent lineNumbers startLine={8}>
+          <CodeBlockLine variant="removed">- color: #7c3aed;</CodeBlockLine>
+          <CodeBlockLine variant="added">+ color: var(--glow);</CodeBlockLine>
+        </CodeBlockContent>
+      </CodeBlock>
+    ),
+  },
+  {
+    id: "single-attachment",
+    title: "多模态文件附件",
+    registryName: "attachment",
+    category: "agent",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/attachment.tsx",
+    description: "输入框或消息流中展示上传的文档、表格与体积元信息。",
+    keywords: "attachment file upload chip 附件 文件 多模态",
+    usageSnippet: `import { Attachment, AttachmentMedia, AttachmentContent, AttachmentTitle } from "@/components/ui/attachment"`,
+    render: () => (
+      <AttachmentGroup className="flex-col items-stretch gap-2">
+        <Attachment size="xs">
+          <AttachmentMedia>
+            <FileSpreadsheetIcon />
+          </AttachmentMedia>
+          <AttachmentContent>
+            <AttachmentTitle>retention-q4.csv</AttachmentTitle>
+            <AttachmentDescription>128 KB · 数据表</AttachmentDescription>
+          </AttachmentContent>
+        </Attachment>
+        <Attachment size="xs">
+          <AttachmentMedia>
+            <FileCode2Icon />
+          </AttachmentMedia>
+          <AttachmentContent>
+            <AttachmentTitle>schema.prisma</AttachmentTitle>
+            <AttachmentDescription>14 KB · 模型定义</AttachmentDescription>
+          </AttachmentContent>
+        </Attachment>
+      </AttachmentGroup>
+    ),
+  },
+  {
+    id: "single-marker",
+    title: "时间线分割标",
+    registryName: "marker",
+    category: "agent",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/marker.tsx",
+    description: "在长会话流中标记上下文挂载点、日期切换或记忆压缩事件。",
+    keywords: "marker timeline divider chat 时间线 分割 上下文",
+    usageSnippet: `import { Marker, MarkerIcon, MarkerContent } from "@/components/ui/marker"`,
+    render: () => (
+      <div className="flex w-full max-w-[260px] flex-col gap-3">
+        <Marker variant="separator">
+          <MarkerIcon>
+            <SparklesIcon />
+          </MarkerIcon>
+          <MarkerContent>已自动压缩前序 20 轮上下文</MarkerContent>
+        </Marker>
+      </div>
+    ),
+  },
+  {
+    id: "single-message-scroller",
+    title: "吸底消息滚动器",
+    registryName: "message-scroller",
+    category: "agent",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/message-scroller.tsx",
+    description: "流式输出自动吸底，上翻阅读历史时浮现一键回底悬浮钮。",
+    keywords: "message-scroller stick-to-bottom scroll 消息滚动 吸底",
+    usageSnippet: `import { MessageScroller, MessageScrollerViewport, MessageScrollerContent, MessageScrollerButton } from "@/components/ui/message-scroller"`,
+    render: () => <MessageScrollerMicro />,
+  },
+  {
+    id: "single-fx-spotlight-card",
+    title: "聚光灯微光卡",
+    registryName: "fx-spotlight-card",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/surfaces/spotlight-card.tsx",
+    description: "鼠标移入实时渲染跟随指针的 --glow 微光光斑，零重渲染。",
+    keywords: "spotlight card glow hover 聚光灯 卡片 光效 动效",
+    usageSnippet: `import { SpotlightCard } from "@/components/motion/surfaces/spotlight-card"
+
+<SpotlightCard>鼠标移入体验微光追踪</SpotlightCard>`,
+    render: () => (
+      <SpotlightCard className="w-full max-w-[250px] p-4">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium">鼠标移入此区域</span>
+          <TrendingUpIcon className="size-3.5 text-success" />
+        </div>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          光斑颜色自动适配三套主题的 <code>--glow</code> 令牌。
+        </p>
+      </SpotlightCard>
+    ),
+  },
+  {
+    id: "single-fx-count-up",
+    title: "数值平滑滚动",
+    registryName: "fx-count-up",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/text/count-up.tsx",
+    description: "专为看板 KPI 设计的等宽缓动数字递增，内置减少动态回退。",
+    keywords: "count-up number metric kpi 数字滚动 指标 动效",
+    usageSnippet: `import { CountUp } from "@/components/motion/text/count-up"
+
+<CountUp value={99.4} decimals={1} suffix="%" />`,
+    render: () => <CountUpMicro />,
+  },
+
+  /* --------------------------------------------------------------------------
+   * C. 表单与 v4 粘合剂原语
+   * -------------------------------------------------------------------------- */
+  {
+    id: "single-button",
+    title: "按钮",
+    registryName: "button",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/button.tsx",
+    description: "涵盖 6 种语义变体及专为高密度工作台增设的 xs 微缩尺寸。",
+    keywords: "button action primary outline ghost 按钮 操作",
+    usageSnippet: `import { Button } from "@/components/ui/button"
+
+<Button size="sm">发送指令</Button>
+<Button variant="outline" size="xs">紧凑操作</Button>`,
+    render: () => (
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button size="sm">主操作</Button>
+        <Button variant="secondary" size="sm">
+          次要
+        </Button>
+        <Button variant="outline" size="xs">
+          微缩 xs
+        </Button>
+        <Button variant="destructive" size="xs">
+          终止
+        </Button>
+        <Button variant="outline" size="icon-xs" aria-label="复制">
+          <CopyIcon />
+        </Button>
+      </div>
+    ),
+  },
+  {
+    id: "single-button-group",
+    title: "分段按钮组",
+    registryName: "button-group",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/button-group.tsx",
+    description: "自动消融相邻圆角与边框，构建紧凑的多段工具栏开关。",
+    keywords: "button-group segmented toolbar 按钮组 分段 工具栏",
+    usageSnippet: `import { ButtonGroup, ButtonGroupSeparator } from "@/components/ui/button-group"`,
+    render: () => (
+      <ButtonGroup>
+        <Button variant="outline" size="xs">
+          全部日志
+        </Button>
+        <ButtonGroupSeparator />
+        <Button variant="outline" size="xs">
+          仅告警
+        </Button>
+        <ButtonGroupSeparator />
+        <Button variant="outline" size="xs">
+          慢查询
+        </Button>
+      </ButtonGroup>
+    ),
+  },
+  {
+    id: "single-field",
+    title: "标准表单域",
+    registryName: "field",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/field.tsx",
+    description: "统一收口表单标题、输入控件、辅助说明与校验提示间距。",
+    keywords: "field form label description 表单项 字段",
+    usageSnippet: `import { Field, FieldLabel, FieldDescription } from "@/components/ui/field"`,
+    render: () => (
+      <Field className="w-full max-w-[250px]">
+        <FieldLabel className="text-xs">MCP 服务端点</FieldLabel>
+        <InputGroup className="h-8 bg-background">
+          <InputGroupAddon align="inline-start">
+            <KeyRoundIcon className="size-3.5" />
+          </InputGroupAddon>
+          <InputGroupInput
+            defaultValue="https://mcp.local/sse"
+            className="text-xs"
+          />
+        </InputGroup>
+        <FieldDescription className="text-[11px]">
+          支持标准 SSE 与 Streamable HTTP。
+        </FieldDescription>
+      </Field>
+    ),
+  },
+  {
+    id: "single-select",
+    title: "下拉选择器",
+    registryName: "select",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/select.tsx",
+    description: "支持分组、选中对勾指示与键盘检索的下拉菜单选择控件。",
+    keywords: "select dropdown model picker 下拉框 选择器 模型切换",
+    usageSnippet: `import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select"`,
+    render: () => (
+      <Select defaultValue="claude-sonnet">
+        <SelectTrigger size="sm" className="w-[210px] bg-background text-xs">
+          <SelectValue placeholder="选择推理模型" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="claude-sonnet" className="text-xs">
+            Claude 4.5 Sonnet (平衡)
+          </SelectItem>
+          <SelectItem value="gemini-pro" className="text-xs">
+            Gemini 3 Pro (长窗口)
+          </SelectItem>
+          <SelectItem value="deepseek-r2" className="text-xs">
+            DeepSeek R2 (深度推理)
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    ),
+  },
+  {
+    id: "single-switch",
+    title: "状态开关",
+    registryName: "switch",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/switch.tsx",
+    description: "提供标准与 sm 微缩两种尺寸的即时布尔状态切换器。",
+    keywords: "switch toggle boolean 开关 切换",
+    usageSnippet: `import { Switch } from "@/components/ui/switch"
+
+<Switch defaultChecked />`,
+    render: () => <SwitchMicro />,
+  },
+  {
+    id: "single-slider",
+    title: "数值滑块",
+    registryName: "slider",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/slider.tsx",
+    description: "用于调节模型 Temperature、Top-P 或分栏权重的连续滑块。",
+    keywords: "slider range temperature 滑块 范围 调节",
+    usageSnippet: `import { Slider } from "@/components/ui/slider"
+
+<Slider defaultValue={[0.7]} max={1} step={0.05} />`,
+    render: () => <SliderMicro />,
+  },
+  {
+    id: "single-checkbox",
+    title: "复选框",
+    registryName: "checkbox",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/checkbox.tsx",
+    description: "用于工具权限勾选、批量任务选择的多选框原语。",
+    keywords: "checkbox multi-select permission 复选框 勾选 多选",
+    usageSnippet: `import { Checkbox } from "@/components/ui/checkbox"
+
+<Checkbox defaultChecked />`,
+    render: () => <CheckboxMicro />,
+  },
+  {
+    id: "single-input",
+    title: "单行输入框",
+    registryName: "input",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/input.tsx",
+    description: "带精细焦点光环、错误校验态与文件上传样式的基础输入框。",
+    keywords: "input text search 单行输入 文本框",
+    usageSnippet: `import { Input } from "@/components/ui/input"
+
+<Input placeholder="输入会话名称…" />`,
+    render: () => (
+      <div className="flex w-full max-w-[240px] flex-col gap-2">
+        <Input
+          defaultValue="Agent Registry v4"
+          aria-label="项目名称"
+          className="h-8 bg-background text-xs"
+        />
+        <Input
+          placeholder="只读禁用态示例"
+          disabled
+          className="h-8 text-xs"
+        />
+      </div>
+    ),
+  },
+  {
+    id: "single-textarea",
+    title: "多行文本域",
+    registryName: "textarea",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/textarea.tsx",
+    description: "支持 System Prompt 编辑与多行上下文输入的弹性文本区。",
+    keywords: "textarea multiline prompt 多行文本 提示词",
+    usageSnippet: `import { Textarea } from "@/components/ui/textarea"
+
+<Textarea placeholder="编写系统角色指令…" />`,
+    render: () => (
+      <Textarea
+        defaultValue="你是一名严谨的组件架构师，所有样式必须遵循 OKLCH 语义令牌。"
+        aria-label="系统提示词"
+        rows={3}
+        className="max-w-[250px] resize-none bg-background text-xs"
+      />
+    ),
+  },
+  {
+    id: "single-label",
+    title: "表单标签",
+    registryName: "label",
+    category: "form-glue",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/label.tsx",
+    description: "关联表单控件点击热区并自动联动 peer-disabled 禁用透明度。",
+    keywords: "label form accessibility 标签 表单标题",
+    usageSnippet: `import { Label } from "@/components/ui/label"
+
+<Label htmlFor="api-key">API 密钥</Label>`,
+    render: () => (
+      <div className="flex w-full max-w-[230px] flex-col gap-1.5 rounded-xl border bg-background p-3">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="lbl-demo" className="text-xs">
+            工作区标识 <span className="text-destructive">*</span>
+          </Label>
+          <span className="font-mono text-[11px] text-muted-foreground">
+            slug
+          </span>
+        </div>
+        <Input
+          id="lbl-demo"
+          defaultValue="shadcn-agent-ui"
+          className="h-7 font-mono text-xs"
+        />
+      </div>
+    ),
+  },
+
+  /* --------------------------------------------------------------------------
+   * D. 展示与状态反馈原语
+   * -------------------------------------------------------------------------- */
+  {
+    id: "single-badge",
+    title: "状态徽章",
+    registryName: "badge",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/badge.tsx",
+    description: "紧凑标记智能体运行态、工具权限等级或语义分类标签。",
+    keywords: "badge tag status pill 徽章 标签 状态",
+    usageSnippet: `import { Badge } from "@/components/ui/badge"
+
+<Badge variant="outline" className="bg-success/15 text-success">已就绪</Badge>`,
+    render: () => (
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <Badge>Primary</Badge>
+        <Badge variant="secondary">Secondary</Badge>
+        <Badge
+          variant="outline"
+          className="border-success/30 bg-success/12 text-success"
+        >
+          已通过
+        </Badge>
+        <Badge
+          variant="outline"
+          className="border-warning/30 bg-warning/15 text-warning"
+        >
+          待审批
+        </Badge>
+        <Badge variant="destructive">拦截</Badge>
+      </div>
+    ),
+  },
+  {
+    id: "single-item",
+    title: "三段式列表项",
+    registryName: "item",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/item.tsx",
+    description: "标准化封装左侧图标槽、双行正文与右侧动作按钮的列表行。",
+    keywords: "item list row action 列表项 条目 三段式",
+    usageSnippet: `import { Item, ItemMedia, ItemContent, ItemTitle, ItemDescription, ItemActions } from "@/components/ui/item"`,
+    render: () => (
+      <Item
+        variant="outline"
+        size="sm"
+        className="w-full max-w-[265px] bg-background"
+      >
+        <ItemMedia variant="icon">
+          <ZapIcon />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle className="text-xs">沙盒终端执行器</ItemTitle>
+          <ItemDescription className="text-[11px]">
+            超时阈值 30s · 只读挂载
+          </ItemDescription>
+        </ItemContent>
+        <ItemActions>
+          <Button variant="ghost" size="icon-xs" aria-label="更多">
+            <MoreHorizontalIcon />
+          </Button>
+        </ItemActions>
+      </Item>
+    ),
+  },
+  {
+    id: "single-empty",
+    title: "空状态占位",
+    registryName: "empty",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/empty.tsx",
+    description: "当检索无结果或列表为空时提供优雅引导与快捷创建入口。",
+    keywords: "empty placeholder zero-state 空状态 占位 无数据",
+    usageSnippet: `import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "@/components/ui/empty"`,
+    render: () => (
+      <Empty className="min-h-0 w-full max-w-[255px] rounded-2xl border border-dashed bg-background px-3 py-4">
+        <EmptyHeader>
+          <EmptyMedia variant="icon" className="size-8">
+            <InboxIcon className="size-4" />
+          </EmptyMedia>
+          <EmptyTitle className="text-xs">暂无运行中的子任务</EmptyTitle>
+          <EmptyDescription className="text-[11px]">
+            派发指令后将在此实时追踪进度。
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline" size="xs">
+            新建任务
+          </Button>
+        </EmptyContent>
+      </Empty>
+    ),
+  },
+  {
+    id: "single-card",
+    title: "自适应卡片",
+    registryName: "card",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/card.tsx",
+    description: "含 CardAction 插槽时自动变为标题与右上操作双列对齐网格。",
+    keywords: "card panel container action 卡片 容器 面板",
+    usageSnippet: `import { Card, CardHeader, CardTitle, CardDescription, CardAction, CardContent } from "@/components/ui/card"`,
+    render: () => (
+      <Card className="w-full max-w-[260px] gap-3 py-3.5">
+        <CardHeader className="px-4">
+          <CardTitle className="text-xs">Token 消耗概览</CardTitle>
+          <CardDescription className="text-[11px]">
+            今日累计推理调用
+          </CardDescription>
+          <CardAction>
+            <Badge variant="secondary" className="text-[11px] tabular-nums">
+              +12%
+            </Badge>
+          </CardAction>
+        </CardHeader>
+        <CardContent className="px-4 font-mono text-lg font-semibold tabular-nums">
+          148,920
+        </CardContent>
+      </Card>
+    ),
+  },
+  {
+    id: "single-avatar",
+    title: "头像",
+    registryName: "avatar",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/avatar.tsx",
+    description: "支持图片加载失败优雅回退文字及多智能体协作叠放展示。",
+    keywords: "avatar user agent profile 头像 角色 叠放",
+    usageSnippet: `import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"`,
+    render: () => (
+      <div className="flex items-center -space-x-2">
+        <Avatar className="size-9 ring-2 ring-card">
+          <AvatarFallback className="bg-primary text-xs text-primary-foreground">
+            主控
+          </AvatarFallback>
+        </Avatar>
+        <Avatar className="size-9 ring-2 ring-card">
+          <AvatarFallback className="bg-info text-xs text-info-foreground">
+            检索
+          </AvatarFallback>
+        </Avatar>
+        <Avatar className="size-9 ring-2 ring-card">
+          <AvatarFallback className="bg-success text-xs text-success-foreground">
+            审校
+          </AvatarFallback>
+        </Avatar>
+        <Avatar className="size-9 ring-2 ring-card">
+          <AvatarFallback className="bg-muted text-xs text-muted-foreground">
+            +3
+          </AvatarFallback>
+        </Avatar>
+      </div>
+    ),
+  },
+  {
+    id: "single-kbd",
+    title: "键盘快捷键",
+    registryName: "kbd",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/kbd.tsx",
+    description: "渲染统一高度与圆角的物理按键帽及组合快捷键提示。",
+    keywords: "kbd shortcut hotkey keycap 快捷键 按键",
+    usageSnippet: `import { Kbd, KbdGroup } from "@/components/ui/kbd"
+
+<KbdGroup><Kbd>⌘</Kbd><Kbd>K</Kbd></KbdGroup>`,
+    render: () => (
+      <div className="flex flex-col items-center gap-2.5">
+        <div className="flex items-center gap-2 rounded-xl border bg-background px-3 py-2 text-xs">
+          <SearchIcon className="size-3.5 text-muted-foreground" />
+          <span className="text-muted-foreground">唤起指令面板</span>
+          <KbdGroup className="ml-2">
+            <Kbd>⌘</Kbd>
+            <Kbd>K</Kbd>
+          </KbdGroup>
+        </div>
+        <KbdGroup>
+          <Kbd>Shift</Kbd>
+          <span>+</span>
+          <Kbd>Enter</Kbd>
+          <span className="ml-1 text-xs text-muted-foreground">换行</span>
+        </KbdGroup>
+      </div>
+    ),
+  },
+  {
+    id: "single-spinner",
+    title: "轻量加载环",
+    registryName: "spinner",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/spinner.tsx",
+    description: "可直接嵌入按钮、徽章或思考步骤的纯 SVG 旋转指示器。",
+    keywords: "spinner loading busy 加载 旋转 等待",
+    usageSnippet: `import { Spinner } from "@/components/ui/spinner"
+
+<Button disabled><Spinner /> 执行中</Button>`,
+    render: () => (
+      <div className="flex items-center gap-3">
+        <Button variant="secondary" size="sm" disabled>
+          <Spinner />
+          <span>编译注册表中…</span>
+        </Button>
+        <Badge variant="outline" className="gap-1.5 py-1">
+          <Spinner className="size-3 text-info" />
+          <span>同步中</span>
+        </Badge>
+      </div>
+    ),
+  },
+  {
+    id: "single-skeleton",
+    title: "骨架屏",
+    registryName: "skeleton",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/skeleton.tsx",
+    description: "在异步拉取会话或工具结果到达前保持版面零跳动的占位块。",
+    keywords: "skeleton shimmer placeholder loading 骨架屏 加载占位",
+    usageSnippet: `import { Skeleton } from "@/components/ui/skeleton"
+
+<Skeleton className="h-4 w-48" />`,
+    render: () => (
+      <div className="flex w-full max-w-[240px] items-center gap-3 rounded-2xl border bg-background p-3.5">
+        <Skeleton className="size-9 shrink-0 rounded-full" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-3.5 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "single-separator",
+    title: "分割线",
+    registryName: "separator",
+    category: "feedback-display",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/separator.tsx",
+    description: "支持水平区块切分与工具栏内垂直等高自适应分隔线。",
+    keywords: "separator divider hr 分割线 分隔符",
+    usageSnippet: `import { Separator } from "@/components/ui/separator"
+
+<Separator orientation="vertical" />`,
+    render: () => (
+      <div className="flex w-full max-w-[240px] flex-col gap-2.5 rounded-2xl border bg-background p-3.5 text-xs">
+        <div className="font-medium">Agent Runtime v4</div>
+        <Separator />
+        <div className="flex h-4 items-center gap-3 text-muted-foreground">
+          <span>状态</span>
+          <Separator orientation="vertical" />
+          <span>工具 (12)</span>
+          <Separator orientation="vertical" />
+          <span>日志</span>
+        </div>
+      </div>
+    ),
+  },
+
+  /* --------------------------------------------------------------------------
+   * E. 导航与浮层容器原语
+   * -------------------------------------------------------------------------- */
+  {
+    id: "single-tabs",
+    title: "标签页切换",
+    registryName: "tabs",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/tabs.tsx",
+    description: "在产物预览、源码差异与终端输出之间无缝切换子面板。",
+    keywords: "tabs switch view 标签页 选项卡 切换",
+    usageSnippet: `import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"`,
+    render: () => (
+      <Tabs defaultValue="diff" className="w-full max-w-[250px]">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="diff" className="text-xs">
+            变更
+          </TabsTrigger>
+          <TabsTrigger value="logs" className="text-xs">
+            终端
+          </TabsTrigger>
+          <TabsTrigger value="meta" className="text-xs">
+            耗时
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="diff"
+          className="mt-2 rounded-xl border bg-background p-2.5 font-mono text-[11px] text-success"
+        >
+          +38 files passed audit
+        </TabsContent>
+        <TabsContent
+          value="logs"
+          className="mt-2 rounded-xl border bg-background p-2.5 font-mono text-[11px] text-muted-foreground"
+        >
+          $ pnpm registry:build
+        </TabsContent>
+        <TabsContent
+          value="meta"
+          className="mt-2 rounded-xl border bg-background p-2.5 text-xs tabular-nums"
+        >
+          首字延迟 290ms
+        </TabsContent>
+      </Tabs>
+    ),
+  },
+  {
+    id: "single-dropdown-menu",
+    title: "下拉操作菜单",
+    registryName: "dropdown-menu",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/dropdown-menu.tsx",
+    description: "点击按钮展开带图标、快捷键角标与危险高亮项的操作菜单。",
+    keywords: "dropdown-menu context menu actions 下拉菜单 右键菜单 操作",
+    usageSnippet: `import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"`,
+    render: () => (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm">
+            <Settings2Icon />
+            <span>会话操作菜单</span>
+            <ChevronDownIcon className="text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="w-48">
+          <DropdownMenuLabel className="text-xs">当前工作流</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="text-xs">
+            <CopyIcon />
+            <span>导出对话 Markdown</span>
+            <DropdownMenuShortcut>⌘E</DropdownMenuShortcut>
+          </DropdownMenuItem>
+          <DropdownMenuItem className="text-xs">
+            <TerminalIcon />
+            <span>打开沙盒终端</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" className="text-xs">
+            <Trash2Icon />
+            <span>清空历史上下文</span>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+  },
+  {
+    id: "single-tooltip",
+    title: "悬停文字提示",
+    registryName: "tooltip",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/tooltip.tsx",
+    description: "鼠标悬停或聚焦纯图标按钮时零延迟展示功能说明与快捷键。",
+    keywords: "tooltip hover hint 文字提示 悬停 气泡",
+    usageSnippet: `import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"`,
+    render: () => (
+      <TooltipProvider>
+        <div className="flex items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="icon-sm" aria-label="终端">
+                <TerminalIcon />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>打开内置终端</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="icon-sm" aria-label="告警策略">
+                <AlertTriangleIcon />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>查看沙盒安全拦截策略</TooltipContent>
+          </Tooltip>
+        </div>
+      </TooltipProvider>
+    ),
+  },
+  {
+    id: "single-collapsible",
+    title: "折叠面板",
+    registryName: "collapsible",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/collapsible.tsx",
+    description: "轻量收起或展开工具入参 JSON、环境配置等次要信息。",
+    keywords: "collapsible accordion expand 折叠 展开 手风琴",
+    usageSnippet: `import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible"`,
+    render: () => <CollapsibleMicro />,
+  },
+  {
+    id: "single-sheet",
+    title: "侧滑抽屉",
+    registryName: "sheet",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/sheet.tsx",
+    description: "不离开当前对话上下文，从视口边缘滑出详情检视或配置面板。",
+    keywords: "sheet drawer slideover 抽屉 侧滑 面板",
+    usageSnippet: `import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"`,
+    render: () => (
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="outline" size="sm">
+            <PanelLeftIcon />
+            <span>点击滑出配置抽屉</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>智能体运行时配置</SheetTitle>
+            <SheetDescription>
+              此处演示官方 Sheet 抽屉组件的无障碍焦点锁定与平滑进出场过渡。
+            </SheetDescription>
+          </SheetHeader>
+        </SheetContent>
+      </Sheet>
+    ),
+  },
+  {
+    id: "single-resizable",
+    title: "可拖拽分栏器",
+    registryName: "resizable",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/resizable.tsx",
+    description: "左右或上下自由拖拽调整对话流与代码产物面板的宽度占比。",
+    keywords: "resizable split pane handle 分栏 拖拽 双栏",
+    usageSnippet: `import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable"`,
+    render: () => (
+      <ResizablePanelGroup
+        orientation="horizontal"
+        className="h-24 w-full max-w-[255px] rounded-2xl border bg-background"
+      >
+        <ResizablePanel defaultSize={50} minSize={25}>
+          <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+            对话流
+          </div>
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={50} minSize={25}>
+          <div className="flex h-full items-center justify-center text-xs font-medium">
+            产物区
+          </div>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    ),
+  },
+  {
+    id: "single-scroll-area",
+    title: "自定义滚动区",
+    registryName: "scroll-area",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/scroll-area.tsx",
+    description: "消除 Windows 原生粗滚动条割裂感，提供跨端一致的细滑轨。",
+    keywords: "scroll-area scrollbar 滚动区 滚动条",
+    usageSnippet: `import { ScrollArea } from "@/components/ui/scroll-area"`,
+    render: () => (
+      <ScrollArea className="h-28 w-full max-w-[245px] rounded-2xl border bg-background p-3">
+        <div className="flex flex-col gap-1.5 font-mono text-[11px] text-muted-foreground">
+          <div>[13:40:01] init workspace</div>
+          <div>[13:40:02] load 3 oklch themes</div>
+          <div>[13:40:03] scan 40 ui primitives</div>
+          <div>[13:40:04] audit 0 errors</div>
+          <div>[13:40:05] build public/r/*.json</div>
+          <div>[13:40:06] ready on :3000</div>
+        </div>
+      </ScrollArea>
+    ),
+  },
+  {
+    id: "single-sidebar",
+    title: "工作台侧边栏",
+    registryName: "sidebar",
+    category: "nav-overlay",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/sidebar.tsx",
+    description: "支持桌面折叠纯图标态与移动端抽屉态的应用级树形导航骨架。",
+    keywords: "sidebar nav menu inset 侧边栏 导航 菜单",
+    usageSnippet: `import { SidebarProvider, Sidebar, SidebarContent, SidebarInset } from "@/components/ui/sidebar"`,
+    render: () => (
+      <div className="flex h-28 w-full max-w-[255px] overflow-hidden rounded-2xl border bg-sidebar text-sidebar-foreground">
+        <div className="flex w-24 flex-col justify-between border-r border-sidebar-border p-2.5 text-[11px]">
+          <div className="flex flex-col gap-1">
+            <div className="rounded-md bg-sidebar-accent px-2 py-1 font-medium text-sidebar-accent-foreground">
+              会话列表
+            </div>
+            <div className="px-2 py-1 text-muted-foreground">知识库</div>
+          </div>
+          <div className="flex items-center gap-1 px-1 font-mono text-[10px] text-muted-foreground">
+            <FolderGit2Icon className="size-3" />
+            <span>main</span>
+          </div>
+        </div>
+        <div className="flex flex-1 items-center justify-center bg-background p-2 text-xs text-muted-foreground">
+          SidebarInset 画布
+        </div>
+      </div>
+    ),
+  },
+]

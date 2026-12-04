@@ -1,0 +1,20 @@
+{
+  "title": "旗舰级 AI 对话输入舱 (Composer Panel)",
+  "description": "双层立体 AI 对话与智能体指令输入舱：集成顶部环境状态耳标（分支/目录切换/上下文水位环）、56px 顺时针进度环附件磁贴条、@ 引用与 / 指令悬浮菜单、+ 挂载与 MCP 工具即时开关、4 档执行权限选择器、双栏厂商轨模型搜索 + 6 档 Effort 推理强度滑块、语音声波与流式发送/终止三态按钮。",
+  "css": {
+    "@keyframes fx-mic-equalizer": {
+      "0%, 100%": {
+        "transform": "scaleY(0.35)"
+      },
+      "50%": {
+        "transform": "scaleY(1)"
+      }
+    },
+    ".fx-mic-bar": {
+      "transform-origin": "center",
+      "animation-name": "fx-mic-equalizer",
+      "animation-timing-function": "ease-in-out",
+      "animation-iteration-count": "infinite"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-use-accent-selection",
+  "title": "block-use-accent-selection",
+  "dependencies": [],
+  "registryDependencies": [
+    "block-accent"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/agent-creator/use-accent-selection.ts",
+      "content": "\"use client\";\n\nimport { useSyncExternalStore } from \"react\";\nimport {\n  type AccentSelection,\n  getAccentSelection,\n  subscribeAccent,\n} from \"@/registry/blocks/agent-ui/agent-creator/accent\";\n\nconst getServerSelection = () => null;\n\n/** The current accent selection, live across every mounted control. */\nexport function useAccentSelection(): AccentSelection | null {\n  return useSyncExternalStore(subscribeAccent, getAccentSelection, getServerSelection);\n}\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/agent-creator/use-accent-selection.ts"
+    }
+  ],
+  "type": "registry:block"
+}

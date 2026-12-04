@@ -1,0 +1,32 @@
+# 上游只读参考源码与组件转化隔离暂存区（严禁纳入版本控制与项目编译）
+_references/*
+!_references/.gitkeep
+_staging/
+.workbuddy/
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js / Build outputs
+.next/
+out/
+build/
+dist/
+
+# Misc & OS
+.DS_Store
+Thumbs.db
+*.pem
+*.tsbuildinfo
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Local env files
+.env
+.env*.local

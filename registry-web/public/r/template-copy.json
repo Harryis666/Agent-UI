@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "template-copy",
+  "title": "template-copy",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/lib/template-copy.ts",
+      "content": "/**\n * 极简文案工具：替代上游 BoardUI 的 template-copy 基础设施。\n * - `t(key, fallback)` 按内置中英文文案表查 key，找不到回退到 fallback 或 key 本身。\n * - `useTemplateCopy()` 保留上游调用形态，返回恒等 localize 函数（本库不做运行时翻译）。\n */\n\nimport type { ReactNode } from \"react\";\n\nconst COPY: Record<string, string> = {\n  \"common.loading\": \"加载中…\",\n  \"common.loading.en\": \"Loading…\",\n  \"common.save\": \"保存\",\n  \"common.cancel\": \"取消\",\n  \"common.close\": \"关闭\",\n  \"agent.name\": \"名称\",\n  \"agent.label\": \"标签\",\n  \"agent.description\": \"描述\",\n  \"agent.language\": \"语言\",\n  \"agent.voice\": \"语音\",\n  \"agent.notifications\": \"通知\",\n  \"agent.playback-speed\": \"播放速度\",\n};\n\nexport function t(key: string, fallback?: string): string {\n  return COPY[key] ?? fallback ?? key;\n}\n\n/** 上游模板把 JSX 包在 localize(...) 里；本库直接原样返回。 */\nexport function useTemplateCopy(): (node: ReactNode) => ReactNode {\n  return (node) => node;\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

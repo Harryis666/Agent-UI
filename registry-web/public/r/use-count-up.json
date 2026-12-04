@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-count-up",
+  "title": "use-count-up",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/hooks/use-count-up.ts",
+      "content": "\"use client\";\n\nimport { useEffect, useRef, useState } from \"react\";\n\n/**\n * 数字滚动动画。基于 requestAnimationFrame，尊重 prefers-reduced-motion：\n * 用户偏好减少动效时直接返回目标值，不做逐帧动画。\n */\nexport function useCountUp(value: number, duration = 600): number {\n  const [display, setDisplay] = useState(value);\n  const currentRef = useRef(value);\n\n  useEffect(() => {\n    if (typeof window === \"undefined\") {\n      currentRef.current = value;\n      setDisplay(value);\n      return;\n    }\n\n    const reduce = window.matchMedia?.(\"(prefers-reduced-motion: reduce)\").matches;\n    if (reduce || duration <= 0 || !Number.isFinite(value)) {\n      currentRef.current = value;\n      setDisplay(value);\n      return;\n    }\n\n    const from = currentRef.current;\n    if (from === value) return;\n\n    const start = performance.now();\n    let frame = 0;\n\n    const tick = (now: number) => {\n      const progress = Math.min(1, (now - start) / duration);\n      const eased = 1 - Math.pow(1 - progress, 3);\n      const next = progress === 1 ? value : from + (value - from) * eased;\n      currentRef.current = next;\n      setDisplay(next);\n      if (progress < 1) frame = requestAnimationFrame(tick);\n    };\n\n    frame = requestAnimationFrame(tick);\n    return () => cancelAnimationFrame(frame);\n  }, [value, duration]);\n\n  return display;\n}\n",
+      "type": "registry:hook"
+    }
+  ],
+  "type": "registry:hook"
+}
