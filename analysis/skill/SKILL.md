@@ -39,3 +39,13 @@ description: 自研 Shadcn UI v4 + 多皮肤主题 + 智能体与动效组件库
    - `blocks/* ──▶ motion/* ──▶ ui/* ──▶ themes / hooks / lib`；`ui/*` 零重型动画包依赖，任意两个 `block-*` 互不导入，对外只暴露类型化数据 Props。
 6. **动效预算上限**：
    - 智能体工作台与 SaaS 后台**禁用**全屏 WebGL 背景与标题拆字动画；仅允许思考态微指示器（如点阵波浪 + 秒表）、KPI `fx-count-up` 及面板折叠过渡，且必须兼容 `prefers-reduced-motion`。
+
+## 三、改完界面后跑设计系统 lint
+
+在 `registry-web` 执行 `pnpm lint`。这是 `@shadcn/lint`，只检查 class 是否守住组件契约，不替代上面的分册。
+
+- `shadcn/no-restyle` 盯住拥有外观的组件：`Button`、`IconButton`、`Badge`、`TabsTrigger`、`InputGroupButton`、`Item`、`SegmentedControlItem`。报错会给出可用的 variant / size，以及定义所在的 `registry/ui/*.tsx`。调用处可以写布局（margin、width、flex）和 `truncate` / `line-clamp-*`。Popover、Card、Sidebar、DropdownMenu 这类插槽不在此列。
+- `shadcn/no-raw-colors` 是错误。禁止 `bg-blue-500` 这类色板类，改用 `app/globals.css` 的语义色（`primary`、`success`、`warning`、`info`、`destructive`、`glow`）。
+- `shadcn/no-arbitrary-values` 与 `shadcn/no-unknown-classes` 是警告。任意像素会提示刻度上最接近的类；拼错、因而不会生成 CSS 的类会被点名。
+- `registry/ui/**` 内部关闭 `no-restyle`，外观写在组件自己的 `cva` 里。`app/_demos/**` 是画廊，同样不跑 `no-restyle`。
+- 当前警告基线是 180，写在 `package.json` 的 `--max-warnings`。修掉一条就把数字调低。不要调高，也不要为了过关去关规则。新的 `no-raw-colors` 会直接失败。

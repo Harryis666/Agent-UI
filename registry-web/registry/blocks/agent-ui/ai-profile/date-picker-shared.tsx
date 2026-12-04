@@ -226,7 +226,7 @@ export function MonthPanel({
             {showPrev ? (
               <RACButton
                 slot="previous"
-                className="flex size-4 cursor-pointer items-center justify-center rounded-[3px] text-muted-foreground outline-none transition-colors duration-150 ease hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                className="flex size-4 cursor-pointer items-center justify-center rounded-[3px] text-muted-foreground outline-none transition-colors duration-150 ease-out hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
               >
                 <ChevronLeft16 />
               </RACButton>
@@ -237,7 +237,7 @@ export function MonthPanel({
             {showNext ? (
               <RACButton
                 slot="next"
-                className="flex size-4 cursor-pointer items-center justify-center rounded-[3px] text-muted-foreground outline-none transition-colors duration-150 ease hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                className="flex size-4 cursor-pointer items-center justify-center rounded-[3px] text-muted-foreground outline-none transition-colors duration-150 ease-out hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
               >
                 <ChevronRight16 />
               </RACButton>
@@ -317,7 +317,7 @@ export function DateChipInput({
 /** 两种 picker 共用的触发按钮外观。 */
 export const triggerButtonClassName = cn(
   "inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-lg border border-input bg-background p-2 shadow-sm outline-none",
-  "transition-[background-color,border-color,box-shadow] duration-150 ease motion-reduce:transition-none",
+  "transition-[background-color,border-color,box-shadow] duration-150 ease-out motion-reduce:transition-none",
   "hover:bg-accent hover:border-ring",
   "focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring",
   "disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60 disabled:shadow-none",

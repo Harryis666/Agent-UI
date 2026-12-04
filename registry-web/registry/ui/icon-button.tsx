@@ -49,7 +49,7 @@ const styles = {
     "bg-background text-foreground",
     "border border-input shadow-sm",
     "select-none cursor-pointer",
-    "transition-[background-color,border-color,box-shadow,color,transform] duration-150 ease motion-reduce:transition-none",
+    "transition-[background-color,border-color,box-shadow,color,transform] duration-150 ease-out motion-reduce:transition-none",
     "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring",
     "hover:bg-accent hover:border-ring",
     "active:bg-accent active:border-ring active:scale-[0.98] motion-reduce:transform-none",

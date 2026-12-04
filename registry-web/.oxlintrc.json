@@ -1,0 +1,47 @@
+{
+  // Baseline 180 warnings. `pnpm lint` fails when warnings exceed
+  // --max-warnings in package.json. Lower that number as warnings are fixed.
+  // no-raw-colors is an error and is not part of the warning budget.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["node_modules/**", ".next/**", "public/**", "next-env.d.ts"],
+  "jsPlugins": ["@shadcn/lint"],
+  "settings": {
+    "shadcn": {
+      "ui": "@/registry/ui"
+    }
+  },
+  "rules": {
+    "shadcn/no-restyle": [
+      "warn",
+      {
+        "allow": ["layout", "truncate", "line-clamp-*"],
+        "contracts": [
+          {
+            "pattern": "^(AlertTitle|AlertDescription|Avatar|AvatarFallback|AvatarImage|Card|CardHeader|CardContent|CardFooter|CardTitle|CardDescription|Collapsible|CollapsibleTrigger|CollapsibleContent|DialogContent|DialogHeader|DialogFooter|DialogTitle|DropdownMenuTrigger|DropdownMenuContent|DropdownMenuItem|Empty|EmptyHeader|EmptyTitle|EmptyDescription|EmptyContent|FieldContent|FieldLabel|HoverCardContent|InputGroup|InputGroupAddon|InputGroupInput|InputGroupTextarea|ItemContent|ItemTitle|ItemDescription|ItemMedia|Label|MessageHeader|MessageScroller|MessageScrollerItem|MessageScrollerViewport|PopoverContent|PopoverTrigger|ScrollArea|SheetContent|Sidebar|SidebarContent|SidebarFooter|SidebarGroup|SidebarGroupLabel|SidebarHeader|SidebarInset|SidebarMenu|SidebarMenuBadge|SidebarRail|TabsContent|TooltipContent|TooltipTrigger)$",
+            "allow": ["layout", "spacing", "typography", "shape", "color", "effects", "motion"]
+          }
+        ]
+      }
+    ],
+    "shadcn/no-raw-colors": "error",
+    "shadcn/no-arbitrary-values": ["warn", { "allow": ["layout", "transition-*"] }],
+    "shadcn/no-unknown-classes": "warn",
+    "shadcn/require-static-classes": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["registry/ui/**"],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/no-arbitrary-values": "off",
+        "shadcn/require-static-classes": "off"
+      }
+    },
+    {
+      "files": ["app/_demos/**"],
+      "rules": {
+        "shadcn/no-restyle": "off"
+      }
+    }
+  ]
+}

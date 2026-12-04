@@ -321,7 +321,7 @@ export function FileUpload({
           "absolute -top-[9.5px] left-1/2 -translate-x-1/2 rounded-md bg-primary px-1.5 py-0.5",
           "text-xs whitespace-nowrap text-primary-foreground tabular-nums",
           "transition-[opacity,transform,filter] duration-300 ease-out motion-reduce:transition-none motion-reduce:transform-none",
-          busy ? "translate-y-0 opacity-100 blur-0" : "-translate-y-2.5 opacity-0 blur-[2px]",
+          busy ? "translate-y-0 opacity-100 blur-none" : "-translate-y-2.5 opacity-0 blur-[2px]",
         )}
       >
         {progress}%
@@ -342,7 +342,7 @@ export function FileUpload({
         >
           <CloudUpload
             size={24}
-            className="shrink-0 text-muted-foreground transition-colors duration-150 ease group-hover:text-foreground motion-reduce:transition-none"
+            className="shrink-0 text-muted-foreground transition-colors duration-150 ease-out group-hover:text-foreground motion-reduce:transition-none"
             aria-hidden
           />
         </span>

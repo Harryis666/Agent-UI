@@ -303,7 +303,7 @@ export function CustomColorPicker({ value, onChange, className }: CustomColorPic
               commitHexDraft();
             }
           }}
-          className="h-8 w-full min-w-0 rounded-lg bg-muted px-2.5 font-mono text-[13px] text-foreground uppercase outline-none ring-2 ring-transparent ring-inset transition-[background-color,box-shadow] duration-150 ease placeholder:text-muted-foreground focus:bg-background focus:ring-ring"
+          className="h-8 w-full min-w-0 rounded-lg bg-muted px-2.5 font-mono text-[13px] text-foreground uppercase outline-none ring-2 ring-transparent ring-inset transition-[background-color,box-shadow] duration-150 ease-out placeholder:text-muted-foreground focus:bg-background focus:ring-ring"
         />
       </div>
     </div>

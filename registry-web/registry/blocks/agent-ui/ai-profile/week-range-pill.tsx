@@ -12,7 +12,7 @@ import { MotionConfig, motion } from "motion/react";
 
 const NAV_BUTTON = cn(
   "flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-[3px] text-muted-foreground outline-none",
-  "transition-[background-color,opacity] duration-150 ease hover:bg-muted",
+  "transition-[background-color,opacity] duration-150 ease-out hover:bg-muted",
   "focus-visible:ring-2 focus-visible:ring-ring",
   "disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent motion-reduce:transition-none",
 );
