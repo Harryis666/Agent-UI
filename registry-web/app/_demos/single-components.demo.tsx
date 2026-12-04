@@ -31,11 +31,16 @@ import {
 } from "lucide-react"
 
 import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
+import { AgentTaskList } from "@/registry/motion/text/agent-task-list"
 import {
   AgentThinking,
   type AgentThinkingVariant,
 } from "@/registry/motion/text/agent-thinking"
 import { CountUp } from "@/registry/motion/text/count-up"
+import {
+  ToolCallCard,
+  type ToolCallStatus,
+} from "@/registry/ui/tool-call-card"
 import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import {
   Attachment,
@@ -591,6 +596,75 @@ function CollapsibleMicro() {
   )
 }
 
+function AgentTaskListMicro() {
+  const [replayKey, setReplayKey] = React.useState(0)
+  return (
+    <div className="flex w-full max-w-[265px] flex-col gap-2">
+      <div className="rounded-2xl border bg-background p-3 shadow-2xs">
+        <AgentTaskList
+          key={replayKey}
+          stepInterval={620}
+          workingLabel="正在定位根因…"
+          tasks={[
+            {
+              runningTitle: "正在扫描鉴权上下文…",
+              title: "已定位 2 个核心文件",
+              steps: [
+                {
+                  label: "检查路由守卫",
+                  chips: [{ label: "middleware.ts" }],
+                },
+                {
+                  label: "检索连接池文档",
+                  sources: [
+                    { title: "Node Redis Pool", domain: "redis.io", kind: "web" },
+                    { title: "Architecture Spec", domain: "docs/auth.md", kind: "doc" },
+                    { title: "session.ts", domain: "src/lib", kind: "code" },
+                  ],
+                },
+              ],
+            },
+          ]}
+        />
+      </div>
+      <div className="flex justify-end">
+        <Button
+          variant="ghost"
+          size="xs"
+          className="h-6 px-2 text-xs text-muted-foreground"
+          onClick={() => setReplayKey((k) => k + 1)}
+        >
+          <PlayIcon className="size-3" />
+          <span>重播生长动效</span>
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function ToolCallCardMicro() {
+  const [status, setStatus] =
+    React.useState<ToolCallStatus>("approval-requested")
+  return (
+    <div className="w-full max-w-[270px]">
+      <ToolCallCard
+        toolName="run_command"
+        title="运行集成回归测试"
+        status={status}
+        duration={status === "completed" ? "640ms" : undefined}
+        command="pnpm test auth/session"
+        terminalOutput={
+          status === "completed" ? "✓ 6 passed (640ms)" : undefined
+        }
+        exitCode={status === "completed" ? 0 : undefined}
+        onDecision={(d) =>
+          setStatus(d === "deny" ? "denied" : "completed")
+        }
+      />
+    </div>
+  )
+}
+
 function MessageScrollerMicro() {
   return (
     <MessageScroller className="h-36 w-full max-w-[250px] rounded-2xl border bg-background">
@@ -622,8 +696,44 @@ function MessageScrollerMicro() {
  * ============================================================================ */
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   /* --------------------------------------------------------------------------
-   * A00. 本轮移植件（BoardUI / React Bits）
+   * A00. 本轮新增与移植件（对话流任务树、多态 Tool-Call 卡片、BoardUI / React Bits）
    * -------------------------------------------------------------------------- */
+  {
+    id: "single-fx-agent-task-list",
+    title: "流式弧形任务树",
+    registryName: "fx-agent-task-list",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/text/agent-task-list.tsx",
+    description: "SVG 圆角树干逐行接力绘制、流光标题切换、文件胶囊与叠放溯源徽标。",
+    keywords: "task-list agent-log tree stream sources 任务树 流式 日志 溯源 动效",
+    usageSnippet: `import { AgentTaskList } from "@/components/motion/text/agent-task-list"
+
+<AgentTaskList
+  collapseOnComplete="all"
+  tasks={[{ runningTitle: "正在扫描…", title: "已完成检索", steps: [{ label: "读取配置" }] }]}
+/>`,
+    render: () => <AgentTaskListMicro />,
+  },
+  {
+    id: "single-tool-call-card",
+    title: "多态工具调用卡",
+    registryName: "tool-call-card",
+    category: "agent",
+    sourceOrigin: "official-v4",
+    sourcePath: "registry-web/registry/ui/tool-call-card.tsx",
+    description: "统一承载行级代码 Diff、终端输出、JSON 入参出参与三态安全审批闸门。",
+    keywords: "tool-call diff terminal approval mcp 工具调用 审批 终端 差异",
+    usageSnippet: `import { ToolCallCard } from "@/components/ui/tool-call-card"
+
+<ToolCallCard
+  toolName="run_command"
+  status="approval-requested"
+  command="pnpm test"
+  onDecision={(decision) => handleToolApproval(decision)}
+/>`,
+    render: () => <ToolCallCardMicro />,
+  },
   {
     id: "single-branched-menu",
     title: "分支树形菜单",

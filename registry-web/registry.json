@@ -1235,6 +1235,29 @@
       ]
     },
     {
+      "name": "tool-call-card",
+      "type": "registry:ui",
+      "title": "tool-call-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "code-block",
+        "collapsible",
+        "separator",
+        "spinner",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/tool-call-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "tooltip",
       "type": "registry:ui",
       "title": "tooltip",
@@ -1283,6 +1306,46 @@
           "path": "registry/motion/surfaces/spotlight-card.tsx",
           "type": "registry:ui",
           "target": "components/motion/surfaces/spotlight-card.tsx"
+        }
+      ]
+    },
+    {
+      "name": "fx-agent-task-list",
+      "type": "registry:ui",
+      "title": "智能体弧形连线流式任务树 (Agent Task List)",
+      "description": "面向高频只读工具调用与多步检索的流式日志树：内置 SVG 圆角树干接力绘制、软边缘渐变显影、运行态流光标题原地切换、行内文件微胶囊、叠放检索溯源圆标行 (Sources Stack) 及整轮完成自动收拢。",
+      "css": {
+        "@keyframes fx-text-shimmer": {
+          "0%": {
+            "background-position": "100% 50%"
+          },
+          "100%": {
+            "background-position": "-100% 50%"
+          }
+        },
+        ".fx-thinking-shimmer": {
+          "background-image": "linear-gradient(90deg, var(--foreground) 0%, var(--foreground) 38%, var(--fx-thinking-color, var(--glow, var(--primary))) 50%, var(--foreground) 62%, var(--foreground) 100%)",
+          "background-size": "220% 100%",
+          "-webkit-background-clip": "text",
+          "background-clip": "text",
+          "color": "transparent",
+          "animation": "fx-text-shimmer 2.2s linear infinite"
+        }
+      },
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "fx-agent-thinking",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/text/agent-task-list.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/text/agent-task-list.tsx"
         }
       ]
     },
@@ -1346,6 +1409,38 @@
           "path": "registry/motion/text/count-up.tsx",
           "type": "registry:ui",
           "target": "components/motion/text/count-up.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-agent-chat-thread",
+      "type": "registry:block",
+      "title": "轻重双轨智能体对话流 (Agent Chat Thread)",
+      "description": "面向生产级智能体软件的多态 parts[] 会话流区块：内置吸底滚动器、可自动收拢思考链、弧形生长只读任务树与叠放溯源、行级 Diff / 终端 / 三态安全审批重型工具卡片、段落级柔光显影正文及悬停零位移操作栏。",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "attachment",
+        "avatar",
+        "bubble",
+        "button",
+        "collapsible",
+        "fx-agent-task-list",
+        "fx-agent-thinking",
+        "marker",
+        "message",
+        "message-scroller",
+        "tool-call-card",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/agent-chat-thread.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/agent-chat-thread.tsx"
         }
       ]
     },

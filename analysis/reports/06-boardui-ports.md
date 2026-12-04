@@ -199,9 +199,25 @@ grep -rl "@remixicon\|hugeicons\|text-text-\|bg-background-primary\|border-borde
 - 移植残留门禁（15 条模式，含 `@remixicon`/`hugeicons`/BoardUI 私有类/SaaS/硬编码色）：**零命中**。
 - Tailwind 任意类扫描实测：14/14 关键规则正确生成（含分支线绘制动画与 marker 双属性过渡）。
 
-**已知预存问题（两批共通，非移植引入）**
+**已知预存问题（两批共通，非移植引入）—— 已彻底解决**
 
-`npx next build` 在 Server Component 打包阶段报 `'Activity' is not exported from 'react'`，来源是原有 `registry/ui/resizable.tsx` → `react-resizable-panels@4.27`（该 demo 展位与 import 均为预存代码，第一批之前即存在）。根因是 React 19.3 的 `Activity` API 与 Next 15.5 的 `react-server` 条件导出静态分析不兼容，4.x 各版本面板库均引用 `Activity`，降版本无效。曾尝试定向 webpack 别名未命中 pnpm 路径，已回退；未改动 Next 版本或全局配置，避免超出收编范围。
+`npx next build` 原先在 Server Component 打包阶段报 `'Activity' is not exported from 'react'`，来源是原有 `registry/ui/resizable.tsx` → `react-resizable-panels@4.27`（该 demo 展位与 import 均为预存代码，第一批之前即存在）。
+
+**根因**：`react-resizable-panels@4.x` 的 ESM 入口执行 `import * as React from "react"` 并读取 `React.Activity`（React 19.2+ 引入的 API）。Next 15.5 通过 `createVendoredReactAliases` 把 `react` 别名到自带的 `next/dist/compiled/react`——那是 React 19.1 时代的构建，**不含 `Activity`**（实测该副本中 `Activity` 出现 0 次）。webpack 对 server 图做 ESM 静态 named-export 分析时因此报错。
+
+**试过但无效的方案**（记录以免重复踩坑）：
+
+| 方案 | 结果 | 原因 |
+| :--- | :--- | :--- |
+| 顶层 `resolve.alias` 指向 npm React | 无效 | Next 的别名在 **layer 级** `resolve.alias`，优先级高于顶层 |
+| 加 `$` 精确键 `react$` | 无效 | 同上，layer 级配置未被覆盖 |
+| 遍历 `config.layer` 逐层覆盖 | 无效 | 该路径未命中 Next 实际的 layer 结构 |
+| `transpilePackages` 转 CJS | 无效 | 报错发生在 server 图的静态分析阶段，早于转译 |
+| 降级 `react-resizable-panels` | 无效 | 4.16 ~ 4.27 各版本均引用 `Activity` |
+
+**最终解法：升级 Next 到 16.5.0**。Next 16 自带的 vendored React 与 React 19.3 对齐，`Activity` 可用；且默认使用 Turbopack，编译更快。实测 `✓ Compiled successfully in 12.6s`，零警告零错误。
+
+升级前已确认项目结构简单（`app/` 路由 + Tailwind v4 CSS-first），Next 16 的破坏性变更不影响本项目用法。`next.config.mjs` 最终保持干净原状（未留下任何 workaround）。
 
 ---
 
@@ -213,6 +229,7 @@ grep -rl "@remixicon\|hugeicons\|text-text-\|bg-background-primary\|border-borde
 | `recharts` | 3.11.3 | `tokens-chart-card` 的面积/柱/折线图 |
 | `react-aria-components` | 1.23.0 | `contributions-card` 交互、`date-picker-shared` 日历 |
 | `@internationalized/date` | 3.12.4 | `date-picker-shared` 的日期解析与格式化 |
+| `next` | **16.5.0**（由 15.5.29 升级） | 修复 vendored React 与 `Activity` API 的版本错配 |
 
 图标统一 `lucide-react`，未引入 `@remixicon/react` 与 `@hugeicons/*`；`direction` 未引入 `react-aria-components`。
 
