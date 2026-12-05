@@ -969,7 +969,10 @@ function StepperStage() {
 }
 
 function TokenInputMicro() {
-  const [value, setValue] = React.useState<TokenInputValue>(["看一下 "])
+  const [value, setValue] = React.useState<TokenInputValue>([
+    { type: "person", value: "lin", label: "林夏" },
+    " 看一下",
+  ])
   return (
     <div className="w-full max-w-[260px] rounded-xl border bg-background px-3 py-2">
       <TokenInput
@@ -1005,6 +1008,24 @@ function TokenInputMicro() {
 }
 
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  {
+    id: "single-token-input",
+    title: "Token Input",
+    registryName: "token-input",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/token-input.tsx",
+    description: "正文里插入人和命令。输入 @ 或 / 会打开建议，退格整段删掉。",
+    keywords: "token input mention command chip 标记 提及 命令",
+    usageSnippet: `import { TokenInput } from "@/components/ui/token-input"
+
+<TokenInput
+  aria-label="消息"
+  placeholder="输入 @ 加人，/ 用命令"
+  triggers={triggers}
+/>`,
+    render: () => <TokenInputMicro />,
+  },
   {
     id: "single-steps",
     title: "步骤条",
@@ -1997,24 +2018,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
         />
       </div>
     ),
-  },
-  {
-    id: "single-token-input",
-    title: "标记输入",
-    registryName: "token-input",
-    category: "form-glue",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/token-input.tsx",
-    description: "正文里插入人和命令。输入 @ 或 / 会打开建议，退格整段删掉。",
-    keywords: "token input mention command chip 标记 提及 命令",
-    usageSnippet: `import { TokenInput } from "@/components/ui/token-input"
-
-<TokenInput
-  aria-label="消息"
-  placeholder="输入 @ 加人，/ 用命令"
-  triggers={triggers}
-/>`,
-    render: () => <TokenInputMicro />,
   },
   {
     id: "single-textarea",
