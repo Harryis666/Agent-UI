@@ -299,6 +299,19 @@
       ]
     },
     {
+      "name": "menu-styles",
+      "type": "registry:lib",
+      "title": "menu-styles",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/menu-styles.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "scroll-direction",
       "type": "registry:lib",
       "title": "scroll-direction",
@@ -696,6 +709,23 @@
       ]
     },
     {
+      "name": "chip",
+      "type": "registry:ui",
+      "title": "chip",
+      "dependencies": [
+        "class-variance-authority"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/chip.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "code-block",
       "type": "registry:ui",
       "title": "code-block",
@@ -730,6 +760,49 @@
       ]
     },
     {
+      "name": "combobox",
+      "type": "registry:ui",
+      "title": "combobox",
+      "dependencies": [
+        "lucide-react",
+        "react-aria-components"
+      ],
+      "registryDependencies": [
+        "chip",
+        "direction",
+        "menu-styles",
+        "scroll-fade",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/combobox.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "command-palette",
+      "type": "registry:ui",
+      "title": "command-palette",
+      "dependencies": [
+        "lucide-react",
+        "react-aria-components"
+      ],
+      "registryDependencies": [
+        "direction",
+        "kbd",
+        "scroll-fade",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/command-palette.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "connect-app-dialog",
       "type": "registry:ui",
       "title": "connect-app-dialog",
@@ -744,6 +817,28 @@
       "files": [
         {
           "path": "registry/ui/connect-app-dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "context-menu",
+      "type": "registry:ui",
+      "title": "context-menu",
+      "dependencies": [
+        "lucide-react",
+        "react-aria-components"
+      ],
+      "registryDependencies": [
+        "direction",
+        "kbd",
+        "menu-styles",
+        "scroll-fade",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/context-menu.tsx",
           "type": "registry:ui"
         }
       ]
@@ -902,6 +997,21 @@
       "files": [
         {
           "path": "registry/ui/input-group.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "input-otp",
+      "type": "registry:ui",
+      "title": "input-otp",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/input-otp.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1205,6 +1315,21 @@
       "files": [
         {
           "path": "registry/ui/scroll-area.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "scroll-fade",
+      "type": "registry:ui",
+      "title": "scroll-fade",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/scroll-fade.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1523,6 +1648,26 @@
       "files": [
         {
           "path": "registry/ui/trace.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "tree-view",
+      "type": "registry:ui",
+      "title": "tree-view",
+      "dependencies": [
+        "lucide-react",
+        "react-aria-components"
+      ],
+      "registryDependencies": [
+        "direction",
+        "menu-styles",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/tree-view.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2209,6 +2354,33 @@
           "path": "registry/blocks/agent-ui/ai-profile/week-range-pill.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/ai-profile/week-range-pill.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-auth-card",
+      "type": "registry:block",
+      "title": "block-auth-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "checkbox",
+        "direction",
+        "input",
+        "input-otp",
+        "label",
+        "social-button",
+        "social-providers",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/auth-card.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/auth-card.tsx"
         }
       ]
     },

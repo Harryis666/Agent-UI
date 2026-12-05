@@ -14,6 +14,7 @@ import {
   FolderGit2Icon,
   InboxIcon,
   InfoIcon,
+  PencilIcon,
   KeyRoundIcon,
   MinusIcon,
   MoreHorizontalIcon,
@@ -30,6 +31,22 @@ import {
   ZapIcon,
 } from "lucide-react"
 
+import { Chip } from "@/registry/ui/chip"
+import { ComboBox, ComboBoxItem } from "@/registry/ui/combobox"
+import {
+  CommandPalette,
+  CommandPaletteItem,
+  CommandPaletteSection,
+} from "@/registry/ui/command-palette"
+import {
+  ContextMenu,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSubmenu,
+  ContextMenuTrigger,
+} from "@/registry/ui/context-menu"
+import { InputOtp } from "@/registry/ui/input-otp"
+import { TreeView, TreeViewItem } from "@/registry/ui/tree-view"
 import { AccountSwitcher } from "@/registry/ui/account-switcher"
 import { ConnectAppDialog } from "@/registry/ui/connect-app-dialog"
 import { DataTable } from "@/registry/ui/data-table"
@@ -730,7 +747,268 @@ print("$$")
 \`\`\`
 `
 
+const PEOPLE = [
+  { id: "lin", name: "林夏", role: "设计" },
+  { id: "zhao", name: "赵衡", role: "工程" },
+  { id: "chen", name: "陈予", role: "研究" },
+  { id: "wu", name: "吴澄", role: "产品" },
+]
+
+function ChipMicro() {
+  return (
+    <div className="flex max-w-[240px] flex-wrap justify-center gap-1.5">
+      <Chip color="lime">在线</Chip>
+      <Chip color="rose">失败</Chip>
+      <Chip color="yellow">排队</Chip>
+      <Chip color="cyan" variant="subtle">
+        +12.4%
+      </Chip>
+      <Chip color="blue" variant="caption">
+        研究
+      </Chip>
+      <Chip color="soft" variant="caption">
+        只读
+      </Chip>
+    </div>
+  )
+}
+
+function CommandPaletteMicro() {
+  const [open, setOpen] = React.useState(false)
+  const [last, setLast] = React.useState("按 ⌘K 或点击打开")
+
+  return (
+    <div className="flex w-full max-w-[240px] flex-col items-center gap-2">
+      <Button size="sm" onClick={() => setOpen(true)}>
+        <SearchIcon />
+        命令面板
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">{last}</p>
+      <CommandPalette
+        isOpen={open}
+        onOpenChange={setOpen}
+        onAction={(key) => setLast(`已执行 ${String(key)}`)}
+      >
+        <CommandPaletteSection title="导航">
+          <CommandPaletteItem id="tokens" icon={SparklesIcon} shortcut="⌘T">
+            设计令牌
+          </CommandPaletteItem>
+          <CommandPaletteItem id="gallery" icon={PanelLeftIcon}>
+            组件走廊
+          </CommandPaletteItem>
+        </CommandPaletteSection>
+        <CommandPaletteSection title="操作">
+          <CommandPaletteItem id="audit" icon={Settings2Icon} description="门禁">
+            运行规范扫描
+          </CommandPaletteItem>
+          <CommandPaletteItem id="clear" icon={Trash2Icon}>
+            清空会话
+          </CommandPaletteItem>
+        </CommandPaletteSection>
+      </CommandPalette>
+    </div>
+  )
+}
+
+function ContextMenuMicro() {
+  const [action, setAction] = React.useState("右键或长按文件")
+
+  return (
+    <ContextMenuTrigger>
+      {({ isOpen }) => (
+        <>
+          <div
+            className={`flex w-full max-w-[220px] flex-col gap-1 rounded-xl border bg-card p-3 text-start ${isOpen ? "ring-2 ring-ring" : ""}`}
+          >
+            <span className="truncate text-sm font-medium">方案草案.md</span>
+            <span className="text-xs text-muted-foreground">{action}</span>
+          </div>
+          <ContextMenu aria-label="文件操作" onAction={(key) => setAction(`已选择 ${String(key)}`)}>
+            <ContextMenuItem id="open" icon={FileCode2Icon}>
+              打开
+            </ContextMenuItem>
+            <ContextMenuItem id="rename" icon={PencilIcon} shortcut="⌘R">
+              重命名
+            </ContextMenuItem>
+            <ContextMenuSubmenu label="移动到" icon={FolderGit2Icon}>
+              <ContextMenuItem id="move-inbox">收件箱</ContextMenuItem>
+              <ContextMenuItem id="move-archive">归档</ContextMenuItem>
+            </ContextMenuSubmenu>
+            <ContextMenuSeparator />
+            <ContextMenuItem id="delete" icon={Trash2Icon} variant="danger">
+              删除
+            </ContextMenuItem>
+          </ContextMenu>
+        </>
+      )}
+    </ContextMenuTrigger>
+  )
+}
+
+function ComboboxMicro() {
+  return (
+    <div className="w-full max-w-[240px]">
+      <ComboBox
+        aria-label="协作者"
+        label="协作者"
+        placeholder="搜索成员"
+        selectionMode="multiple"
+        defaultValue={["lin", "chen"]}
+        defaultItems={PEOPLE}
+        tagColor="cyan"
+      >
+        {(person) => (
+          <ComboBoxItem id={person.id} textValue={person.name}>
+            <span className="truncate">{person.name}</span>
+            <span className="text-xs text-muted-foreground">{person.role}</span>
+          </ComboBoxItem>
+        )}
+      </ComboBox>
+    </div>
+  )
+}
+
+function InputOtpMicro() {
+  const [value, setValue] = React.useState("")
+  const done = value.length === 6
+  return (
+    <div className="flex w-full max-w-[260px] flex-col gap-2">
+      <InputOtp
+        value={value}
+        onChange={setValue}
+        length={6}
+        groupEvery={3}
+        aria-label="登录验证码"
+      />
+      <p className="text-xs text-muted-foreground">
+        {done ? "验证码已填满，可直接提交" : "支持粘贴与短信自动填充"}
+      </p>
+    </div>
+  )
+}
+
+function TreeViewMicro() {
+  return (
+    <TreeView
+      aria-label="工作区"
+      className="max-h-44 w-full max-w-[240px] overflow-y-auto"
+      defaultExpandedKeys={["src", "ui"]}
+    >
+      <TreeViewItem id="src" label="src">
+        <TreeViewItem id="app" label="app">
+          <TreeViewItem id="page" label="page.tsx" />
+        </TreeViewItem>
+        <TreeViewItem id="ui" label="ui">
+          <TreeViewItem id="chip" label="chip.tsx" />
+          <TreeViewItem id="tree" label="tree-view.tsx" />
+        </TreeViewItem>
+      </TreeViewItem>
+      <TreeViewItem id="readme" label="README.md" />
+    </TreeView>
+  )
+}
+
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  {
+    id: "single-chip",
+    title: "状态标签",
+    registryName: "chip",
+    category: "feedback-display",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/chip.tsx",
+    description: "成功、警告、危险与信息四态标签，字号与圆角跟随密度和皮肤。",
+    keywords: "chip badge status tag 标签 状态 徽标",
+    usageSnippet: `import { Chip } from "@/components/ui/chip"
+
+<Chip color="lime">在线</Chip>
+<Chip color="rose" variant="subtle">失败</Chip>`,
+    render: () => <ChipMicro />,
+  },
+  {
+    id: "single-command-palette",
+    title: "命令面板",
+    registryName: "command-palette",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/command-palette.tsx",
+    description: "⌘K 唤起可搜索命令，高亮在行间滑动，回车执行后关闭。",
+    keywords: "command palette kbd search 命令面板 搜索 快捷键",
+    usageSnippet: `import { CommandPalette, CommandPaletteItem, CommandPaletteSection } from "@/components/ui/command-palette"
+
+<CommandPalette isOpen={open} onOpenChange={setOpen} onAction={run}>
+  <CommandPaletteSection title="导航">
+    <CommandPaletteItem id="tokens">设计令牌</CommandPaletteItem>
+  </CommandPaletteSection>
+</CommandPalette>`,
+    render: () => <CommandPaletteMicro />,
+  },
+  {
+    id: "single-context-menu",
+    title: "右键菜单",
+    registryName: "context-menu",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/context-menu.tsx",
+    description: "右键、长按或 Shift+F10 打开，含子菜单、快捷键与危险操作。",
+    keywords: "context menu right click submenu 右键 菜单 长按",
+    usageSnippet: `import { ContextMenu, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu"
+
+<ContextMenuTrigger>
+  <FileCard />
+  <ContextMenu aria-label="文件操作" onAction={run}>
+    <ContextMenuItem id="rename">重命名</ContextMenuItem>
+  </ContextMenu>
+</ContextMenuTrigger>`,
+    render: () => <ContextMenuMicro />,
+  },
+  {
+    id: "single-combobox",
+    title: "可搜索多选框",
+    registryName: "combobox",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/combobox.tsx",
+    description: "输入即过滤，多选结果收成可删除标签，退格删掉最后一枚。",
+    keywords: "combobox multi select tag filter 组合框 多选 搜索 标签",
+    usageSnippet: `import { ComboBox, ComboBoxItem } from "@/components/ui/combobox"
+
+<ComboBox label="协作者" selectionMode="multiple" defaultItems={people}>
+  {(person) => <ComboBoxItem id={person.id} textValue={person.name}>{person.name}</ComboBoxItem>}
+</ComboBox>`,
+    render: () => <ComboboxMicro />,
+  },
+  {
+    id: "single-input-otp",
+    title: "验证码输入",
+    registryName: "input-otp",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/input-otp.tsx",
+    description: "一组数字格共用一个值，支持退格、方向键、粘贴和短信自动填充。",
+    keywords: "otp input code one-time 验证码 一次性 数字",
+    usageSnippet: `import { InputOtp } from "@/components/ui/input-otp"
+
+<InputOtp length={6} groupEvery={3} onComplete={verify} />`,
+    render: () => <InputOtpMicro />,
+  },
+  {
+    id: "single-tree-view",
+    title: "层级树",
+    registryName: "tree-view",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/tree-view.tsx",
+    description: "文件夹树，方向键展开并跳到子项，带连通的树枝引导线。",
+    keywords: "tree view folder file nav 树 文件夹 层级",
+    usageSnippet: `import { TreeView, TreeViewItem } from "@/components/ui/tree-view"
+
+<TreeView aria-label="工作区" defaultExpandedKeys={["src"]}>
+  <TreeViewItem id="src" label="src">
+    <TreeViewItem id="page" label="page.tsx" />
+  </TreeViewItem>
+</TreeView>`,
+    render: () => <TreeViewMicro />,
+  },
   {
     id: "single-markdown-view",
     title: "Markdown 渲染",
