@@ -1156,6 +1156,22 @@
       ]
     },
     {
+      "name": "masonry",
+      "type": "registry:ui",
+      "title": "masonry",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/masonry.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "math-tex",
       "type": "registry:ui",
       "title": "math-tex",
