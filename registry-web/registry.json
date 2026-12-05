@@ -1813,6 +1813,24 @@
       ]
     },
     {
+      "name": "fx-dither",
+      "type": "registry:ui",
+      "title": "fx-dither",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "use-token-rgb",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/backgrounds/dither.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/backgrounds/dither.tsx"
+        }
+      ]
+    },
+    {
       "name": "fx-spotlight-card",
       "type": "registry:ui",
       "title": "fx-spotlight-card",
@@ -2254,39 +2272,6 @@
       ]
     },
     {
-      "name": "block-agent-workbench",
-      "type": "registry:block",
-      "title": "block-agent-workbench",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "avatar",
-        "badge",
-        "bubble",
-        "button",
-        "code-block",
-        "fx-agent-thinking",
-        "input-group",
-        "item",
-        "message",
-        "message-scroller",
-        "resizable",
-        "separator",
-        "sidebar",
-        "tabs",
-        "trace",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/agent-workbench.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/agent-workbench.tsx"
-        }
-      ]
-    },
-    {
       "name": "block-agents-chart-card",
       "type": "registry:block",
       "title": "block-agents-chart-card",
@@ -2549,29 +2534,6 @@
           "path": "registry/blocks/agent-ui/composer-panel.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/composer-panel.tsx"
-        }
-      ]
-    },
-    {
-      "name": "block-prompt-composer",
-      "type": "registry:block",
-      "title": "block-prompt-composer",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "attachment",
-        "badge",
-        "button",
-        "input-group",
-        "kbd",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/prompt-composer.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/prompt-composer.tsx"
         }
       ]
     },
@@ -2890,23 +2852,6 @@
       ]
     },
     {
-      "name": "block-app-library",
-      "type": "registry:block",
-      "title": "block-app-library",
-      "dependencies": [],
-      "registryDependencies": [
-        "button",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/screens/app-library.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/screens/app-library.tsx"
-        }
-      ]
-    },
-    {
       "name": "block-create-card-schemes",
       "type": "registry:block",
       "title": "block-create-card-schemes",
@@ -2932,24 +2877,6 @@
       ]
     },
     {
-      "name": "block-message-inbox",
-      "type": "registry:block",
-      "title": "block-message-inbox",
-      "dependencies": [],
-      "registryDependencies": [
-        "button",
-        "message",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/screens/message-inbox.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/screens/message-inbox.tsx"
-        }
-      ]
-    },
-    {
       "name": "block-record-page",
       "type": "registry:block",
       "title": "block-record-page",
@@ -2969,24 +2896,29 @@
       ]
     },
     {
-      "name": "block-settings-shell",
+      "name": "block-settings-modal",
       "type": "registry:block",
-      "title": "block-settings-shell",
+      "title": "block-settings-modal",
       "dependencies": [
         "lucide-react"
       ],
       "registryDependencies": [
+        "badge",
         "button",
-        "input",
+        "fx-dither",
+        "input-group",
+        "segmented-control",
+        "select",
         "switch",
+        "use-motion-config",
         "use-theme-config",
         "utils"
       ],
       "files": [
         {
-          "path": "registry/blocks/agent-ui/screens/settings-shell.tsx",
+          "path": "registry/blocks/agent-ui/screens/settings-modal.tsx",
           "type": "registry:block",
-          "target": "components/blocks/agent-ui/screens/settings-shell.tsx"
+          "target": "components/blocks/agent-ui/screens/settings-modal.tsx"
         }
       ]
     },

@@ -4,12 +4,9 @@ import * as React from "react"
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
-  FileSpreadsheetIcon,
   GitBranchIcon,
   PlayIcon,
   ShieldAlertIcon,
-  SparklesIcon,
-  TrendingUpIcon,
 } from "lucide-react"
 
 import { AgentTemplate } from "@/app/agent-template/agent-template"
@@ -23,10 +20,8 @@ import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
 import { TexVisualEditor } from "@/registry/blocks/agent-ui/tex-visual-editor"
 import { AiStart } from "@/registry/blocks/agent-ui/screens/ai-start"
 import { CreateCardSchemes } from "@/registry/blocks/agent-ui/screens/create-card-schemes"
-import { AppLibrary } from "@/registry/blocks/agent-ui/screens/app-library"
-import { MessageInbox } from "@/registry/blocks/agent-ui/screens/message-inbox"
 import { RecordPage } from "@/registry/blocks/agent-ui/screens/record-page"
-import { SettingsShell } from "@/registry/blocks/agent-ui/screens/settings-shell"
+import { SettingsModal } from "@/registry/blocks/agent-ui/screens/settings-modal"
 import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showcase"
 import { UploadDocuments } from "@/registry/blocks/agent-ui/screens/upload-documents"
 import { WorkflowCanvas } from "@/registry/blocks/agent-ui/screens/workflow-canvas"
@@ -39,7 +34,6 @@ import { AgentCreator } from "@/registry/blocks/agent-ui/agent-creator/agent-edi
 import { INITIAL_AGENTS } from "@/registry/blocks/agent-ui/agent-creator/data"
 import { AgentLimitsCard } from "@/registry/blocks/agent-ui/agent-limits-card"
 import { AgentProgress } from "@/registry/blocks/agent-ui/agent-progress"
-import { AgentWorkbench } from "@/registry/blocks/agent-ui/agent-workbench"
 import {
   ComposerPanel,
   DEFAULT_MCP_SERVERS,
@@ -49,23 +43,6 @@ import {
   type ComposerMcpServer,
   type ComposerPermissionMode,
 } from "@/registry/blocks/agent-ui/composer-panel"
-import {
-  PromptComposer,
-  type ComposerAttachmentItem,
-} from "@/registry/blocks/agent-ui/prompt-composer"
-import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
-import { CountUp } from "@/registry/motion/text/count-up"
-import {
-  Attachment,
-  AttachmentContent,
-  AttachmentDescription,
-  AttachmentGroup,
-  AttachmentMedia,
-  AttachmentTitle,
-} from "@/registry/ui/attachment"
-import { Avatar, AvatarFallback } from "@/registry/ui/avatar"
-import { Badge } from "@/registry/ui/badge"
-import { Bubble, BubbleContent } from "@/registry/ui/bubble"
 import { Button } from "@/registry/ui/button"
 import {
   CodeBlock,
@@ -84,15 +61,6 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/registry/ui/item"
-import { Marker, MarkerContent, MarkerIcon } from "@/registry/ui/marker"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-  MessageFooter,
-  MessageGroup,
-  MessageHeader,
-} from "@/registry/ui/message"
 import { Spinner } from "@/registry/ui/spinner"
 import {
   Trace,
@@ -480,58 +448,6 @@ function AgentCreatorInteractive() {
   )
 }
 
-function PromptComposerInteractive() {
-  const [text, setText] = React.useState(
-    "请读取 docs/api-spec.yaml，生成带 Zod 校验的 TypeScript 客户端 SDK。"
-  )
-  const [status, setStatus] = React.useState<"idle" | "streaming">("idle")
-  const [webSearch, setWebSearch] = React.useState(true)
-  const [files, setFiles] = React.useState<ComposerAttachmentItem[]>([
-    { id: "1", name: "api-spec.yaml", meta: "48 KB · OpenAPI 3.1" },
-    { id: "2", name: "auth-flow.md", meta: "12 KB · 架构说明" },
-  ])
-
-  return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-3">
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>点击发送或切换状态可测试“发送 ⇄ 终止生成”互斥按钮：</span>
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={() =>
-            setStatus((s) => (s === "idle" ? "streaming" : "idle"))
-          }
-        >
-          当前状态: {status === "streaming" ? "流式生成中" : "空闲待命"}
-        </Button>
-      </div>
-      <PromptComposer
-        value={text}
-        onValueChange={setText}
-        status={status}
-        webSearchEnabled={webSearch}
-        onToggleWebSearch={() => setWebSearch((v) => !v)}
-        attachments={files}
-        onRemoveAttachment={(id) =>
-          setFiles((prev) => prev.filter((f) => f.id !== id))
-        }
-        onAddAttachment={() =>
-          setFiles((prev) => [
-            ...prev,
-            {
-              id: String(Date.now()),
-              name: `context-${prev.length + 1}.ts`,
-              meta: "6.4 KB · TypeScript",
-            },
-          ])
-        }
-        onSubmit={() => setStatus("streaming")}
-        onStop={() => setStatus("idle")}
-      />
-    </div>
-  )
-}
-
 function TraceApprovalDiffInteractive() {
   const [decision, setDecision] = React.useState<
     "pending" | "approved" | "rejected"
@@ -595,11 +511,7 @@ function TraceApprovalDiffInteractive() {
           <ItemActions>
             {decision === "pending" ? (
               <>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setDecision("rejected")}
-                >
+                <Button variant="outline" size="xs" onClick={() => setDecision("rejected")}>
                   拒绝
                 </Button>
                 <Button size="xs" onClick={() => setDecision("approved")}>
@@ -607,11 +519,7 @@ function TraceApprovalDiffInteractive() {
                 </Button>
               </>
             ) : (
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => setDecision("pending")}
-              >
+              <Button variant="ghost" size="xs" onClick={() => setDecision("pending")}>
                 重置状态
               </Button>
             )}
@@ -643,80 +551,6 @@ function TraceApprovalDiffInteractive() {
           <CodeBlockLine>&#125;</CodeBlockLine>
         </CodeBlockContent>
       </CodeBlock>
-    </div>
-  )
-}
-
-function SpotlightKpiRowInteractive() {
-  const [seed, setSeed] = React.useState(1)
-  const metrics = [
-    {
-      label: "今日智能体任务成功率",
-      val: 98.6,
-      decimals: 1,
-      suffix: "%",
-      note: "较昨日提升 +1.4%",
-    },
-    {
-      label: "平均首字响应耗时 (TTFT)",
-      val: 342 * seed,
-      decimals: 0,
-      suffix: " ms",
-      note: "P95 稳定在预算阈值内",
-    },
-    {
-      label: "上下文缓存命中节省",
-      val: 12840 * seed,
-      decimals: 0,
-      prefix: "¥",
-      note: "自动开启 Prompt Caching",
-    },
-  ]
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">
-          将鼠标移入下方指标卡体验聚光灯微交互，切换右上角视口按钮验证{" "}
-          <code>@xl/main:grid-cols-3</code> 容器响应式：
-        </span>
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={() => setSeed((s) => (s === 1 ? 2 : 1))}
-        >
-          <PlayIcon />
-          触发数值滚动
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-[var(--grid-gap)] @xl/main:grid-cols-3">
-        {metrics.map((m) => (
-          <SpotlightCard key={m.label} className="@container/card">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs text-muted-foreground">
-                  {m.label}
-                </span>
-                <Badge variant="outline" className="gap-1 text-xs">
-                  <TrendingUpIcon className="size-3 text-success" />
-                  实时
-                </Badge>
-              </div>
-              <div className="text-2xl font-semibold @[240px]/card:text-3xl">
-                <CountUp
-                  key={`${m.label}-${seed}`}
-                  value={m.val}
-                  decimals={m.decimals}
-                  prefix={m.prefix}
-                  suffix={m.suffix}
-                />
-              </div>
-              <p className="truncate text-xs text-muted-foreground">{m.note}</p>
-            </div>
-          </SpotlightCard>
-        ))}
-      </div>
     </div>
   )
 }
@@ -757,20 +591,20 @@ const SCREEN_ENTRIES: ShowcaseEntry[] = [
     render: () => <RecordPage />,
   },
   {
-    id: "block-settings-shell",
+    id: "block-settings-modal",
     group: "L2 · 工作台屏幕",
     navTitle: "设置",
-    title: "设置壳 (Settings)",
+    title: "设置窗 (Settings Modal)",
     badge: "屏幕",
     sourceOrigin: "custom-block",
-    registryName: "block-settings-shell",
-    sourcePath: "registry-web/registry/blocks/agent-ui/screens/settings-shell.tsx",
-    description: "设置壳升级为资料、外观、通知、用量和智能体。智能体可改模型、语气、说明和可读范围。",
-    keywords: "settings shell usage agents tone 设置 用量 智能体",
-    usageSnippet: `import { SettingsShell } from "@/components/blocks/agent-ui/screens/settings-shell"
+    registryName: "block-settings-modal",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/settings-modal.tsx",
+    description: "左侧分组导航，右侧换页面。改资料后底部会短暂显示已保存。",
+    keywords: "settings modal profile appearance billing 设置 资料 外观 账单",
+    usageSnippet: `import { SettingsModal } from "@/components/blocks/agent-ui/screens/settings-modal"
 
-<SettingsShell />`,
-    render: () => <SettingsShell />,
+<SettingsModal embedded />`,
+    render: () => <SettingsModal embedded />,
   },
   {
     id: "block-workflow-canvas",
@@ -819,38 +653,6 @@ const SCREEN_ENTRIES: ShowcaseEntry[] = [
 
 <UploadDocuments />`,
     render: () => <UploadDocuments />,
-  },
-  {
-    id: "block-message-inbox",
-    group: "L2 · 工作台屏幕",
-    navTitle: "消息分栏",
-    title: "消息分栏 (Message Inbox)",
-    badge: "屏幕",
-    sourceOrigin: "custom-block",
-    registryName: "block-message-inbox",
-    sourcePath: "registry-web/registry/blocks/agent-ui/screens/message-inbox.tsx",
-    description: "用现有 Message 原语拼的人与人收件箱：会话列表、动作和回复。",
-    keywords: "message inbox thread reply 消息 收件箱 会话",
-    usageSnippet: `import { MessageInbox } from "@/components/blocks/agent-ui/screens/message-inbox"
-
-<MessageInbox />`,
-    render: () => <MessageInbox />,
-  },
-  {
-    id: "block-app-library",
-    group: "L2 · 工作台屏幕",
-    navTitle: "应用库",
-    title: "应用库 (App Library)",
-    badge: "屏幕",
-    sourceOrigin: "custom-block",
-    registryName: "block-app-library",
-    sourcePath: "registry-web/registry/blocks/agent-ui/screens/app-library.tsx",
-    description: "按分类浏览应用并切换连接状态。连接步骤在单一组件 connect-app-dialog。",
-    keywords: "app library connect catalog 应用库 连接",
-    usageSnippet: `import { AppLibrary } from "@/components/blocks/agent-ui/screens/app-library"
-
-<AppLibrary />`,
-    render: () => <AppLibrary />,
   },
   {
     id: "block-sign-in-showcase",
@@ -1247,48 +1049,6 @@ const [agent, setAgent] = useState(INITIAL_AGENTS[0])
     ),
   },
   {
-    id: "block-agent-workbench",
-    group: "L2 · 智能体复合块",
-    navTitle: "三栏智能体工作台",
-    title: "三栏自适应智能体工作台 (Tri-Pane Workbench)",
-    badge: "核心样板",
-    sourceOrigin: "custom-block",
-    registryName: "block-agent-workbench",
-    sourcePath: "registry-web/registry/blocks/agent-ui/agent-workbench.tsx",
-    description:
-      "集成可折叠 Inset 侧边栏 + 独立吸底对话流 + Trace 思考链 + 安全工具审批 + 右侧可拖拽 Diff 与局部 Mono 极客终端。",
-    keywords: "agent workbench layout sidebar resizable trace terminal 工作台 三栏 布局",
-    usageSnippet: `import { AgentWorkbench } from "@/components/blocks/agent-ui/agent-workbench"
-
-export default function Page() {
-  return <AgentWorkbench workspaceName="My Agent IDE" defaultRightPaneOpen />
-}`,
-    render: () => <AgentWorkbench />,
-  },
-  {
-    id: "block-prompt-composer",
-    group: "L2 · 智能体复合块",
-    navTitle: "多模态输入舱 Composer",
-    title: "多模态智能体输入舱 (Prompt Composer)",
-    badge: "InputGroup",
-    sourceOrigin: "custom-block",
-    registryName: "block-prompt-composer",
-    sourcePath: "registry-web/registry/blocks/agent-ui/prompt-composer.tsx",
-    description:
-      "基于官方 InputGroup (align=\"block-end\") + AttachmentGroup 组装，内置附件标签管理、联网开关与流式发送/停止互斥按钮。",
-    keywords: "prompt input composer chat attachment 输入框 附件 多模态",
-    usageSnippet: `import { PromptComposer } from "@/components/blocks/agent-ui/prompt-composer"
-
-<PromptComposer
-  value={input}
-  onValueChange={setInput}
-  status={isStreaming ? "streaming" : "idle"}
-  onSubmit={handleSend}
-  onStop={handleAbort}
-/>`,
-    render: () => <PromptComposerInteractive />,
-  },
-  {
     id: "compound-trace-approval-diff",
     group: "组合范式 · 执行与审批",
     navTitle: "思考链 + 工具审批 + Diff",
@@ -1304,91 +1064,5 @@ export default function Page() {
 import { Item, ItemMedia, ItemContent, ItemActions } from "@/components/ui/item"
 import { CodeBlock, CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block"`,
     render: () => <TraceApprovalDiffInteractive />,
-  },
-  {
-    id: "compound-agent-chat-thread",
-    group: "组合范式 · 对话流",
-    navTitle: "多轮对话与附件流",
-    title: "多轮对话消息流 (Marker + Attachment + Message + Bubble)",
-    badge: "官方对话族",
-    sourceOrigin: "official-v4",
-    registryName: "message",
-    sourcePath: "registry-web/registry/ui/{message,bubble,attachment,marker}.tsx",
-    description:
-      "组合官方四大对话原语：上下文时间线分割 + 用户上传文件附件卡片 + AI 角色消息头与 Token 统计脚注。",
-    keywords: "message bubble marker attachment thread 对话流 聊天气泡 附件",
-    usageSnippet: `import { MessageGroup, Message, MessageAvatar, MessageContent } from "@/components/ui/message"
-import { Bubble, BubbleContent } from "@/components/ui/bubble"
-import { AttachmentGroup, Attachment } from "@/components/ui/attachment"`,
-    render: () => (
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 rounded-2xl border bg-background p-5">
-        <Marker variant="separator">
-          <MarkerIcon>
-            <SparklesIcon />
-          </MarkerIcon>
-          <MarkerContent>今日 13:20 · 已挂载代码库上下文</MarkerContent>
-        </Marker>
-
-        <MessageGroup>
-          <Message align="end">
-            <MessageContent>
-              <AttachmentGroup>
-                <Attachment size="xs">
-                  <AttachmentMedia>
-                    <FileSpreadsheetIcon />
-                  </AttachmentMedia>
-                  <AttachmentContent>
-                    <AttachmentTitle>metrics-q4.csv</AttachmentTitle>
-                    <AttachmentDescription>128 KB</AttachmentDescription>
-                  </AttachmentContent>
-                </Attachment>
-              </AttachmentGroup>
-              <Bubble variant="default">
-                <BubbleContent>
-                  帮我分析这份 Q4 留存表里的异常流失周。
-                </BubbleContent>
-              </Bubble>
-            </MessageContent>
-          </Message>
-
-          <Message align="start">
-            <MessageAvatar>
-              <Avatar className="size-7">
-                <AvatarFallback className="bg-secondary text-xs">
-                  AI
-                </AvatarFallback>
-              </Avatar>
-            </MessageAvatar>
-            <MessageContent>
-              <MessageHeader>数据分析助手</MessageHeader>
-              <Bubble variant="muted">
-                <BubbleContent>
-                  已识别第 46 周次日留存下降 8.2%，主要集中在移动端新注册渠道。
-                </BubbleContent>
-              </Bubble>
-              <MessageFooter className="tabular-nums">
-                耗时 1.1s · 消耗 840 Tokens
-              </MessageFooter>
-            </MessageContent>
-          </Message>
-        </MessageGroup>
-      </div>
-    ),
-  },
-  {
-    id: "compound-spotlight-kpi-row",
-    group: "组合范式 · 动效看板",
-    navTitle: "聚光灯 KPI 指标横排",
-    title: "聚光灯微光容器 + 数值平滑滚动看板行 (Spotlight + CountUp)",
-    badge: "动效预算示范",
-    sourceOrigin: "custom-fx",
-    registryName: "fx-spotlight-card",
-    sourcePath: "registry-web/registry/motion/{surfaces/spotlight-card,text/count-up}.tsx",
-    description:
-      "符合后台“动效预算”红线的标准组合：无花哨背景着色器，仅保留鼠标聚光灯微光反馈与 KPI 等宽数字缓动递增。",
-    keywords: "spotlight count-up kpi dashboard metrics 聚光灯 指标 看板",
-    usageSnippet: `import { SpotlightCard } from "@/components/motion/surfaces/spotlight-card"
-import { CountUp } from "@/components/motion/text/count-up"`,
-    render: () => <SpotlightKpiRowInteractive />,
   },
 ]
