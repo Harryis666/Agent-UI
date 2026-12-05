@@ -776,13 +776,14 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     keywords: "social oauth login provider brand 登录 第三方 品牌",
     usageSnippet: `import { SocialButton } from "@/components/ui/social-button"
 
-<SocialButton brand="google" />
-<SocialButton brand="github" appearance="white" href="/auth/github" />`,
+<SocialButton brand="google" fullWidth />
+<SocialButton brand="github" appearance="white" fullWidth href="/auth/github" />
+<SocialButton brand="apple" fullWidth />`,
     render: () => (
-      <div className="flex w-full max-w-[300px] flex-col gap-2">
-        <SocialButton brand="google" size="small" />
-        <SocialButton brand="github" size="small" appearance="white" />
-        <SocialButton brand="apple" size="small" iconOnly />
+      <div className="flex w-full max-w-[280px] flex-col gap-2">
+        <SocialButton brand="google" size="small" fullWidth />
+        <SocialButton brand="github" size="small" appearance="white" fullWidth />
+        <SocialButton brand="apple" size="small" fullWidth />
       </div>
     ),
   },

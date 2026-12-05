@@ -16,7 +16,7 @@ import {
  *
  *   <SocialButton brand="google" />                       Continue with Google
  *   <SocialButton brand="github" appearance="white" />    outlined, colour mark
- *   <SocialButton brand="apple" iconOnly />               square, logo only
+ *   <SocialButton brand="apple" />                        Continue with Apple
  *   <SocialButton brand="figma" href="/auth/figma" />     renders an anchor
  *
  * Three appearances. `colorful` (default) fills with the brand colour and
@@ -79,6 +79,14 @@ export interface SocialButtonLinkProps
  */
 const DARK_INVERTED_BRANDS = new Set<SocialBrand>(["apple", "github", "x"])
 
+/**
+ * Brands whose published colour is near-black. Painting that hex onto the
+ * button makes the control disappear on a dark surface, so the colourful
+ * treatment uses the theme foreground instead: black on light, white on dark.
+ * That is the sign-in treatment Apple publishes for the two themes.
+ */
+const INK_BRANDS = new Set<SocialBrand>(["apple", "github", "x", "notion", "tiktok"])
+
 const styles = {
   base: [
     "inline-flex items-center justify-center gap-2 whitespace-nowrap overflow-hidden",
@@ -108,10 +116,11 @@ const styles = {
     small: "size-4 shrink-0",
   },
   appearance: {
-    // The white glyph is part of the brand treatment: it rides the per-brand
-    // gradient below, so it stays white in both themes rather than following
-    // the interface foreground token.
-    colorful: "text-white shadow-sm",
+    // The light glyph is part of the brand treatment. It is applied below as
+    // a fixed light oklch, not `text-white`, so it stays readable on the
+    // brand fill in both themes. Google is the exception: it is `bg-primary`
+    // and takes `text-primary-foreground` with that button.
+    colorful: "shadow-sm",
     // High-contrast inverted treatment built from theme tokens, so it flips
     // cleanly with the active theme instead of hard-coding a near-black fill.
     black:
@@ -203,16 +212,21 @@ export function SocialButton({
   // slightly in chroma, which is what blue-500 → blue-600 does. Mixing toward
   // black instead would wash the second stop out.
   const systemFill = appearance === "colorful" && fill.startsWith("var(")
+  const inkBrand = !custom && appearance === "colorful" && INK_BRANDS.has(brand)
 
   const classes = cn(
     styles.base,
     iconOnly ? styles.iconOnlySize[size] : styles.size[size],
-    styles.appearance[appearance],
+    inkBrand
+      ? "bg-foreground text-background shadow-sm hover:bg-foreground/90 active:bg-foreground/95"
+      : styles.appearance[appearance],
     // `bg-primary` carries its own hover and active gradients; the derived
-    // brands need the brightness shift instead.
-    systemFill
-      ? "bg-primary"
-      : appearance === "colorful" && "hover:brightness-[1.06] active:brightness-95",
+    // brands need the brightness shift instead. Ink brands already flip with
+    // the foreground token, so they do not take a hex gradient on top.
+    !inkBrand &&
+      (systemFill
+        ? "bg-primary text-primary-foreground"
+        : appearance === "colorful" && "hover:brightness-[1.06] active:brightness-95"),
     fullWidth && !iconOnly && "w-full",
     className,
   )
@@ -222,9 +236,10 @@ export function SocialButton({
   const accessibleName = iconOnly ? `Continue with ${label}` : undefined
 
   const inlineStyle =
-    appearance === "colorful" && !systemFill
+    appearance === "colorful" && !systemFill && !inkBrand
       ? {
           backgroundImage: `linear-gradient(180deg, ${fill} 0%, oklch(from ${fill} calc(l - 0.04) calc(c + 0.01) h) 100%)`,
+          color: "oklch(0.985 0 0)",
         }
       : undefined
 

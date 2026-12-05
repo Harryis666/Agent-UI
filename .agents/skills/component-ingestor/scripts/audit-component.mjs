@@ -121,6 +121,10 @@ function auditFile(filePath) {
   const isOverlayComponent = /(?:dialog|sheet|drawer|popover|tooltip)\.tsx$/.test(
     relPath
   )
+  // Third-party brand marks keep the owner's inks. Those fills are the logo,
+  // not theme chrome, so a dark surface must not repaint Gemini's blue or
+  // Doubao's three colours into currentColor.
+  const isBrandArtwork = relPath === "registry-web/registry/ui/model-providers.ts"
 
   const issues = []
   const push = (severity, rule, index, matchText, message, fix) => {
@@ -171,7 +175,8 @@ function auditFile(filePath) {
   }
 
   // 2. [COLOR-PURITY] 硬编码十六进制、rgb/hsl 与固定色相 Tailwind 类
-  for (const m of clean.matchAll(
+  // Brand artwork is exempt: see isBrandArtwork above.
+  if (!isBrandArtwork) for (const m of clean.matchAll(
     /(?<![\w(&#/])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g
   )) {
     // 排除 href="#..." 或 id 锚点字符串（如 `#${item.id}`）
@@ -187,7 +192,7 @@ function auditFile(filePath) {
     )
   }
 
-  for (const m of clean.matchAll(/\b(?:rgba?|hsla?)\s*\([^)]+\)/g)) {
+  if (!isBrandArtwork) for (const m of clean.matchAll(/\b(?:rgba?|hsla?)\s*\([^)]+\)/g)) {
     push(
       "ERROR",
       "COLOR-PURITY",
@@ -200,7 +205,7 @@ function auditFile(filePath) {
 
   const hueRegex =
     /\b(?:bg|text|border|ring|fill|stroke|from|via|to)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(\d{2,3})(?:\/\d+)?\b/g
-  for (const m of clean.matchAll(hueRegex)) {
+  if (!isBrandArtwork) for (const m of clean.matchAll(hueRegex)) {
     const hue = m[1]
     push(
       "ERROR",
@@ -212,7 +217,7 @@ function auditFile(filePath) {
     )
   }
 
-  for (const m of clean.matchAll(
+  if (!isBrandArtwork) for (const m of clean.matchAll(
     /\b(?:bg|text|border)-(?:white|black)(?:\/\d+)?\b/g
   )) {
     const cls = m[0]
