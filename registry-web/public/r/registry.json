@@ -892,6 +892,19 @@
       ]
     },
     {
+      "name": "model-providers",
+      "type": "registry:ui",
+      "title": "model-providers",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/ui/model-providers.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "pagination",
       "type": "registry:ui",
       "title": "pagination",
@@ -1987,6 +2000,7 @@
         "badge",
         "button",
         "kbd",
+        "model-providers",
         "popover",
         "scroll-area",
         "separator",

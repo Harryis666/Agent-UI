@@ -36,6 +36,7 @@ import { cn } from "@/registry/lib/utils"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import { Kbd } from "@/registry/ui/kbd"
+import { modelProviderMark } from "@/registry/ui/model-providers"
 import {
   Popover,
   PopoverContent,
@@ -203,6 +204,37 @@ export const DEFAULT_MODEL_PROVIDERS: ComposerModelProvider[] = [
     ],
   },
   {
+    id: "xai",
+    name: "xAI",
+    models: [
+      { id: "xai/grok", name: "Grok" },
+      { id: "xai/grok-mini", name: "Grok Mini", tag: "极速" },
+    ],
+  },
+  {
+    id: "vertex",
+    name: "Vertex AI",
+    models: [{ id: "vertex/gemini", name: "Gemini" }],
+  },
+  {
+    id: "meta",
+    name: "Meta",
+    models: [{ id: "meta/llama", name: "Llama" }],
+  },
+  {
+    id: "mistral",
+    name: "Mistral",
+    models: [
+      { id: "mistral/mistral-large", name: "Mistral Large" },
+      { id: "mistral/codestral", name: "Codestral", tag: "代码" },
+    ],
+  },
+  {
+    id: "cohere",
+    name: "Cohere",
+    models: [{ id: "cohere/command", name: "Command" }],
+  },
+  {
     id: "deepseek",
     name: "DeepSeek",
     models: [
@@ -217,6 +249,141 @@ export const DEFAULT_MODEL_PROVIDERS: ComposerModelProvider[] = [
       { id: "qwen/qwen-3.5-coder", name: "Qwen 3.5 Coder", tag: "代码专精" },
       { id: "qwen/qwen-3.5-max", name: "Qwen 3.5 Max" },
     ],
+  },
+  {
+    id: "kimi",
+    name: "Kimi",
+    models: [{ id: "kimi/kimi", name: "Kimi" }],
+  },
+  {
+    id: "zhipu",
+    name: "Zhipu",
+    models: [{ id: "zhipu/glm", name: "GLM" }],
+  },
+  {
+    id: "zai",
+    name: "Z.ai",
+    models: [{ id: "zai/glm", name: "GLM" }],
+  },
+  {
+    id: "minimax",
+    name: "MiniMax",
+    models: [{ id: "minimax/minimax", name: "MiniMax" }],
+  },
+  {
+    id: "stepfun",
+    name: "StepFun",
+    models: [{ id: "stepfun/step", name: "Step" }],
+  },
+  {
+    id: "doubao",
+    name: "Doubao",
+    models: [{ id: "doubao/doubao", name: "Doubao" }],
+  },
+  {
+    id: "volcengine",
+    name: "Volcengine",
+    models: [{ id: "volcengine/doubao", name: "Doubao" }],
+  },
+  {
+    id: "baidu",
+    name: "Baidu",
+    models: [{ id: "baidu/ernie", name: "ERNIE" }],
+  },
+  {
+    id: "tencent",
+    name: "Tencent",
+    models: [{ id: "tencent/hunyuan", name: "Hunyuan" }],
+  },
+  {
+    id: "xiaomi",
+    name: "Xiaomi MiMo",
+    models: [{ id: "xiaomi/mimo", name: "MiMo" }],
+  },
+  {
+    id: "longcat",
+    name: "LongCat",
+    models: [{ id: "longcat/longcat", name: "LongCat" }],
+  },
+  {
+    id: "huawei",
+    name: "Huawei",
+    models: [{ id: "huawei/pangu", name: "Pangu" }],
+  },
+  {
+    id: "baichuan",
+    name: "Baichuan",
+    models: [{ id: "baichuan/baichuan", name: "Baichuan" }],
+  },
+  {
+    id: "yi",
+    name: "Yi",
+    models: [{ id: "yi/yi", name: "Yi" }],
+  },
+  {
+    id: "internlm",
+    name: "InternLM",
+    models: [{ id: "internlm/internlm", name: "InternLM" }],
+  },
+  {
+    id: "spark",
+    name: "Spark",
+    models: [{ id: "spark/spark", name: "Spark" }],
+  },
+  {
+    id: "sensenova",
+    name: "SenseNova",
+    models: [{ id: "sensenova/sensenova", name: "SenseNova" }],
+  },
+  {
+    id: "amazon",
+    name: "Amazon",
+    models: [{ id: "amazon/nova", name: "Nova" }],
+  },
+  {
+    id: "azure",
+    name: "Azure",
+    models: [{ id: "azure/phi", name: "Phi" }],
+  },
+  {
+    id: "nvidia",
+    name: "NVIDIA",
+    models: [{ id: "nvidia/nemotron", name: "Nemotron" }],
+  },
+  {
+    id: "groq",
+    name: "Groq",
+    models: [{ id: "groq/llama", name: "Llama", tag: "高速" }],
+  },
+  {
+    id: "perplexity",
+    name: "Perplexity",
+    models: [{ id: "perplexity/sonar", name: "Sonar" }],
+  },
+  {
+    id: "voyage",
+    name: "Voyage",
+    models: [{ id: "voyage/voyage", name: "Voyage" }],
+  },
+  {
+    id: "nous",
+    name: "Nous Research",
+    models: [{ id: "nous/hermes", name: "Hermes" }],
+  },
+  {
+    id: "ai21",
+    name: "AI21",
+    models: [{ id: "ai21/jamba", name: "Jamba" }],
+  },
+  {
+    id: "huggingface",
+    name: "Hugging Face",
+    models: [{ id: "huggingface/llama", name: "Llama", tag: "社区" }],
+  },
+  {
+    id: "openrouter",
+    name: "OpenRouter",
+    models: [{ id: "openrouter/auto", name: "Auto" }],
   },
   {
     id: "ollama",
@@ -298,62 +465,22 @@ export const DEFAULT_TRIGGER_SUGGESTIONS: ComposerTriggerSuggestion[] = [
 ]
 
 /* ============================================================================
- * 1. 内联纯色厂商矢量标识（跟随 currentColor，零外部图片资源依赖）
+ * 1. 厂商矢量标识。路径来自 model-providers（Lobe Icons / Simple Icons），
+ *    单色 currentColor，亮暗主题同一套标。
  * ============================================================================ */
 function ProviderGlyph({ providerId }: { providerId: string }) {
-  switch (providerId) {
-    case "anthropic":
-      return (
-        <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden>
-          <path d="M14.6 4h3.1L23 20h-3.2l-1.1-3.6h-5.3L12.3 20H9.2L14.6 4Zm1.5 4.2-1.9 5.6h3.8l-1.9-5.6ZM6.3 4h3.2l5.3 16h-3.1L6.3 4Z" />
-        </svg>
-      )
-    case "openai":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className="size-4 fill-none stroke-current"
-          strokeWidth="1.9"
-          aria-hidden
-        >
-          <circle cx="12" cy="12" r="7.5" />
-          <path d="M12 4.5v15M4.5 12h15M6.8 6.8l10.4 10.4M17.2 6.8 6.8 17.2" />
-        </svg>
-      )
-    case "google":
-      return (
-        <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden>
-          <path d="M12 2.5c.5 4.8 4.7 9 9.5 9.5-4.8.5-9 4.7-9.5 9.5-.5-4.8-4.7-9-9.5-9.5 4.8-.5 9-4.7 9.5-9.5Z" />
-        </svg>
-      )
-    case "deepseek":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className="size-4 fill-none stroke-current"
-          strokeWidth="2"
-          strokeLinecap="round"
-          aria-hidden
-        >
-          <path d="M4 13c2.5-5 6.5-7 11-5 3 1.3 4.5 4 5 7-2.5 3.5-6.8 5-11 3.5C5.8 17.3 4 15.2 4 13Z" />
-          <circle cx="14.5" cy="11.5" r="1" className="fill-current" />
-        </svg>
-      )
-    case "qwen":
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          className="size-4 fill-none stroke-current"
-          strokeWidth="2"
-          aria-hidden
-        >
-          <polygon points="12 3.5 20 8.2 20 15.8 12 20.5 4 15.8 4 8.2" />
-          <circle cx="12" cy="12" r="2.5" />
-        </svg>
-      )
-    default:
-      return <BotIcon className="size-4" aria-hidden />
-  }
+  const mark = modelProviderMark(providerId)
+  if (!mark) return <BotIcon className="size-4" aria-hidden />
+  return (
+    <svg
+      viewBox={mark.viewBox}
+      className="size-4"
+      fill="currentColor"
+      aria-hidden
+      // Build-time mark from this repo, never caller- or user-supplied.
+      dangerouslySetInnerHTML={{ __html: mark.body }}
+    />
+  )
 }
 
 function PermissionGlyph({ mode }: { mode: ComposerPermissionMode }) {
