@@ -465,20 +465,21 @@ export const DEFAULT_TRIGGER_SUGGESTIONS: ComposerTriggerSuggestion[] = [
 ]
 
 /* ============================================================================
- * 1. 厂商矢量标识。路径来自 model-providers（Lobe Icons / Simple Icons），
- *    单色 currentColor，亮暗主题同一套标。
+ * 1. 厂商矢量标识。有彩色版的用原色（model-providers.color），
+ *    只有单色标的跟随 currentColor。
  * ============================================================================ */
 function ProviderGlyph({ providerId }: { providerId: string }) {
   const mark = modelProviderMark(providerId)
   if (!mark) return <BotIcon className="size-4" aria-hidden />
+  const markup = mark.color ?? mark.body
   return (
     <svg
       viewBox={mark.viewBox}
       className="size-4"
-      fill="currentColor"
+      fill={mark.color == null ? "currentColor" : "none"}
       aria-hidden
       // Build-time mark from this repo, never caller- or user-supplied.
-      dangerouslySetInnerHTML={{ __html: mark.body }}
+      dangerouslySetInnerHTML={{ __html: markup }}
     />
   )
 }
