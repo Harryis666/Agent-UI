@@ -50,6 +50,7 @@ import { TreeView, TreeViewItem } from "@/registry/ui/tree-view"
 import { AccountSwitcher } from "@/registry/ui/account-switcher"
 import { ChoiceRows } from "@/registry/ui/choice-rows"
 import { IdeaFieldCard } from "@/registry/ui/idea-field-card"
+import { Masonry } from "@/registry/ui/masonry"
 import { Step, Stepper } from "@/registry/ui/stepper"
 import { Steps, type StepItem } from "@/registry/ui/steps"
 import { SurveyQuestionCard } from "@/registry/ui/survey-question-card"
@@ -917,6 +918,17 @@ function TreeViewMicro() {
   )
 }
 
+const MASONRY_IMAGES = [
+  "https://images.unsplash.com/photo-1510001618818-4b4e3d86bf0f",
+  "https://images.unsplash.com/photo-1507513319174-e556268bb244",
+  "https://images.unsplash.com/photo-1474181487882-5abf3f0ba6c2",
+  "https://images.unsplash.com/photo-1492778297155-7be4c83960c7",
+  "https://images.unsplash.com/photo-1508062878650-88b52897f298",
+  "https://images.unsplash.com/photo-1506158278516-d720e72406fc",
+  "https://images.unsplash.com/photo-1552203274-e3c7bd771d26",
+  "https://images.unsplash.com/photo-1528163186890-de9b86b54b51",
+]
+
 const STEP_ITEMS: StepItem[] = [
   { title: "已完成", content: "这里是说明。" },
   { title: "进行中", content: "这里是说明。" },
@@ -1000,6 +1012,34 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   <Step title="研究问题">{questionCard}</Step>
 </Stepper>`,
     render: () => <StepperStage />,
+  },
+  {
+    id: "single-masonry",
+    title: "图片瀑布流",
+    registryName: "masonry",
+    category: "feedback-display",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/masonry.tsx",
+    description: "不等高的图片按列铺开。列数和间距可以随容器变窄自动减少。",
+    keywords: "masonry waterfall images antd 瀑布流 图片",
+    usageSnippet: `import { Masonry } from "@/components/ui/masonry"
+
+<Masonry
+  columns={4}
+  gutter={16}
+  items={images.map((src, index) => ({ key: index, data: src }))}
+  itemRender={({ data }) => <img src={data} alt="" className="block w-full" />}
+/>`,
+    render: () => (
+      <Masonry
+        columns={{ xs: 2, sm: 3, md: 4 }}
+        gutter={8}
+        items={MASONRY_IMAGES.map((src, index) => ({ key: index, data: src }))}
+        itemRender={({ data }) => (
+          <img src={`${data}?w=480&auto=format`} alt="" className="block w-full" />
+        )}
+      />
+    ),
   },
   {
     id: "single-survey-type-card",
