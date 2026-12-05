@@ -84,7 +84,7 @@ const styles = {
     "inline-flex items-center justify-center gap-2 whitespace-nowrap overflow-hidden",
     "font-sans select-none cursor-pointer",
     "active:scale-[0.98] motion-reduce:transform-none",
-    "transition-[background-color,border-color,box-shadow,color,filter] duration-150 ease motion-reduce:transition-none",
+    "transition-[background-color,border-color,box-shadow,color,filter] duration-150 ease-out motion-reduce:transition-none",
     "outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring",
     "disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
   ].join(" "),

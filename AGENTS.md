@@ -132,4 +132,7 @@ cd registry-web && pnpm registry:build
 
 # 3. 在 playground 验收沙盒中通过本地源安装测试（需在 components.json 配置 @local）
 cd playground && npx shadcn@latest add @local/block-kpi-grid
+
+# 4. 校验设计系统 class 所有权（Button / Badge 等不得用 className 改外观）
+cd registry-web && pnpm lint
 ```

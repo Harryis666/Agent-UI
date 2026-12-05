@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Design-system lint
+
+After changing classes or variants, run `pnpm lint` in this package. `shadcn/no-restyle` names the variant or size to use instead of a restyle class. Keep appearance inside `registry/ui` `cva` definitions. Do not raise `--max-warnings` in `package.json`; lower it when a warning is removed. `shadcn/no-raw-colors` fails the run.

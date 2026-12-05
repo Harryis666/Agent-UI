@@ -42,7 +42,7 @@ function ProgressLoadingText({ children, className }: { children: string; classN
   return localize((
     <span
       aria-label={children}
-      className={cn("agent-progress-loading-text inline-block", className)}
+      className={cn("inline-block", className)}
     >
       {children}
     </span>
