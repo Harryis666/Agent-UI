@@ -13,6 +13,14 @@ import {
 } from "lucide-react"
 
 import { AgentTemplate } from "@/app/agent-template/agent-template"
+import { AiStart } from "@/registry/blocks/agent-ui/screens/ai-start"
+import { AppLibrary } from "@/registry/blocks/agent-ui/screens/app-library"
+import { MessageInbox } from "@/registry/blocks/agent-ui/screens/message-inbox"
+import { RecordPage } from "@/registry/blocks/agent-ui/screens/record-page"
+import { SettingsShell } from "@/registry/blocks/agent-ui/screens/settings-shell"
+import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showcase"
+import { UploadDocuments } from "@/registry/blocks/agent-ui/screens/upload-documents"
+import { WorkflowCanvas } from "@/registry/blocks/agent-ui/screens/workflow-canvas"
 import {
   AgentChatThread,
   type AgentThreadMessage,
@@ -704,7 +712,139 @@ function SpotlightKpiRowInteractive() {
   )
 }
 
+const SCREEN_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-record-page",
+    group: "L2 · 工作台屏幕",
+    navTitle: "记录页",
+    title: "记录页 (Record Page)",
+    badge: "屏幕",
+    sourceOrigin: "custom-block",
+    registryName: "block-record-page",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/record-page.tsx",
+    description: "左侧档案可拖拽变宽，右侧用标签切换概览、笔记和文件。",
+    keywords: "record page profile aside tabs 记录 档案 客户",
+    usageSnippet: `import { RecordPage } from "@/components/blocks/agent-ui/screens/record-page"
+
+<RecordPage title="北岸实验室" />`,
+    render: () => <RecordPage />,
+  },
+  {
+    id: "block-settings-shell",
+    group: "L2 · 工作台屏幕",
+    navTitle: "设置",
+    title: "设置壳 (Settings)",
+    badge: "屏幕",
+    sourceOrigin: "custom-block",
+    registryName: "block-settings-shell",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/settings-shell.tsx",
+    description: "设置壳升级为资料、外观、通知、用量和智能体。智能体可改模型、语气、说明和可读范围。",
+    keywords: "settings shell usage agents tone 设置 用量 智能体",
+    usageSnippet: `import { SettingsShell } from "@/components/blocks/agent-ui/screens/settings-shell"
+
+<SettingsShell />`,
+    render: () => <SettingsShell />,
+  },
+  {
+    id: "block-workflow-canvas",
+    group: "L2 · 工作台屏幕",
+    navTitle: "工作流",
+    title: "工作流列表与画布 (Workflow)",
+    badge: "屏幕",
+    sourceOrigin: "custom-block",
+    registryName: "block-workflow-canvas",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/workflow-canvas.tsx",
+    description: "同一块里切换列表和画布。列表可暂停，画布点选节点，现在运行会按顺序点亮。",
+    keywords: "workflow list canvas nodes run 工作流 列表 画布",
+    usageSnippet: `import { WorkflowCanvas } from "@/components/blocks/agent-ui/screens/workflow-canvas"
+
+<WorkflowCanvas name="路由新线索" />`,
+    render: () => <WorkflowCanvas />,
+  },
+  {
+    id: "block-ai-start",
+    group: "L2 · 工作台屏幕",
+    navTitle: "AI 起步",
+    title: "AI 起步 (AI Start)",
+    badge: "屏幕",
+    sourceOrigin: "custom-block",
+    registryName: "block-ai-start",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/ai-start.tsx",
+    description: "用一句话或一张模板开始，步骤会逐条打勾。减弱动效时一次显示完。",
+    keywords: "ai start template prompt checklist 起步 模板 搭建",
+    usageSnippet: `import { AiStart } from "@/components/blocks/agent-ui/screens/ai-start"
+
+<AiStart heading="想怎么开始？" />`,
+    render: () => <AiStart />,
+  },
+  {
+    id: "block-upload-documents",
+    group: "L2 · 工作台屏幕",
+    navTitle: "上传文档",
+    title: "上传文档 (Upload Documents)",
+    badge: "屏幕",
+    sourceOrigin: "custom-block",
+    registryName: "block-upload-documents",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/upload-documents.tsx",
+    description: "复用已有的 file-upload 拖放区，再加上客户和备注后归档。",
+    keywords: "upload documents dropzone files 上传 文档 拖放",
+    usageSnippet: `import { UploadDocuments } from "@/components/blocks/agent-ui/screens/upload-documents"
+
+<UploadDocuments />`,
+    render: () => <UploadDocuments />,
+  },
+  {
+    id: "block-message-inbox",
+    group: "L2 · 工作台屏幕",
+    navTitle: "消息分栏",
+    title: "消息分栏 (Message Inbox)",
+    badge: "屏幕",
+    sourceOrigin: "custom-block",
+    registryName: "block-message-inbox",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/message-inbox.tsx",
+    description: "用现有 Message 原语拼的人与人收件箱：会话列表、动作和回复。",
+    keywords: "message inbox thread reply 消息 收件箱 会话",
+    usageSnippet: `import { MessageInbox } from "@/components/blocks/agent-ui/screens/message-inbox"
+
+<MessageInbox />`,
+    render: () => <MessageInbox />,
+  },
+  {
+    id: "block-app-library",
+    group: "L2 · 工作台屏幕",
+    navTitle: "应用库",
+    title: "应用库 (App Library)",
+    badge: "屏幕",
+    sourceOrigin: "custom-block",
+    registryName: "block-app-library",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/app-library.tsx",
+    description: "按分类浏览应用并切换连接状态。连接步骤在单一组件 connect-app-dialog。",
+    keywords: "app library connect catalog 应用库 连接",
+    usageSnippet: `import { AppLibrary } from "@/components/blocks/agent-ui/screens/app-library"
+
+<AppLibrary />`,
+    render: () => <AppLibrary />,
+  },
+  {
+    id: "block-sign-in-showcase",
+    group: "L2 · 工作台屏幕",
+    navTitle: "登录展示",
+    title: "登录展示 (Sign-in Showcase)",
+    badge: "屏幕",
+    sourceOrigin: "custom-block",
+    registryName: "block-sign-in-showcase",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/sign-in-showcase.tsx",
+    description: "登录页旁的四幕循环。减弱动效时停在当前一幕，圆点仍可切换。",
+    keywords: "sign in showcase login scenes 登录 展示 动画",
+    usageSnippet: `import { SignInShowcase } from "@/components/blocks/agent-ui/screens/sign-in-showcase"
+
+<SignInShowcase />`,
+    render: () => <SignInShowcase />,
+  },
+]
+
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
+  ...SCREEN_ENTRIES,
   {
     id: "block-agent-workspace",
     group: "L2 · 智能体复合块",

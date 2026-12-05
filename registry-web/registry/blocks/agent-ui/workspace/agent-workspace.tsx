@@ -31,14 +31,12 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
-import {
-  DENSITY_PRESETS,
-  THEME_PRESETS,
-  useThemeConfig,
-  type ColorMode,
-} from "@/registry/hooks/use-theme-config"
+import { useThemeConfig, type ColorMode } from "@/registry/hooks/use-theme-config"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
+import { MemoryIndex } from "@/registry/ui/memory-index"
+import { ThemePanel } from "@/registry/ui/theme-panel"
+import { UserMenu } from "@/registry/ui/user-menu"
 import {
   Empty,
   EmptyDescription,
@@ -83,12 +81,10 @@ import {
   DEFAULT_APPS,
   DEFAULT_CHATS,
   DEFAULT_DASHBOARD,
-  DEFAULT_MEMORIES,
   DEFAULT_QUICK_ACTIONS,
   NAV_GROUPS,
   sectionFor,
   type DashboardData,
-  type MemoryNote,
   type NavIconName,
   type WorkspaceAgent,
   type WorkspaceApp,
@@ -214,7 +210,7 @@ export function AgentWorkspace({
   onNewChat,
   onCloseConversation,
 }: AgentWorkspaceProps) {
-  const { mode, setMode, skin, setSkin, density, setDensity } = useThemeConfig()
+  const { mode, setMode } = useThemeConfig()
   const [screen, setScreen] = React.useState<WorkspaceScreen>("home")
   const [query, setQuery] = React.useState("")
   const [navOpen, setNavOpen] = React.useState(false)
@@ -224,8 +220,6 @@ export function AgentWorkspace({
   )
   const [displayName, setDisplayName] = React.useState(userName)
   const [hello, setHello] = React.useState("你好")
-  const [memories, setMemories] = React.useState<MemoryNote[]>(DEFAULT_MEMORIES)
-  const [memoryDraft, setMemoryDraft] = React.useState("")
   const [connected, setConnected] = React.useState<Record<string, boolean>>({})
   const [showApps, setShowApps] = React.useState(true)
   const [shareState, setShareState] = React.useState<"idle" | "copied">("idle")
@@ -286,12 +280,6 @@ export function AgentWorkspace({
             groups={filteredGroups}
             screen={screen}
             onNavigate={go}
-            mode={mode}
-            onMode={setMode}
-            skin={skin}
-            onSkin={setSkin}
-            density={density}
-            onDensity={setDensity}
             displayName={displayName}
             onOpenSettings={() => go("settings")}
           />
@@ -318,12 +306,6 @@ export function AgentWorkspace({
                       groups={filteredGroups}
                       screen={screen}
                       onNavigate={go}
-                      mode={mode}
-                      onMode={setMode}
-                      skin={skin}
-                      onSkin={setSkin}
-                      density={density}
-                      onDensity={setDensity}
                       displayName={displayName}
                       onOpenSettings={() => go("settings")}
                     />
@@ -496,21 +478,6 @@ export function AgentWorkspace({
                   setConnected((prev) => ({ ...prev, [id]: !prev[id] }))
                 }
                 dashboard={dashboard}
-                memories={memories}
-                memoryDraft={memoryDraft}
-                onMemoryDraft={setMemoryDraft}
-                onAddMemory={() => {
-                  const title = memoryDraft.trim()
-                  if (!title) return
-                  setMemories((prev) => [
-                    { id: `mem-${prev.length + 1}`, title, detail: "刚刚记下" },
-                    ...prev,
-                  ])
-                  setMemoryDraft("")
-                }}
-                onRemoveMemory={(id) =>
-                  setMemories((prev) => prev.filter((item) => item.id !== id))
-                }
                 onDisplayName={setDisplayName}
                 showApps={showApps}
                 onShowApps={setShowApps}
@@ -576,11 +543,6 @@ function Main(props: {
   onOpenChat: (chatId: string) => void
   onToggleApp: (id: string) => void
   dashboard: DashboardData
-  memories: MemoryNote[]
-  memoryDraft: string
-  onMemoryDraft: (value: string) => void
-  onAddMemory: () => void
-  onRemoveMemory: (id: string) => void
   onDisplayName: (value: string) => void
   showApps: boolean
   onShowApps: (value: boolean) => void
@@ -617,13 +579,9 @@ function Main(props: {
       )
     case "memory":
       return (
-        <MemoryStage
-          memories={props.memories}
-          draft={props.memoryDraft}
-          onDraft={props.onMemoryDraft}
-          onAdd={props.onAddMemory}
-          onRemove={props.onRemoveMemory}
-        />
+        <div className="p-4">
+          <MemoryIndex />
+        </div>
       )
     case "settings":
       return (
@@ -838,71 +796,6 @@ function SectionStage({ screen }: { screen: WorkspaceScreen }) {
   )
 }
 
-function MemoryStage({
-  memories,
-  draft,
-  onDraft,
-  onAdd,
-  onRemove,
-}: {
-  memories: MemoryNote[]
-  draft: string
-  onDraft: (value: string) => void
-  onAdd: () => void
-  onRemove: (id: string) => void
-}) {
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-6">
-      <div>
-        <h2 className="text-lg font-semibold">记忆</h2>
-        <p className="text-sm text-muted-foreground">
-          {memories.length === 0
-            ? "Atlas 还没有记住任何事。"
-            : `Atlas 记住了 ${memories.length} 件事。`}
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={draft}
-          placeholder="记下一件下次要带上的事"
-          onChange={(event) => onDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") onAdd()
-          }}
-        />
-        <Button size="sm" disabled={draft.trim().length === 0} onClick={onAdd}>
-          记住
-        </Button>
-      </div>
-      {memories.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>记忆是空的</EmptyTitle>
-            <EmptyDescription>写下一条，智能体在后续对话里会带上它。</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {memories.map((note) => (
-            <li
-              key={note.id}
-              className="flex items-start justify-between gap-3 rounded-xl border bg-card px-4 py-3"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{note.title}</p>
-                <p className="text-xs text-muted-foreground">{note.detail}</p>
-              </div>
-              <Button variant="ghost" size="xs" onClick={() => onRemove(note.id)}>
-                忘记
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
 function SettingsStage({
   name,
   onName,
@@ -968,12 +861,6 @@ function NavBody({
   groups,
   screen,
   onNavigate,
-  mode,
-  onMode,
-  skin,
-  onSkin,
-  density,
-  onDensity,
   displayName,
   onOpenSettings,
 }: {
@@ -983,12 +870,6 @@ function NavBody({
   groups: typeof NAV_GROUPS
   screen: WorkspaceScreen
   onNavigate: (screen: WorkspaceScreen) => void
-  mode: ColorMode
-  onMode: (mode: ColorMode) => void
-  skin: string
-  onSkin: (skin: "studio" | "caffeine" | "mono") => void
-  density: string
-  onDensity: (density: "compact" | "default" | "comfortable") => void
   displayName: string
   onOpenSettings: () => void
 }) {
@@ -1068,48 +949,8 @@ function NavBody({
                       <span>主题</span>
                     </SidebarMenuButton>
                   </PopoverTrigger>
-                  <PopoverContent side="right" className="w-64 space-y-3">
-                    <div className="flex gap-1">
-                      <Button
-                        variant={mode === "light" ? "secondary" : "ghost"}
-                        size="sm"
-                        onClick={() => onMode("light")}
-                      >
-                        浅色
-                      </Button>
-                      <Button
-                        variant={mode === "dark" ? "secondary" : "ghost"}
-                        size="sm"
-                        onClick={() => onMode("dark")}
-                      >
-                        深色
-                      </Button>
-                    </div>
-                    <ul className="flex flex-col gap-1">
-                      {THEME_PRESETS.map((preset) => (
-                        <li key={preset.value}>
-                          <Button
-                            variant={skin === preset.value ? "secondary" : "ghost"}
-                            size="sm"
-                            onClick={() => onSkin(preset.value)}
-                          >
-                            {preset.label}
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="flex gap-1">
-                      {DENSITY_PRESETS.map((preset) => (
-                        <Button
-                          key={preset.value}
-                          variant={density === preset.value ? "secondary" : "ghost"}
-                          size="xs"
-                          onClick={() => onDensity(preset.value)}
-                        >
-                          {preset.label}
-                        </Button>
-                      ))}
-                    </div>
+                  <PopoverContent side="right" className="w-96 p-0">
+                    <ThemePanel embedded />
                   </PopoverContent>
                 </Popover>
               </SidebarMenuItem>
@@ -1142,16 +983,14 @@ function NavBody({
         </ScrollArea>
       </SidebarContent>
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" onClick={onOpenSettings}>
-              <span className="flex size-7 items-center justify-center rounded-full bg-secondary text-xs font-medium">
-                {displayName.slice(0, 1)}
-              </span>
-              <span className="truncate">{displayName}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        <UserMenu
+          name={displayName}
+          onNavigate={(target) => {
+            if (target === "settings" || target === "profile" || target === "notifications") {
+              onOpenSettings()
+            }
+          }}
+        />
       </SidebarFooter>
     </>
   )

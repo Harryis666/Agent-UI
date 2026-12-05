@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-sign-in-showcase",
+  "title": "block-sign-in-showcase",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "use-motion-config",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/screens/sign-in-showcase.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { CalendarIcon, GitBranchIcon, LinkIcon, StickyNoteIcon } from \"lucide-react\"\n\nimport { useMotionConfig } from \"@/registry/hooks/use-motion-config\"\nimport { cn } from \"@/registry/lib/utils\"\n\nconst SCENES = [\n  {\n    title: \"工具进同一处\",\n    body: \"收款、消息和日历汇进工作台，再从这里发出去。\",\n    icon: LinkIcon,\n  },\n  {\n    title: \"记录自己连上\",\n    body: \"客户、合同和发票保持同步，不用再对一遍。\",\n    icon: LinkIcon,\n  },\n  {\n    title: \"会议自己记笔记\",\n    body: \"开完会，摘要和任务已经躺在记录旁边。\",\n    icon: StickyNoteIcon,\n  },\n  {\n    title: \"流程在你休息时跑\",\n    body: \"设一次触发器，提醒和分派会自己继续。\",\n    icon: GitBranchIcon,\n  },\n] as const\n\nexport function SignInShowcase({ className }: { className?: string }) {\n  const { shouldAnimate } = useMotionConfig()\n  const [scene, setScene] = React.useState(0)\n  const current = SCENES[scene] ?? SCENES[0]\n  const Icon = current.icon\n\n  React.useEffect(() => {\n    if (!shouldAnimate) return\n    const id = window.setInterval(() => {\n      setScene((index) => (index + 1) % SCENES.length)\n    }, 4200)\n    return () => window.clearInterval(id)\n  }, [shouldAnimate])\n\n  return (\n    <div\n      data-slot=\"block-sign-in-showcase\"\n      className={cn(\n        \"flex min-h-[420px] w-full flex-col justify-between rounded-2xl border bg-card p-8\",\n        className\n      )}\n    >\n      <div className=\"flex items-center gap-2 text-sm text-muted-foreground\">\n        <CalendarIcon className=\"size-4\" />\n        登录旁的展示\n      </div>\n      <div key={current.title} className=\"flex max-w-md flex-col gap-3 motion-safe:animate-in motion-safe:fade-in\">\n        <span className=\"flex size-12 items-center justify-center rounded-2xl border bg-background\">\n          <Icon className=\"size-5\" />\n        </span>\n        <h2 className=\"text-2xl font-semibold\">{current.title}</h2>\n        <p className=\"text-sm text-muted-foreground\">{current.body}</p>\n      </div>\n      <div className=\"flex gap-2\">\n        {SCENES.map((item, index) => (\n          <button\n            key={item.title}\n            type=\"button\"\n            aria-label={item.title}\n            aria-pressed={index === scene}\n            onClick={() => setScene(index)}\n            className={cn(\n              \"h-1.5 rounded-full\",\n              index === scene ? \"w-8 bg-primary\" : \"w-4 bg-muted-foreground/30\"\n            )}\n          />\n        ))}\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/screens/sign-in-showcase.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

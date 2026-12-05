@@ -393,6 +393,24 @@
       ]
     },
     {
+      "name": "account-switcher",
+      "type": "registry:ui",
+      "title": "account-switcher",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/account-switcher.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "agent-avatar",
       "type": "registry:ui",
       "title": "agent-avatar",
@@ -653,6 +671,41 @@
       ]
     },
     {
+      "name": "connect-app-dialog",
+      "type": "registry:ui",
+      "title": "connect-app-dialog",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "switch",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/connect-app-dialog.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "data-table",
+      "type": "registry:ui",
+      "title": "data-table",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/data-table.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "direction",
       "type": "registry:ui",
       "title": "direction",
@@ -854,6 +907,23 @@
       "files": [
         {
           "path": "registry/ui/marker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "memory-index",
+      "type": "registry:ui",
+      "title": "memory-index",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "input",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/memory-index.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1248,6 +1318,25 @@
       ]
     },
     {
+      "name": "theme-panel",
+      "type": "registry:ui",
+      "title": "theme-panel",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "use-theme-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/theme-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "tool-call-card",
       "type": "registry:ui",
       "title": "tool-call-card",
@@ -1301,6 +1390,24 @@
       "files": [
         {
           "path": "registry/ui/trace.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "user-menu",
+      "type": "registry:ui",
+      "title": "user-menu",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "use-theme-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/user-menu.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2042,6 +2149,159 @@
       ]
     },
     {
+      "name": "block-ai-start",
+      "type": "registry:block",
+      "title": "block-ai-start",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/screens/ai-start.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/screens/ai-start.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-app-library",
+      "type": "registry:block",
+      "title": "block-app-library",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/screens/app-library.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/screens/app-library.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-message-inbox",
+      "type": "registry:block",
+      "title": "block-message-inbox",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "message",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/screens/message-inbox.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/screens/message-inbox.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-record-page",
+      "type": "registry:block",
+      "title": "block-record-page",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/screens/record-page.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/screens/record-page.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-settings-shell",
+      "type": "registry:block",
+      "title": "block-settings-shell",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "input",
+        "switch",
+        "use-theme-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/screens/settings-shell.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/screens/settings-shell.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-sign-in-showcase",
+      "type": "registry:block",
+      "title": "block-sign-in-showcase",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/screens/sign-in-showcase.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/screens/sign-in-showcase.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-upload-documents",
+      "type": "registry:block",
+      "title": "block-upload-documents",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "file-upload",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/screens/upload-documents.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/screens/upload-documents.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-workflow-canvas",
+      "type": "registry:block",
+      "title": "block-workflow-canvas",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/screens/workflow-canvas.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/screens/workflow-canvas.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-agent-workspace",
       "type": "registry:block",
       "title": "Agent 工作台",
@@ -2056,11 +2316,14 @@
         "empty",
         "input",
         "kbd",
+        "memory-index",
         "popover",
         "scroll-area",
         "sheet",
         "sidebar",
+        "theme-panel",
         "use-theme-config",
+        "user-menu",
         "utils"
       ],
       "files": [

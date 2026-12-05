@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-app-library",
+  "title": "block-app-library",
+  "dependencies": [],
+  "registryDependencies": [
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/screens/app-library.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\n\ninterface AppItem {\n  id: string\n  name: string\n  category: string\n  summary: string\n  initial: string\n}\n\nconst APPS: AppItem[] = [\n  { id: \"ledger\", name: \"Ledger\", category: \"财务\", summary: \"把收款和逾期账单同步进来。\", initial: \"L\" },\n  { id: \"relay\", name: \"Relay\", category: \"协作\", summary: \"把团队消息收成一条时间线。\", initial: \"R\" },\n  { id: \"caldera\", name: \"Caldera\", category: \"协作\", summary: \"读取日历空档，安排回访。\", initial: \"C\" },\n  { id: \"folio\", name: \"Folio\", category: \"文档\", summary: \"把方案和纪要放在客户旁边。\", initial: \"F\" },\n  { id: \"grid\", name: \"Grid\", category: \"数据\", summary: \"把表格里的预测交给智能体核对。\", initial: \"G\" },\n]\n\nexport function AppLibrary({ className }: { className?: string }) {\n  const [category, setCategory] = React.useState(\"全部\")\n  const [connected, setConnected] = React.useState<string[]>([\"ledger\"])\n  const categories = [\"全部\", ...new Set(APPS.map((app) => app.category))]\n  const visible = APPS.filter((app) => category === \"全部\" || app.category === category)\n\n  return (\n    <div data-slot=\"block-app-library\" className={cn(\"flex w-full flex-col gap-4\", className)}>\n      <div className=\"flex flex-wrap gap-1\">\n        {categories.map((item) => (\n          <Button\n            key={item}\n            variant={category === item ? \"secondary\" : \"ghost\"}\n            size=\"sm\"\n            onClick={() => setCategory(item)}\n          >\n            {item}\n          </Button>\n        ))}\n      </div>\n      <div className=\"@container/apps\">\n      <ul className=\"grid grid-cols-1 gap-3 @xl/apps:grid-cols-2\">\n        {visible.map((app) => {\n          const on = connected.includes(app.id)\n          return (\n            <li key={app.id} className=\"flex flex-col gap-2 rounded-xl border bg-card p-4\">\n              <div className=\"flex items-center justify-between gap-2\">\n                <span className=\"flex size-8 items-center justify-center rounded-lg bg-secondary text-sm font-semibold\">\n                  {app.initial}\n                </span>\n                <span className=\"text-xs text-muted-foreground\">{app.category}</span>\n              </div>\n              <p className=\"text-sm font-medium\">{app.name}</p>\n              <p className=\"text-xs text-muted-foreground\">{app.summary}</p>\n              <div>\n                <Button\n                  variant={on ? \"secondary\" : \"outline\"}\n                  size=\"sm\"\n                  onClick={() =>\n                    setConnected((prev) =>\n                      on ? prev.filter((id) => id !== app.id) : [...prev, app.id]\n                    )\n                  }\n                >\n                  {on ? \"已连接\" : \"连接\"}\n                </Button>\n              </div>\n            </li>\n          )\n        })}\n      </ul>\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/screens/app-library.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

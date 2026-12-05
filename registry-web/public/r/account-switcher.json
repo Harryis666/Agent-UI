@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "account-switcher",
+  "title": "account-switcher",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/account-switcher.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { CheckIcon, PlusIcon } from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\n\nexport interface AccountChoice {\n  id: string\n  name: string\n  email: string\n  workspace: string\n}\n\nconst ACCOUNTS: AccountChoice[] = [\n  { id: \"harbor\", name: \"Mina Chen\", email: \"mina@harbor.studio\", workspace: \"港湾工作室\" },\n  { id: \"personal\", name: \"Mina Chen\", email: \"mina.chen@mail.com\", workspace: \"个人\" },\n  { id: \"field\", name: \"Owen Park\", email: \"owen@fieldnote.co\", workspace: \"Fieldnote\" },\n]\n\nexport function AccountSwitcher({ className }: { className?: string }) {\n  const [current, setCurrent] = React.useState(ACCOUNTS[0].id)\n  const [added, setAdded] = React.useState<AccountChoice[]>([])\n  const [draft, setDraft] = React.useState(\"\")\n  const accounts = [...ACCOUNTS, ...added]\n  const active = accounts.find((item) => item.id === current) ?? accounts[0]\n\n  return (\n    <div\n      data-slot=\"account-switcher\"\n      className={cn(\"flex w-full max-w-sm flex-col gap-3 rounded-2xl border bg-card p-3\", className)}\n    >\n      <div className=\"px-2\">\n        <p className=\"text-sm font-medium\">{active.name}</p>\n        <p className=\"truncate text-xs text-muted-foreground\">\n          {active.workspace} · {active.email}\n        </p>\n      </div>\n      <ul className=\"flex flex-col\">\n        {accounts.map((account) => {\n          const selected = account.id === active.id\n          return (\n            <li key={account.id}>\n              <button\n                type=\"button\"\n                onClick={() => setCurrent(account.id)}\n                className={cn(\n                  \"flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left\",\n                  selected ? \"bg-accent\" : \"hover:bg-muted\"\n                )}\n              >\n                <span className=\"flex size-8 items-center justify-center rounded-full bg-secondary text-xs font-medium\">\n                  {account.name.slice(0, 1)}\n                </span>\n                <span className=\"min-w-0 flex-1\">\n                  <span className=\"block truncate text-sm\">{account.workspace}</span>\n                  <span className=\"block truncate text-xs text-muted-foreground\">{account.email}</span>\n                </span>\n                {selected ? <CheckIcon className=\"size-4 shrink-0\" /> : null}\n              </button>\n            </li>\n          )\n        })}\n      </ul>\n      <form\n        className=\"flex gap-2 px-1\"\n        onSubmit={(event) => {\n          event.preventDefault()\n          const email = draft.trim()\n          if (!email) return\n          const id = `extra-${accounts.length}`\n          setAdded((prev) => [\n            ...prev,\n            { id, name: email.split(\"@\")[0] || \"新账号\", email, workspace: \"新的工作区\" },\n          ])\n          setCurrent(id)\n          setDraft(\"\")\n        }}\n      >\n        <input\n          value={draft}\n          onChange={(event) => setDraft(event.target.value)}\n          placeholder=\"添加账号邮箱\"\n          className=\"h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm outline-none\"\n        />\n        <Button type=\"submit\" size=\"icon-sm\" aria-label=\"添加账号\" disabled={draft.trim().length === 0}>\n          <PlusIcon />\n        </Button>\n      </form>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}
