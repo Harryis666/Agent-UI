@@ -30,6 +30,12 @@ import {
   ZapIcon,
 } from "lucide-react"
 
+import { AccountSwitcher } from "@/registry/ui/account-switcher"
+import { ConnectAppDialog } from "@/registry/ui/connect-app-dialog"
+import { DataTable } from "@/registry/ui/data-table"
+import { MemoryIndex } from "@/registry/ui/memory-index"
+import { ThemePanel } from "@/registry/ui/theme-panel"
+import { UserMenu } from "@/registry/ui/user-menu"
 import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
 import { AgentTaskList } from "@/registry/motion/text/agent-task-list"
 import {
@@ -694,7 +700,110 @@ function MessageScrollerMicro() {
 /* ============================================================================
  * 单一组件走廊总表（43 项全量覆盖：3 项 fx-* 动效原语 + 40 项官方 v4 UI 原语）
  * ============================================================================ */
+const TABLE_ROWS = [
+  { id: "n1", name: "北岸实验室", owner: "Mina", seats: "38" },
+  { id: "n2", name: "南湾制造", owner: "Owen", seats: "12" },
+  { id: "n3", name: "海岸零售", owner: "Quinn", seats: "6" },
+]
+
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  {
+    id: "single-theme-panel",
+    title: "深色与主题",
+    registryName: "theme-panel",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/theme-panel.tsx",
+    description: "升级工作台里的主题弹层：浅色深色、三套皮肤和密度，立刻作用到走廊。",
+    keywords: "theme dark mode density skin 主题 深色 密度",
+    usageSnippet: `import { ThemePanel } from "@/components/ui/theme-panel"
+
+<ThemePanel />`,
+    render: () => <ThemePanel />,
+  },
+  {
+    id: "single-user-menu",
+    title: "用户菜单",
+    registryName: "user-menu",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/user-menu.tsx",
+    description: "替换侧栏底部的名字按钮：状态、资料、通知，以及浅色深色切换。",
+    keywords: "user menu status dark mode 用户 菜单",
+    usageSnippet: `import { UserMenu } from "@/components/ui/user-menu"
+
+<UserMenu name="Mina Chen" />`,
+    render: () => <UserMenu />,
+  },
+  {
+    id: "single-account-switcher",
+    title: "切换账号",
+    registryName: "account-switcher",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/account-switcher.tsx",
+    description: "在工作区和邮箱之间切换，也可以加一个新账号。",
+    keywords: "account switcher workspace 账号 切换",
+    usageSnippet: `import { AccountSwitcher } from "@/components/ui/account-switcher"
+
+<AccountSwitcher />`,
+    render: () => <AccountSwitcher />,
+  },
+  {
+    id: "single-connect-app-dialog",
+    title: "连接应用",
+    registryName: "connect-app-dialog",
+    category: "nav-overlay",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/connect-app-dialog.tsx",
+    description: "三步对话框：登录账号、勾选权限、选择哪些智能体可以使用。",
+    keywords: "connect app dialog permission 连接 应用 权限",
+    usageSnippet: `import { ConnectAppDialog } from "@/components/ui/connect-app-dialog"
+
+<ConnectAppDialog appName="Ledger" />`,
+    render: () => <ConnectAppDialog />,
+  },
+  {
+    id: "single-memory-index",
+    title: "记忆索引",
+    registryName: "memory-index",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/memory-index.tsx",
+    description: "替换工作台里的笔记列表：按智能体筛选、搜索，并打开一条历史对话。",
+    keywords: "memory index threads agents 记忆 对话 索引",
+    usageSnippet: `import { MemoryIndex } from "@/components/ui/memory-index"
+
+<MemoryIndex />`,
+    render: () => <MemoryIndex />,
+  },
+  {
+    id: "single-data-table",
+    title: "数据表",
+    registryName: "data-table",
+    category: "feedback-display",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/data-table.tsx",
+    description: "一张通用表：筛选、排序、多选和合计。客户、合同、工单都用它，不再各做一张。",
+    keywords: "data table sort select filter 表格 筛选 排序",
+    usageSnippet: `import { DataTable } from "@/components/ui/data-table"
+
+<DataTable
+  rows={rows}
+  columns={[{ key: "name", header: "客户", cell: (row) => row.name }]}
+/>`,
+    render: () => (
+      <DataTable
+        caption="客户"
+        rows={TABLE_ROWS}
+        columns={[
+          { key: "name", header: "客户", cell: (row) => row.name },
+          { key: "owner", header: "负责人", cell: (row) => row.owner },
+          { key: "seats", header: "席位", align: "right", cell: (row) => row.seats },
+        ]}
+      />
+    ),
+  },
   /* --------------------------------------------------------------------------
    * A00. 本轮新增与移植件（对话流任务树、多态 Tool-Call 卡片、BoardUI / React Bits）
    * -------------------------------------------------------------------------- */
