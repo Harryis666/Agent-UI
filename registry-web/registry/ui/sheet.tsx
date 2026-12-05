@@ -5,6 +5,8 @@ import { cn } from "@/registry/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
+import { usePortalContainer } from "@/registry/ui/portal-container"
+
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
 }
@@ -22,9 +24,15 @@ function SheetClose({
 }
 
 function SheetPortal({
+  container,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Portal>) {
-  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />
+  const fromContext = usePortalContainer()
+  const target = container === undefined ? fromContext : container
+  const portal = target === null ? {} : { container: target }
+  return (
+    <SheetPrimitive.Portal data-slot="sheet-portal" {...portal} {...props} />
+  )
 }
 
 function SheetOverlay({
@@ -48,13 +56,15 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  container,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  container?: HTMLElement | null
 }) {
   return (
-    <SheetPortal>
+    <SheetPortal {...(container === undefined ? {} : { container })}>
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"

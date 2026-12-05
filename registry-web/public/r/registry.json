@@ -426,6 +426,24 @@
       ]
     },
     {
+      "name": "agent-switcher",
+      "type": "registry:ui",
+      "title": "agent-switcher",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/agent-switcher.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "alert",
       "type": "registry:ui",
       "title": "alert",
@@ -438,6 +456,21 @@
       "files": [
         {
           "path": "registry/ui/alert.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "artifact-card",
+      "type": "registry:ui",
+      "title": "artifact-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/artifact-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -729,6 +762,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
@@ -788,6 +822,25 @@
       "files": [
         {
           "path": "registry/ui/file-upload.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "graph-canvas",
+      "type": "registry:ui",
+      "title": "graph-canvas",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/graph-canvas.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1000,11 +1053,25 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
         {
           "path": "registry/ui/popover.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "portal-container",
+      "type": "registry:ui",
+      "title": "portal-container",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/ui/portal-container.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1103,6 +1170,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
@@ -1138,6 +1206,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
@@ -1367,6 +1436,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
@@ -2145,6 +2215,300 @@
           "path": "registry/blocks/agent-ui/prompt-composer.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/prompt-composer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-canvas-view",
+      "type": "registry:block",
+      "title": "block-research-canvas-view",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "graph-canvas",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-canvas-view.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-canvas-view.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-capabilities",
+      "type": "registry:block",
+      "title": "block-research-capabilities",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-capabilities.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-capabilities.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-data",
+      "type": "registry:block",
+      "title": "block-research-data",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-research-detail",
+      "type": "registry:block",
+      "title": "block-research-detail",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-detail.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-detail.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-dock",
+      "type": "registry:block",
+      "title": "block-research-dock",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-dock.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-dock.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-dossier",
+      "type": "registry:block",
+      "title": "block-research-dossier",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "empty"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-dossier.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-dossier.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-home",
+      "type": "registry:block",
+      "title": "block-research-home",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-home.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-home.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-library",
+      "type": "registry:block",
+      "title": "block-research-library",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-library.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-library.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-onboarding",
+      "type": "registry:block",
+      "title": "block-research-onboarding",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-onboarding.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-onboarding.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-profile",
+      "type": "registry:block",
+      "title": "block-research-profile",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-profile.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-profile.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-settings",
+      "type": "registry:block",
+      "title": "block-research-settings",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-settings.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-settings.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-sidebar",
+      "type": "registry:block",
+      "title": "block-research-sidebar",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "collapsible",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-sidebar.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-sidebar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-topbar",
+      "type": "registry:block",
+      "title": "block-research-topbar",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "agent-switcher",
+        "block-research-types",
+        "segmented-control",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-topbar.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-topbar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-types",
+      "type": "registry:block",
+      "title": "block-research-types",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-types.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-types.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-research-workbench",
+      "type": "registry:block",
+      "title": "科研工作台",
+      "description": "课题、对话、画布和自建详情栏。输入舱与对话流由外部传入。",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-canvas-view",
+        "block-research-capabilities",
+        "block-research-data",
+        "block-research-detail",
+        "block-research-dock",
+        "block-research-dossier",
+        "block-research-home",
+        "block-research-library",
+        "block-research-onboarding",
+        "block-research-profile",
+        "block-research-settings",
+        "block-research-sidebar",
+        "block-research-topbar",
+        "block-research-types",
+        "button",
+        "portal-container",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-workbench.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-workbench.tsx"
         }
       ]
     },

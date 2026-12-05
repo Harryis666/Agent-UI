@@ -1,0 +1,22 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-research-dock",
+  "title": "block-research-dock",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "block-research-types",
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/research-workbench/research-dock.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { MessageSquareIcon } from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\n\nimport type { ResearchDockProps } from \"./research-types\"\n\nfunction hasContent(node: React.ReactNode) {\n  return node !== null && node !== undefined && node !== false && node !== \"\"\n}\n\nfunction ResearchDock({\n  thread,\n  composer,\n  onExpand,\n  className,\n}: ResearchDockProps) {\n  return (\n    <div\n      data-slot=\"research-dock\"\n      className={cn(\n        \"pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-4 pb-4\",\n        className\n      )}\n    >\n      <div\n        data-slot=\"research-dock-thread\"\n        className=\"pointer-events-auto flex h-[33cqh] min-h-0 flex-col overflow-hidden rounded-xl border bg-background/70 backdrop-blur\"\n      >\n        <div className=\"flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5\">\n          <span className=\"flex items-center gap-1.5 text-sm text-muted-foreground\">\n            <MessageSquareIcon aria-hidden=\"true\" className=\"size-4\" />\n            对话\n          </span>\n          <Button type=\"button\" variant=\"ghost\" size=\"sm\" onClick={onExpand}>\n            展开对话\n          </Button>\n        </div>\n        <div className=\"min-h-0 flex-1 overflow-y-auto p-3\">\n          {hasContent(thread) ? (\n            thread\n          ) : (\n            <p className=\"py-4 text-center text-sm text-muted-foreground\">\n              还没有消息\n            </p>\n          )}\n        </div>\n      </div>\n      <div\n        data-slot=\"research-dock-composer\"\n        className=\"pointer-events-auto rounded-2xl border bg-background p-1.5 shadow-xs\"\n      >\n        {hasContent(composer) ? (\n          composer\n        ) : (\n          <p className=\"px-3 py-2 text-sm text-muted-foreground\">\n            输入框暂不可用\n          </p>\n        )}\n      </div>\n    </div>\n  )\n}\n\nexport { ResearchDock }\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/research-workbench/research-dock.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

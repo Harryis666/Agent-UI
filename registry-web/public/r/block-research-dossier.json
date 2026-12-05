@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-research-dossier",
+  "title": "block-research-dossier",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "block-research-types",
+    "empty"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/research-workbench/research-dossier.tsx",
+      "content": "\"use client\"\n\nimport { FolderOpenIcon, TagsIcon } from \"lucide-react\"\n\nimport {\n  Empty,\n  EmptyDescription,\n  EmptyHeader,\n  EmptyMedia,\n  EmptyTitle,\n} from \"@/registry/ui/empty\"\n\nimport type { ResearchDossierProps } from \"./research-types\"\n\nfunction ResearchDossier({ headline, interests, topics }: ResearchDossierProps) {\n  return (\n    <section\n      data-slot=\"research-dossier\"\n      aria-label=\"科研档案\"\n      className=\"@container/dossier flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-y-auto bg-background text-foreground\"\n    >\n      <div className=\"mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-8\">\n        <div className=\"flex flex-col gap-2\">\n          <h1 className=\"text-xl font-semibold tracking-tight\">科研档案</h1>\n          <p className=\"text-sm/relaxed text-muted-foreground\">{headline}</p>\n        </div>\n\n        <div className=\"flex min-w-0 flex-col gap-3\">\n          <h2 className=\"text-sm font-medium\">研究兴趣</h2>\n          {interests.length === 0 ? (\n            <Empty className=\"border p-4 md:p-6\">\n              <EmptyHeader>\n                <EmptyMedia variant=\"icon\">\n                  <TagsIcon />\n                </EmptyMedia>\n                <EmptyTitle className=\"text-base\">还没有记录兴趣</EmptyTitle>\n                <EmptyDescription>\n                  随着课题推进，研究兴趣会汇总到这里。\n                </EmptyDescription>\n              </EmptyHeader>\n            </Empty>\n          ) : (\n            <ul className=\"flex min-w-0 flex-wrap gap-2\">\n              {interests.map((interest) => (\n                <li\n                  key={interest}\n                  className=\"max-w-full list-none truncate rounded-full bg-primary/15 px-3 py-1 text-sm text-primary\"\n                >\n                  {interest}\n                </li>\n              ))}\n            </ul>\n          )}\n        </div>\n\n        <div className=\"flex min-w-0 flex-col gap-3\">\n          <h2 className=\"text-sm font-medium\">代表课题</h2>\n          {topics.length === 0 ? (\n            <Empty className=\"border p-4 md:p-6\">\n              <EmptyHeader>\n                <EmptyMedia variant=\"icon\">\n                  <FolderOpenIcon />\n                </EmptyMedia>\n                <EmptyTitle className=\"text-base\">还没有课题</EmptyTitle>\n                <EmptyDescription>\n                  开始第一个课题后，会在这里留下记录。\n                </EmptyDescription>\n              </EmptyHeader>\n            </Empty>\n          ) : (\n            <ul className=\"flex flex-col gap-3\">\n              {topics.map((topic) => (\n                <li\n                  key={topic.id}\n                  data-slot=\"research-dossier-topic\"\n                  className=\"flex min-w-0 flex-col gap-1 rounded-xl border bg-card p-4 text-card-foreground\"\n                >\n                  <span className=\"truncate text-sm font-medium\">\n                    {topic.title}\n                  </span>\n                  <span className=\"line-clamp-3 text-xs text-muted-foreground\">\n                    {topic.summary}\n                  </span>\n                  <span className=\"text-xs text-muted-foreground tabular-nums\">\n                    {topic.nodes.length} 个节点\n                  </span>\n                </li>\n              ))}\n            </ul>\n          )}\n        </div>\n      </div>\n    </section>\n  )\n}\n\nexport { ResearchDossier }\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/research-workbench/research-dossier.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

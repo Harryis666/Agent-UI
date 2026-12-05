@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-research-canvas-view",
+  "title": "block-research-canvas-view",
+  "dependencies": [],
+  "registryDependencies": [
+    "block-research-types",
+    "button",
+    "graph-canvas",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/research-workbench/research-canvas-view.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\nimport { GraphCanvas } from \"@/registry/ui/graph-canvas\"\n\nimport type { ResearchCanvasViewProps } from \"./research-types\"\n\nfunction ResearchCanvasView({\n  topics,\n  edges,\n  graphNodes,\n  scope,\n  activeTopicId,\n  onScopeChange,\n  onOpenNode,\n  onStartConversation,\n  className,\n}: ResearchCanvasViewProps) {\n  const [selectedId, setSelectedId] = React.useState<string | null>(null)\n\n  const nodes = React.useMemo(\n    () =>\n      scope === \"global\"\n        ? graphNodes.filter((node) => node.kind === \"topic\")\n        : graphNodes.filter(\n            (node) => node.topicId === activeTopicId && node.kind !== \"topic\"\n          ),\n    [graphNodes, scope, activeTopicId]\n  )\n\n  const visibleEdges = React.useMemo(() => {\n    if (scope === \"global\") return []\n    const ids = new Set(nodes.map((node) => node.id))\n    return edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target))\n  }, [edges, nodes, scope])\n\n  const activeTopic = topics.find((topic) => topic.id === activeTopicId)\n\n  return (\n    <div\n      data-slot=\"research-canvas-view\"\n      data-scope={scope}\n      className={cn(\"relative size-full min-h-0 overflow-hidden\", className)}\n    >\n      <GraphCanvas\n        nodes={nodes}\n        edges={visibleEdges}\n        scope={scope}\n        onSelect={setSelectedId}\n        onOpen={onOpenNode}\n        emptyAction={\n          <Button type=\"button\" onClick={onStartConversation}>\n            开始第一轮对话\n          </Button>\n        }\n        {...(selectedId !== null ? { selectedId } : {})}\n      />\n      <div\n        data-slot=\"research-canvas-scope\"\n        className=\"absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] items-center gap-2\"\n      >\n        <div\n          role=\"group\"\n          aria-label=\"画布范围\"\n          className=\"flex items-center gap-1 rounded-lg border bg-background/80 p-1 backdrop-blur\"\n        >\n          <Button\n            type=\"button\"\n            size=\"sm\"\n            variant={scope === \"global\" ? \"secondary\" : \"ghost\"}\n            aria-pressed={scope === \"global\"}\n            onClick={() => onScopeChange(\"global\")}\n          >\n            多课题总览\n          </Button>\n          <Button\n            type=\"button\"\n            size=\"sm\"\n            variant={scope === \"topic\" ? \"secondary\" : \"ghost\"}\n            aria-pressed={scope === \"topic\"}\n            onClick={() => onScopeChange(\"topic\")}\n          >\n            单课题画布\n          </Button>\n        </div>\n        {scope === \"topic\" && activeTopic ? (\n          <span className=\"truncate rounded-lg border bg-background/80 px-2.5 py-1.5 text-sm text-muted-foreground backdrop-blur\">\n            {activeTopic.title}\n          </span>\n        ) : null}\n      </div>\n    </div>\n  )\n}\n\nexport { ResearchCanvasView }\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/research-workbench/research-canvas-view.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

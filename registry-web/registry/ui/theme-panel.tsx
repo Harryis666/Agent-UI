@@ -19,21 +19,138 @@ const MODES: Array<{ id: ColorMode; label: string; hint: string }> = [
   { id: "dark", label: "深色", hint: "夜间" },
 ]
 
-export function ThemePanel({
-  className,
-  embedded = false,
-}: {
+interface ThemePanelBaseProps {
   className?: string
   embedded?: boolean
-}) {
+}
+
+interface ThemePanelControlledProps extends ThemePanelBaseProps {
+  skin: ThemeSkin
+  colorMode: ColorMode
+  density: SpacingDensity
+  onSkinChange: (skin: ThemeSkin) => void
+  onColorModeChange: (mode: ColorMode) => void
+  onDensityChange: (density: SpacingDensity) => void
+}
+
+interface ThemePanelUncontrolledProps extends ThemePanelBaseProps {
+  skin?: undefined
+  colorMode?: undefined
+  density?: undefined
+  onSkinChange?: undefined
+  onColorModeChange?: undefined
+  onDensityChange?: undefined
+}
+
+export type ThemePanelProps =
+  | ThemePanelControlledProps
+  | ThemePanelUncontrolledProps
+
+function isControlled(
+  props: ThemePanelProps
+): props is ThemePanelControlledProps {
+  return (
+    props.skin !== undefined &&
+    props.colorMode !== undefined &&
+    props.density !== undefined &&
+    props.onSkinChange !== undefined &&
+    props.onColorModeChange !== undefined &&
+    props.onDensityChange !== undefined
+  )
+}
+
+interface ThemePanelViewProps extends ThemePanelBaseProps {
+  skin: ThemeSkin
+  mode: ColorMode
+  density: SpacingDensity
+  note: string | null
+  onApply: (patch: {
+    mode?: ColorMode
+    skin?: ThemeSkin
+    density?: SpacingDensity
+  }) => void
+}
+
+export function ThemePanel(props: ThemePanelProps) {
+  if (isControlled(props)) {
+    return <ControlledThemePanel {...props} />
+  }
+  return (
+    <GlobalThemePanel
+      {...(props.className === undefined ? {} : { className: props.className })}
+      {...(props.embedded === undefined ? {} : { embedded: props.embedded })}
+    />
+  )
+}
+
+function ControlledThemePanel({
+  skin,
+  colorMode,
+  density,
+  onSkinChange,
+  onColorModeChange,
+  onDensityChange,
+  className,
+  embedded,
+}: ThemePanelControlledProps) {
+  function apply(patch: {
+    mode?: ColorMode
+    skin?: ThemeSkin
+    density?: SpacingDensity
+  }) {
+    if (patch.mode !== undefined) onColorModeChange(patch.mode)
+    if (patch.skin !== undefined) onSkinChange(patch.skin)
+    if (patch.density !== undefined) onDensityChange(patch.density)
+  }
+
+  return (
+    <ThemePanelView
+      skin={skin}
+      mode={colorMode}
+      density={density}
+      note={null}
+      onApply={apply}
+      {...(className === undefined ? {} : { className })}
+      {...(embedded === undefined ? {} : { embedded })}
+    />
+  )
+}
+
+function GlobalThemePanel({ className, embedded }: ThemePanelBaseProps) {
   const theme = useThemeConfig()
   const [saved, setSaved] = React.useState<string | null>(null)
 
-  function apply(patch: { mode?: ColorMode; skin?: ThemeSkin; density?: SpacingDensity }) {
+  function apply(patch: {
+    mode?: ColorMode
+    skin?: ThemeSkin
+    density?: SpacingDensity
+  }) {
     theme.updateConfig(patch)
     setSaved("已应用到整个走廊")
   }
 
+  return (
+    <ThemePanelView
+      skin={theme.skin}
+      mode={theme.mode}
+      density={theme.density}
+      note={saved}
+      onApply={apply}
+      {...(className === undefined ? {} : { className })}
+      {...(embedded === undefined ? {} : { embedded })}
+    />
+  )
+}
+
+function ThemePanelView({
+  className,
+  embedded = false,
+  skin,
+  mode: currentMode,
+  density,
+  note,
+  onApply: apply,
+}: ThemePanelViewProps) {
   return (
     <div
       data-slot="theme-panel"
@@ -68,11 +185,11 @@ export function ThemePanel({
             <button
               key={mode.id}
               type="button"
-              aria-pressed={theme.mode === mode.id}
+              aria-pressed={currentMode === mode.id}
               onClick={() => apply({ mode: mode.id })}
               className={cn(
                 "flex flex-col gap-2 rounded-xl border p-3 text-left",
-                theme.mode === mode.id ? "border-ring bg-accent" : "bg-background"
+                currentMode === mode.id ? "border-ring bg-accent" : "bg-background"
               )}
             >
               <span
@@ -95,11 +212,11 @@ export function ThemePanel({
             <button
               key={preset.value}
               type="button"
-              aria-pressed={theme.skin === preset.value}
+              aria-pressed={skin === preset.value}
               onClick={() => apply({ skin: preset.value })}
               className={cn(
                 "rounded-lg px-3 py-2 text-left",
-                theme.skin === preset.value ? "bg-accent" : "hover:bg-muted"
+                skin === preset.value ? "bg-accent" : "hover:bg-muted"
               )}
             >
               <span className="block text-sm font-medium">{preset.label}</span>
@@ -115,7 +232,7 @@ export function ThemePanel({
           {DENSITY_PRESETS.map((preset) => (
             <Button
               key={preset.value}
-              variant={theme.density === preset.value ? "secondary" : "outline"}
+              variant={density === preset.value ? "secondary" : "outline"}
               size="sm"
               onClick={() => apply({ density: preset.value })}
             >
@@ -125,7 +242,7 @@ export function ThemePanel({
           ))}
         </div>
       </fieldset>
-      {saved ? <p className="text-xs text-muted-foreground">{saved}</p> : null}
+      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
     </div>
   )
 }

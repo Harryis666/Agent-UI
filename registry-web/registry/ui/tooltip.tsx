@@ -4,6 +4,8 @@ import * as React from "react"
 import { cn } from "@/registry/lib/utils"
 import { Tooltip as TooltipPrimitive } from "radix-ui"
 
+import { usePortalContainer } from "@/registry/ui/portal-container"
+
 function TooltipProvider({
   delayDuration = 0,
   ...props
@@ -33,10 +35,16 @@ function TooltipContent({
   className,
   sideOffset = 0,
   children,
+  container,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+}: React.ComponentProps<typeof TooltipPrimitive.Content> & {
+  container?: HTMLElement | null
+}) {
+  const fromContext = usePortalContainer()
+  const target = container === undefined ? fromContext : container
+  const portal = target === null ? {} : { container: target }
   return (
-    <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Portal {...portal}>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}

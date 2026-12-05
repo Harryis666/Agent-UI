@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "portal-container",
+  "title": "portal-container",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/ui/portal-container.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nconst PortalContainerContext = React.createContext<HTMLElement | null>(null)\n\nfunction PortalContainerProvider({\n  container,\n  children,\n}: {\n  container: HTMLElement | null\n  children: React.ReactNode\n}) {\n  return (\n    <PortalContainerContext.Provider value={container}>\n      <div data-slot=\"portal-container\" className=\"contents\">\n        {children}\n      </div>\n    </PortalContainerContext.Provider>\n  )\n}\n\nfunction usePortalContainer(): HTMLElement | null {\n  return React.useContext(PortalContainerContext)\n}\n\nexport { PortalContainerProvider, usePortalContainer }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

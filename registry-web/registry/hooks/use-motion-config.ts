@@ -73,7 +73,9 @@ export function useMotionConfig<T extends HTMLElement = HTMLDivElement>(
       return
     }
     const observer = new IntersectionObserver(
-      ([entry]) => setIntersecting(entry.isIntersecting),
+      ([entry]) => {
+        if (entry) setIntersecting(entry.isIntersecting)
+      },
       { rootMargin: "160px 0px", threshold: 0.01 }
     )
     observer.observe(node)
