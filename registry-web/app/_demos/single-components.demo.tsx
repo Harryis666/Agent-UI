@@ -48,15 +48,10 @@ import {
 import { InputOtp } from "@/registry/ui/input-otp"
 import { TreeView, TreeViewItem } from "@/registry/ui/tree-view"
 import { AccountSwitcher } from "@/registry/ui/account-switcher"
-import { ChoiceRows } from "@/registry/ui/choice-rows"
 import { IdeaFieldCard } from "@/registry/ui/idea-field-card"
 import { Masonry } from "@/registry/ui/masonry"
 import { Step, Stepper } from "@/registry/ui/stepper"
 import { Steps, type StepItem } from "@/registry/ui/steps"
-import { SurveyQuestionCard } from "@/registry/ui/survey-question-card"
-import { SurveyReviewCard } from "@/registry/ui/survey-review-card"
-import { SurveySeedsCard } from "@/registry/ui/survey-seeds-card"
-import { SurveyTypeCard } from "@/registry/ui/survey-type-card"
 import { TokenInput, type TokenInputValue } from "@/registry/ui/token-input"
 import { ConnectAppDialog } from "@/registry/ui/connect-app-dialog"
 import { DataTable } from "@/registry/ui/data-table"
@@ -1075,90 +1070,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
         itemRender={({ data }) => (
           <img src={`${data}?w=480&auto=format`} alt="" className="block w-full" />
         )}
-      />
-    ),
-  },
-  {
-    id: "single-survey-type-card",
-    title: "调研类型卡",
-    registryName: "survey-type-card",
-    category: "form-glue",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/survey-type-card.tsx",
-    description: "新建调研的第一步：领域地图或小方向，二选一。",
-    keywords: "survey type card 调研 类型",
-    usageSnippet: `import { SurveyTypeCard } from "@/components/ui/survey-type-card"
-
-<SurveyTypeCard value={mode} onChange={setMode} />`,
-    render: () => <SurveyTypeCard />,
-  },
-  {
-    id: "single-survey-question-card",
-    title: "研究问题卡",
-    registryName: "survey-question-card",
-    category: "form-glue",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/survey-question-card.tsx",
-    description: "写下这次要回答的问题，也可以收成一句。",
-    keywords: "survey question card 研究问题",
-    usageSnippet: `import { SurveyQuestionCard } from "@/components/ui/survey-question-card"
-
-<SurveyQuestionCard value={question} onChange={setQuestion} />`,
-    render: () => <SurveyQuestionCard />,
-  },
-  {
-    id: "single-survey-seeds-card",
-    title: "种子论文卡",
-    registryName: "survey-seeds-card",
-    category: "form-glue",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/survey-seeds-card.tsx",
-    description: "从论文列表里多选这次调研的起点。",
-    keywords: "survey seeds papers 种子 论文",
-    usageSnippet: `import { SurveySeedsCard } from "@/components/ui/survey-seeds-card"
-
-<SurveySeedsCard value={papers} onChange={setPapers} />`,
-    render: () => <SurveySeedsCard />,
-  },
-  {
-    id: "single-survey-review-card",
-    title: "调研复核卡",
-    registryName: "survey-review-card",
-    category: "form-glue",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/survey-review-card.tsx",
-    description: "创建前看一遍类型、问题和论文，标题可以改。",
-    keywords: "survey review card 复核",
-    usageSnippet: `import { SurveyReviewCard } from "@/components/ui/survey-review-card"
-
-<SurveyReviewCard typeLabel="领域地图" question={question} papers={titles} />`,
-    render: () => (
-      <SurveyReviewCard
-        typeLabel="领域地图 · 时间跨度与分支都要覆盖全"
-        question="稀疏检索在小语料上还够用吗"
-        papers={["Dense Passage Retrieval"]}
-      />
-    ),
-  },
-  {
-    id: "single-choice-rows",
-    title: "选项行",
-    registryName: "choice-rows",
-    category: "form-glue",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/choice-rows.tsx",
-    description: "问卷里的一行一个选项。单选带序号，多选打勾。",
-    keywords: "choice rows questionnaire 选项 问卷",
-    usageSnippet: `import { ChoiceRows } from "@/components/ui/choice-rows"
-
-<ChoiceRows select="single" options={options} value={picked} onChange={setPicked} />`,
-    render: () => (
-      <ChoiceRows
-        select="single"
-        options={[
-          { id: "map", label: "领域地图", description: "铺开分支和时间跨度" },
-          { id: "focus", label: "小方向", description: "盯住最近的进展" },
-        ]}
       />
     ),
   },
