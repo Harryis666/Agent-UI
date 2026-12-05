@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "use-dismiss-on-outside-press",
+  "title": "use-dismiss-on-outside-press",
+  "dependencies": [],
+  "registryDependencies": [],
+  "files": [
+    {
+      "path": "registry/lib/use-dismiss-on-outside-press.ts",
+      "content": "\"use client\"\n\nimport { useEffect, type RefObject } from \"react\"\n\n/**\n * A non-modal React Aria popover does not close on an outside press.\n * This closes it when the pointer lands outside every given element.\n */\nexport function useDismissOnOutsidePress(\n  isOpen: boolean,\n  onDismiss: () => void,\n  refs: RefObject<HTMLElement | null>[]\n) {\n  useEffect(() => {\n    if (!isOpen) return\n\n    const handlePointerDown = (event: PointerEvent) => {\n      const target = event.target\n      if (!(target instanceof Node)) return\n      if (refs.some((ref) => ref.current?.contains(target))) return\n      onDismiss()\n    }\n\n    document.addEventListener(\"pointerdown\", handlePointerDown, true)\n    return () => document.removeEventListener(\"pointerdown\", handlePointerDown, true)\n  }, [isOpen, onDismiss, refs])\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}
