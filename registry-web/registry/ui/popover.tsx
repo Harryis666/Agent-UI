@@ -4,6 +4,8 @@ import * as React from "react"
 import { cn } from "@/registry/lib/utils"
 import { Popover as PopoverPrimitive } from "radix-ui"
 
+import { usePortalContainer } from "@/registry/ui/portal-container"
+
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
@@ -20,10 +22,21 @@ function PopoverContent({
   className,
   align = "center",
   sideOffset = 4,
+  container,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: React.ComponentProps<typeof PopoverPrimitive.Content> & {
+  container?: HTMLElement | null
+}) {
+  const fromContext = usePortalContainer()
+  const target = container === undefined ? fromContext : container
+  const portal =
+    target === null
+      ? {}
+      : {
+          container: target,
+        }
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal {...portal}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         align={align}

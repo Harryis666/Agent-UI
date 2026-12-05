@@ -1000,11 +1000,25 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
         {
           "path": "registry/ui/popover.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "portal-container",
+      "type": "registry:ui",
+      "title": "portal-container",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/ui/portal-container.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2145,6 +2159,36 @@
           "path": "registry/blocks/agent-ui/prompt-composer.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/prompt-composer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-data",
+      "type": "registry:block",
+      "title": "block-research-data",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-research-types",
+      "type": "registry:block",
+      "title": "block-research-types",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-types.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-types.ts"
         }
       ]
     },
