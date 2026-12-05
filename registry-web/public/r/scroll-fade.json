@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "scroll-fade",
+  "title": "scroll-fade",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/scroll-fade.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\n/**\n * Progressive top fade for a scrolling menu. Opacity is written on the node\n * so a scroll never re-renders the list.\n */\nexport function useScrollFade() {\n  const nodeRef = React.useRef<HTMLDivElement>(null)\n\n  const onScroll = React.useCallback((event: React.UIEvent<HTMLElement>) => {\n    const progress = Math.max(0, Math.min(1, event.currentTarget.scrollTop / 24))\n    if (nodeRef.current) nodeRef.current.style.opacity = String(progress)\n  }, [])\n\n  const reset = React.useCallback(() => {\n    if (nodeRef.current) nodeRef.current.style.opacity = \"0\"\n  }, [])\n\n  return { nodeRef, onScroll, reset }\n}\n\nexport function ScrollFade({\n  nodeRef,\n  className,\n}: {\n  nodeRef: React.RefObject<HTMLDivElement | null>\n  className?: string\n}) {\n  return (\n    <div\n      ref={nodeRef}\n      aria-hidden\n      data-slot=\"scroll-fade\"\n      className={cn(\n        \"pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-linear-to-b from-popover to-transparent opacity-0\",\n        className\n      )}\n    />\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

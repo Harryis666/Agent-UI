@@ -13,6 +13,12 @@ import {
 } from "lucide-react"
 
 import {
+  AuthCard,
+  AuthMediaCarousel,
+  type AuthLayout,
+  type AuthMode,
+} from "@/registry/blocks/agent-ui/auth-card"
+import {
   AgentChatThread,
   type AgentThreadMessage,
 } from "@/registry/blocks/agent-ui/agent-chat-thread"
@@ -703,7 +709,100 @@ function SpotlightKpiRowInteractive() {
   )
 }
 
+function AuthCardInteractive() {
+  const [mode, setMode] = React.useState<AuthMode>("signin")
+  const [layout, setLayout] = React.useState<AuthLayout>("stacked")
+  const [note, setNote] = React.useState("提交表单，或换一种登录方式")
+
+  return (
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            ["signin", "登录"],
+            ["signup", "注册"],
+            ["verify", "验证码"],
+          ] as const
+        ).map(([value, label]) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={mode === value ? "secondary" : "outline"}
+            onClick={() => setMode(value)}
+          >
+            {label}
+          </Button>
+        ))}
+        {(
+          [
+            ["stacked", "通栏"],
+            ["inline", "图标"],
+            ["grid", "等分"],
+          ] as const
+        ).map(([value, label]) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={layout === value ? "secondary" : "ghost"}
+            onClick={() => setLayout(value)}
+          >
+            {label}
+          </Button>
+        ))}
+        <span className="text-xs text-muted-foreground">{note}</span>
+      </div>
+      <AuthCard
+        mode={mode}
+        layout={layout}
+        email="ada@studio.dev"
+        headingLevel={2}
+        confirmPassword={mode === "signup"}
+        centered={mode === "verify"}
+        media={
+          <AuthMediaCarousel
+            slides={[
+              { label: "Studio 靛蓝", className: "bg-primary/20" },
+              { label: "Caffeine 暖咖", className: "bg-warning/25" },
+              { label: "Mono 冷银", className: "bg-foreground/10" },
+            ]}
+          />
+        }
+        onSubmit={() =>
+          setNote(mode === "verify" ? "已提交验证码" : mode === "signup" ? "已提交注册" : "已提交登录")
+        }
+        onComplete={() => setNote("验证码已填满")}
+        onResend={() => setNote("已重新发送验证码")}
+        onForgot={() => setNote("前往重置密码")}
+        onProvider={(provider) => setNote(`准备使用 ${provider} 继续`)}
+        onSwitch={() => setMode((current) => (current === "signin" ? "signup" : "signin"))}
+      />
+    </div>
+  )
+}
+
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-auth-card",
+    group: "L2 · 智能体复合块",
+    navTitle: "登录注册验证卡",
+    title: "登录 / 注册 / 验证码卡 (Auth Card)",
+    badge: "BoardUI 移植",
+    sourceOrigin: "custom-block",
+    registryName: "block-auth-card",
+    sourcePath: "registry-web/registry/blocks/agent-ui/auth-card.tsx",
+    description:
+      "邮箱登录、注册与验证码三态，社交按钮可在通栏、图标和等分之间切换。传入 media 后在容器宽度足够时变成左右分栏，560px 与 375px 只保留表单。",
+    keywords: "auth card login signup otp social 登录 注册 验证码 社交",
+    usageSnippet: `import { AuthCard, AuthMediaCarousel } from "@/components/blocks/agent-ui/auth-card"
+
+<AuthCard
+  mode="signin"
+  onSubmit={(data) => signIn(data)}
+  onProvider={(provider) => oauth(provider)}
+  media={<AuthMediaCarousel slides={[{ label: "Studio", className: "bg-primary/20" }]} />}
+/>`,
+    render: () => <AuthCardInteractive />,
+  },
   {
     id: "block-agent-chat-thread",
     group: "L2 · 智能体复合块",
