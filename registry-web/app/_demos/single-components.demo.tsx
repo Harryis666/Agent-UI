@@ -52,6 +52,7 @@ import { ChoiceRows } from "@/registry/ui/choice-rows"
 import { IdeaFieldCard } from "@/registry/ui/idea-field-card"
 import { Masonry } from "@/registry/ui/masonry"
 import { Step, Stepper } from "@/registry/ui/stepper"
+import { Steps, type StepItem } from "@/registry/ui/steps"
 import { SurveyQuestionCard } from "@/registry/ui/survey-question-card"
 import { SurveyReviewCard } from "@/registry/ui/survey-review-card"
 import { SurveySeedsCard } from "@/registry/ui/survey-seeds-card"
@@ -61,6 +62,7 @@ import { DataTable } from "@/registry/ui/data-table"
 import { MemoryIndex } from "@/registry/ui/memory-index"
 import { ThemePanel } from "@/registry/ui/theme-panel"
 import { UserMenu } from "@/registry/ui/user-menu"
+import { Dither } from "@/registry/motion/backgrounds/dither"
 import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
 import { AgentTaskList } from "@/registry/motion/text/agent-task-list"
 import {
@@ -927,6 +929,25 @@ const MASONRY_IMAGES = [
   "https://images.unsplash.com/photo-1528163186890-de9b86b54b51",
 ]
 
+const STEP_ITEMS: StepItem[] = [
+  { title: "已完成", content: "这里是说明。" },
+  { title: "进行中", content: "这里是说明。" },
+  { title: "等待", content: "这里是说明。" },
+]
+
+function StepsStage() {
+  return (
+    <div className="@container/main flex w-full flex-col gap-4">
+      <Steps type="dot" current={1} items={STEP_ITEMS} />
+      <Steps type="dot" variant="outlined" current={1} items={STEP_ITEMS} />
+      <div className="grid gap-6 border-t pt-4 @xl/main:grid-cols-2">
+        <Steps type="dot" orientation="vertical" current={1} items={STEP_ITEMS} />
+        <Steps type="dot" variant="outlined" orientation="vertical" current={1} items={STEP_ITEMS} />
+      </div>
+    </div>
+  )
+}
+
 function StepperStage() {
   return (
     <Stepper
@@ -953,14 +974,37 @@ function StepperStage() {
 
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   {
-    id: "single-stepper",
+    id: "single-steps",
     title: "步骤条",
+    registryName: "steps",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/steps.tsx",
+    description: "圆点连成一条。实心和描边、横排和竖排都可以点。",
+    keywords: "steps dot outlined antd 步骤 圆点",
+    usageSnippet: `import { Steps } from "@/components/ui/steps"
+
+<Steps
+  type="dot"
+  variant="outlined"
+  current={1}
+  items={[
+    { title: "已完成", content: "这里是说明。" },
+    { title: "进行中", content: "这里是说明。" },
+    { title: "等待", content: "这里是说明。" },
+  ]}
+/>`,
+    render: () => <StepsStage />,
+  },
+  {
+    id: "single-stepper",
+    title: "分步外壳",
     registryName: "stepper",
     category: "form-glue",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/stepper.tsx",
-    description: "一行只留步骤序号。上一步、下一步和完成都在底栏，步骤名不占第二行。",
-    keywords: "stepper wizard steps react bits 步骤 向导",
+    description: "新建向导的外壳。头顶是描边圆点步骤，下面是当前这一步的卡片。",
+    keywords: "stepper wizard steps 步骤 向导",
     usageSnippet: `import { Step, Stepper } from "@/components/ui/stepper"
 
 <Stepper backButtonText="上一张" nextButtonText="下一张">
@@ -1751,6 +1795,35 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     keywords: "message-scroller stick-to-bottom scroll 消息滚动 吸底",
     usageSnippet: `import { MessageScroller, MessageScrollerViewport, MessageScrollerContent, MessageScrollerButton } from "@/components/ui/message-scroller"`,
     render: () => <MessageScrollerMicro />,
+  },
+  {
+    id: "single-fx-dither",
+    title: "抖动波纹",
+    registryName: "fx-dither",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/backgrounds/dither.tsx",
+    description: "用主题色铺一层抖动波纹。移入会擦开，减弱动效时停住。",
+    keywords: "dither wave webgl glow 抖动 波纹 背景",
+    usageSnippet: `import { Dither } from "@/components/motion/backgrounds/dither"
+
+<Dither waveToken="--glow" backgroundToken="--muted" mouseRadius={0.3} />`,
+    render: () => (
+      <div className="h-40 w-full overflow-hidden rounded-xl">
+        <Dither
+          waveToken="--glow"
+          backgroundToken="--muted"
+          ditherMode="bayer"
+          colorNum={4}
+          pixelSize={2}
+          waveSpeed={0.05}
+          waveFrequency={3}
+          waveAmplitude={0.3}
+          mouseEffect="erase"
+          mouseRadius={0.3}
+        />
+      </div>
+    ),
   },
   {
     id: "single-fx-spotlight-card",
