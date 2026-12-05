@@ -15,7 +15,25 @@ function walk(dir) {
   return out.sort()
 }
 
-function parseDeps(code) {
+function resolveRelativeModule(fromFile, spec) {
+  const base = path.resolve(path.dirname(fromFile), spec)
+  const candidates = [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    path.join(base, "index.ts"),
+    path.join(base, "index.tsx"),
+  ]
+  return candidates.find((candidate) => {
+    try {
+      return fs.statSync(candidate).isFile()
+    } catch {
+      return false
+    }
+  })
+}
+
+function parseDeps(code, fromFile) {
   const npmDeps = new Set()
   const regDeps = new Set()
   const builtinIgnore = new Set([
@@ -42,6 +60,19 @@ function parseDeps(code) {
       // 保证 shadcn add 主块时递归拉齐全部内部文件。
       const base = path.basename(spec, path.extname(spec))
       regDeps.add(base.startsWith("block-") ? base : `block-${base}`)
+    } else if (fromFile && (spec.startsWith("./") || spec.startsWith("../"))) {
+      const resolved = resolveRelativeModule(fromFile, spec)
+      if (resolved) {
+        const rel = path.relative(registryDir, resolved)
+        const inBlocks =
+          rel === "blocks" ||
+          rel.startsWith(`blocks${path.sep}`) ||
+          rel.startsWith("blocks/")
+        if (inBlocks) {
+          const base = path.basename(resolved, path.extname(resolved))
+          regDeps.add(base.startsWith("block-") ? base : `block-${base}`)
+        }
+      }
     } else if (!spec.startsWith("@/") && !spec.startsWith(".") && !spec.startsWith("node:")) {
       if (!builtinIgnore.has(spec)) {
         // 提取包名 (@scope/pkg 或 pkg)
@@ -75,7 +106,8 @@ for (const file of walk(path.join(registryDir, "lib")).filter((f) =>
   const name = path.basename(file, path.extname(file))
   const relPath = path.relative(root, file).replace(/\\/g, "/")
   const { dependencies, registryDependencies } = parseDeps(
-    fs.readFileSync(file, "utf8")
+    fs.readFileSync(file, "utf8"),
+    file
   )
   items.push({
     name,
@@ -94,7 +126,8 @@ for (const file of walk(path.join(registryDir, "hooks")).filter((f) =>
   const name = path.basename(file, path.extname(file))
   const relPath = path.relative(root, file).replace(/\\/g, "/")
   const { dependencies, registryDependencies } = parseDeps(
-    fs.readFileSync(file, "utf8")
+    fs.readFileSync(file, "utf8"),
+    file
   )
   items.push({
     name,
@@ -113,7 +146,8 @@ for (const file of walk(path.join(registryDir, "ui")).filter((f) =>
   const name = path.basename(file, path.extname(file))
   const relPath = path.relative(root, file).replace(/\\/g, "/")
   const { dependencies, registryDependencies } = parseDeps(
-    fs.readFileSync(file, "utf8")
+    fs.readFileSync(file, "utf8"),
+    file
   )
   items.push({
     name,
@@ -140,7 +174,8 @@ for (const file of walk(path.join(registryDir, "motion")).filter((f) =>
   const relPath = path.relative(root, file).replace(/\\/g, "/")
   const subRel = path.relative(path.join(registryDir, "motion"), file).replace(/\\/g, "/")
   const { dependencies, registryDependencies } = parseDeps(
-    fs.readFileSync(file, "utf8")
+    fs.readFileSync(file, "utf8"),
+    file
   )
   const extraMeta = readOptionalMeta(file)
   items.push({
@@ -170,7 +205,8 @@ for (const file of walk(path.join(registryDir, "blocks")).filter((f) =>
   const relPath = path.relative(root, file).replace(/\\/g, "/")
   const subRel = path.relative(path.join(registryDir, "blocks"), file).replace(/\\/g, "/")
   const { dependencies, registryDependencies } = parseDeps(
-    fs.readFileSync(file, "utf8")
+    fs.readFileSync(file, "utf8"),
+    file
   )
   const extraMeta = readOptionalMeta(file)
   items.push({
