@@ -2026,6 +2026,74 @@
           "target": "components/blocks/agent-ui/prompt-composer.tsx"
         }
       ]
+    },
+    {
+      "name": "block-agent-workspace",
+      "type": "registry:block",
+      "title": "Agent 工作台",
+      "description": "侧栏、智能体首页和仪表盘外壳。对话流与输入舱由旗舰块 AgentChatThread、ComposerPanel 填入。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-workspace-dashboard",
+        "block-workspace-data",
+        "button",
+        "empty",
+        "input",
+        "kbd",
+        "popover",
+        "scroll-area",
+        "sheet",
+        "sidebar",
+        "use-theme-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/workspace/agent-workspace.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/workspace/agent-workspace.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-workspace-dashboard",
+      "type": "registry:block",
+      "title": "block-workspace-dashboard",
+      "dependencies": [
+        "recharts"
+      ],
+      "registryDependencies": [
+        "block-workspace-data",
+        "button",
+        "empty",
+        "fx-count-up",
+        "popover",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/workspace/workspace-dashboard.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/workspace/workspace-dashboard.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-workspace-data",
+      "type": "registry:block",
+      "title": "block-workspace-data",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/workspace/workspace-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/workspace/workspace-data.ts"
+        }
+      ]
     }
   ]
 }
