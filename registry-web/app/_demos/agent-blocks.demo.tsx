@@ -14,6 +14,7 @@ import {
 
 import { AgentTemplate } from "@/app/agent-template/agent-template"
 import { AiStart } from "@/registry/blocks/agent-ui/screens/ai-start"
+import { CreateCardSchemes } from "@/registry/blocks/agent-ui/screens/create-card-schemes"
 import { AppLibrary } from "@/registry/blocks/agent-ui/screens/app-library"
 import { MessageInbox } from "@/registry/blocks/agent-ui/screens/message-inbox"
 import { RecordPage } from "@/registry/blocks/agent-ui/screens/record-page"
@@ -713,6 +714,24 @@ function SpotlightKpiRowInteractive() {
 }
 
 const SCREEN_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-create-card-schemes",
+    group: "L2 · 工作台屏幕",
+    navTitle: "新建卡片方案",
+    title: "新建卡片三套方案 (Create Card)",
+    badge: "方案",
+    sourceOrigin: "custom-block",
+    registryName: "block-create-card-schemes",
+    sourcePath: "registry-web/registry/blocks/agent-ui/screens/create-card-schemes.tsx",
+    description:
+      "同一份新建，三种壳。翻卡向导是一屏一问；问卷卡用数字键和步骤胶囊；短表单给字段少的对象。画布上已连的对象只读出现，没有关联对象那一页。",
+    keywords:
+      "create card survey questionnaire wizard idea deck 新建 调研 问卷 向导 画布",
+    usageSnippet: `import { CreateCardSchemes } from "@/components/blocks/agent-ui/screens/create-card-schemes"
+
+<CreateCardSchemes />`,
+    render: () => <CreateCardSchemes />,
+  },
   {
     id: "block-record-page",
     group: "L2 · 工作台屏幕",
