@@ -2885,9 +2885,10 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "badge",
         "button",
-        "input",
-        "progress",
+        "input-group",
+        "segmented-control",
         "select",
         "switch",
         "use-motion-config",
