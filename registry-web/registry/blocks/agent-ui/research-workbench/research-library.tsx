@@ -96,7 +96,7 @@ export function ResearchLibrary({
                   data-slot="research-library-card"
                   data-kind={material.kind}
                   onClick={() => onOpenMaterial(material.id)}
-                  className="flex w-full min-w-0 flex-col gap-2 rounded-lg border bg-card p-3 text-left text-card-foreground shadow-xs transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
+                  className="flex w-full min-w-0 flex-col gap-2 rounded-lg border bg-card p-3 text-left text-card-foreground shadow-xs transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span

@@ -88,7 +88,7 @@ function stateDotClass(state: ResearchNodeState): string {
 }
 
 const rowClass =
-  "flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+  "flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
 
 const selectedRowClass = "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
 
@@ -161,7 +161,7 @@ function NodeBranch({
             <button
               type="button"
               aria-label={`展开或收起节点 ${node.title} 的会话`}
-              className="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
+              className="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
             >
               <ChevronRightIcon
                 aria-hidden
@@ -192,7 +192,7 @@ function NodeBranch({
                   title={session.title}
                   data-slot="research-sidebar-session"
                   onClick={() => onOpenSession(session.id)}
-                  className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+                  className="flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-xs text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
                 >
                   <span className="min-w-0 truncate">{session.title}</span>
                   <span className="shrink-0">{session.updatedLabel}</span>
@@ -224,7 +224,7 @@ function TopicBranch({
           <button
             type="button"
             aria-label={`展开或收起课题 ${topic.title}`}
-            className="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50"
+            className="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
           >
             <ChevronRightIcon
               aria-hidden

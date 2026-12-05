@@ -301,6 +301,7 @@ export interface ResearchWorkbenchProps {
   onColorModeChange?: (mode: ResearchColorMode) => void
   onDensityChange?: (density: ResearchDensity) => void
   onExit?: () => void
+  onQuickPrompt?: (prompt: string) => void
   sidebarHost?: HTMLElement | null
   stageHost?: HTMLElement | null
 }

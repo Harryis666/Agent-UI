@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 
 import { AgentTemplate } from "@/app/agent-template/agent-template"
+import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
 import { AiStart } from "@/registry/blocks/agent-ui/screens/ai-start"
 import { AppLibrary } from "@/registry/blocks/agent-ui/screens/app-library"
 import { MessageInbox } from "@/registry/blocks/agent-ui/screens/message-inbox"
@@ -875,6 +876,25 @@ import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
   onOpenChat={openChat}
 />`,
     render: () => <AgentTemplate />,
+  },
+  {
+    id: "block-research-workbench",
+    group: "L2 · 智能体复合块",
+    navTitle: "科研工作台模板",
+    title: "科研工作台模板 (课题 · 对话 · 画布)",
+    badge: "旗舰拼装",
+    sourceOrigin: "custom-block",
+    registryName: "block-research-workbench",
+    sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/",
+    description:
+      "三入口左栏、对话与画布、自建详情栏和沉浸坞。对话是演示数据，界面写明尚未接通会话。",
+    keywords: "research workbench science canvas detail 科研 工作台 课题 画布 详情",
+    usageSnippet: `import { ResearchWorkbench } from "@/components/blocks/agent-ui/research-workbench/research-workbench"
+import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
+import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
+
+<ResearchWorkbench composer={<ComposerPanel />} thread={<AgentChatThread messages={[]} />} />`,
+    render: () => <ResearchWorkbenchDemo />,
   },
   {
     id: "block-agent-chat-thread",

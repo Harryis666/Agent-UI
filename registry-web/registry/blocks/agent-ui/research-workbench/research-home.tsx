@@ -75,7 +75,7 @@ function ResearchHome({
                   title={action.prompt}
                   data-slot="research-home-quick-action"
                   onClick={() => onQuickPrompt(action.prompt)}
-                  className="inline-flex max-w-full cursor-pointer items-center rounded-full border bg-background px-3 py-1.5 text-sm text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
+                  className="inline-flex max-w-full cursor-pointer items-center rounded-full border bg-background px-3 py-1.5 text-sm text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
                 >
                   <span className="min-w-0 truncate">{action.label}</span>
                 </button>
@@ -111,7 +111,7 @@ function ResearchHome({
                     type="button"
                     data-slot="research-home-topic"
                     onClick={() => onTopicChange(topic.id)}
-                    className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-1 rounded-xl border bg-card p-4 text-left text-card-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
+                    className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-1 rounded-xl border bg-card p-4 text-left text-card-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
                   >
                     <span className="truncate text-sm font-medium">
                       {topic.title}
@@ -167,7 +167,7 @@ function ResearchHome({
                       type="button"
                       data-slot="research-home-inspiration"
                       onClick={() => onTopicChange(item.topicId)}
-                      className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl border bg-card p-4 text-left text-card-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none"
+                      className="flex h-full w-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl border bg-card p-4 text-left text-card-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
                     >
                       <span className="truncate text-sm font-medium">
                         {item.title}

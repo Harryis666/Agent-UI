@@ -133,7 +133,7 @@ export function ResearchDetail({
       data-slot="research-detail"
       data-mode={mode}
       aria-label="详情栏"
-      style={isFull ? undefined : { width: sideWidth }}
+      style={isFull ? { paddingBottom: "42%" } : { width: sideWidth }}
       className={cn(
         "flex min-h-0 min-w-0 flex-col bg-background text-foreground",
         isFull
@@ -195,7 +195,7 @@ export function ResearchDetail({
                   title={tab.title}
                   onClick={() => onActiveTabChange(tab.id)}
                   onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className="h-full min-w-0 flex-1 truncate rounded-md pr-1 pl-2.5 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="h-full min-w-0 flex-1 truncate rounded-md pr-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   {tab.title}
                 </button>
@@ -203,7 +203,7 @@ export function ResearchDetail({
                   type="button"
                   aria-label={`关闭页签 ${tab.title}`}
                   onClick={() => onCloseTab(tab.id)}
-                  className="mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <XIcon className="size-3" aria-hidden />
                 </button>

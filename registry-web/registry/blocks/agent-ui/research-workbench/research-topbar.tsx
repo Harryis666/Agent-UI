@@ -72,7 +72,7 @@ function ResearchTopbar({
             title="打开导航"
             data-slot="research-topbar-navigation"
             onClick={onOpenNavigation}
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
           >
             <MenuIcon aria-hidden className="size-4" />
           </button>
@@ -95,10 +95,10 @@ function ResearchTopbar({
             }}
             className="w-auto"
           >
-            <SegmentedControlItem id="stream" className="px-4">
+            <SegmentedControlItem id="stream">
               对话
             </SegmentedControlItem>
-            <SegmentedControlItem id="canvas" className="px-4">
+            <SegmentedControlItem id="canvas">
               画布
             </SegmentedControlItem>
           </SegmentedControl>
@@ -114,7 +114,7 @@ function ResearchTopbar({
           data-detail-open={detailOpen ? "" : undefined}
           data-detail-mode={detailMode}
           onClick={detailAction.run}
-          className="inline-flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+          className="inline-flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
         >
           <DetailIcon aria-hidden className="size-4 shrink-0" />
           <span className="hidden truncate @lg/topbar:inline">

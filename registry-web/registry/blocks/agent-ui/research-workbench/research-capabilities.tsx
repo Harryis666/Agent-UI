@@ -65,7 +65,7 @@ function ModuleButton({ module, selected, onSelect }: ModuleButtonProps) {
       aria-pressed={selected}
       onClick={() => onSelect(module.id)}
       className={cn(
-        "flex w-full min-w-0 flex-col gap-0.5 border p-2.5 text-left shadow-xs transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-reduce:transition-none",
+        "flex w-full min-w-0 flex-col gap-0.5 border p-2.5 text-left shadow-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
         module.slot === "core" ? "rounded-2xl" : "rounded-lg",
         selected
           ? "border-primary bg-primary/15 text-foreground"
