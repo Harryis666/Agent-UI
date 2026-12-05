@@ -118,12 +118,26 @@ export interface AgentTextPart {
   text: string
 }
 
+export interface AgentArtifactRef {
+  id: string
+  kind: string
+  title: string
+  summary: string
+  tabId: string
+}
+
+export interface AgentArtifactPart {
+  type: "artifact"
+  artifact: AgentArtifactRef
+}
+
 export type AgentMessagePart =
   | AgentAttachmentPart
   | AgentReasoningPart
   | AgentTaskListPart
   | AgentToolCallPart
   | AgentTextPart
+  | AgentArtifactPart
 
 export interface AgentThreadMessage {
   id: string
@@ -151,6 +165,10 @@ export interface AgentChatThreadProps {
   ) => void
   /** 重新生成某条 AI 回复 */
   onRegenerate?: (messageId: string) => void
+  /** 点击产物卡片 */
+  onOpenArtifact?: (artifact: AgentArtifactRef) => void
+  /** 点击正文中 [标题](werden:...) 形式的链接 */
+  onActivateLink?: (href: string) => void
   className?: string
   viewportClassName?: string
 }
@@ -160,9 +178,34 @@ export interface AgentChatThreadProps {
  *    按段落 memo 渲染：已落地的段落绝不随新 Token 到达而重播闪烁
  * ============================================================================ */
 
-function renderInlineCodeAndBold(line: string): React.ReactNode[] {
-  const tokens = line.split(/(`[^`]+`|\*\*[^*]+\*\*)/g)
+const WERDEN_LINK_PATTERN = /^\[([^\]]+)\]\((werden:[^)\s]*)\)$/
+
+function renderInlineCodeAndBold(
+  line: string,
+  onActivateLink?: (href: string) => void
+): React.ReactNode[] {
+  const tokens = line.split(
+    /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(werden:[^)\s]*\))/g
+  )
   return tokens.map((tok, idx) => {
+    const link = WERDEN_LINK_PATTERN.exec(tok)
+    if (link) {
+      const label = link[1]
+      const href = link[2]
+      if (label !== undefined && href !== undefined) {
+        return (
+          <button
+            key={idx}
+            type="button"
+            data-slot="thread-link"
+            onClick={() => onActivateLink?.(href)}
+            className="inline cursor-pointer rounded-sm font-medium text-primary underline underline-offset-2 outline-none hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {label}
+          </button>
+        )
+      }
+    }
     if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
       return (
         <code
@@ -194,9 +237,11 @@ const PARAGRAPH_TRANSITION = {
 const StreamedParagraph = React.memo(function StreamedParagraph({
   block,
   animate,
+  onActivateLink,
 }: {
   block: string
   animate: boolean
+  onActivateLink?: (href: string) => void
 }) {
   const lines = block.split("\n")
   const isBulletList = lines.every((l) => /^\s*[-*]\s+/.test(l))
@@ -211,7 +256,10 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
       >
         {lines.map((item, idx) => (
           <li key={idx}>
-            {renderInlineCodeAndBold(item.replace(/^\s*[-*]\s+/, ""))}
+            {renderInlineCodeAndBold(
+              item.replace(/^\s*[-*]\s+/, ""),
+              onActivateLink
+            )}
           </li>
         ))}
       </motion.ul>
@@ -225,7 +273,7 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
       transition={PARAGRAPH_TRANSITION}
       className="prose-cjk whitespace-pre-wrap text-sm text-foreground/95"
     >
-      {renderInlineCodeAndBold(block)}
+      {renderInlineCodeAndBold(block, onActivateLink)}
     </motion.p>
   )
 })
@@ -233,9 +281,11 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
 function StreamedParagraphs({
   text,
   animate,
+  onActivateLink,
 }: {
   text: string
   animate: boolean
+  onActivateLink?: (href: string) => void
 }) {
   const paragraphs = React.useMemo(
     () =>
@@ -250,7 +300,12 @@ function StreamedParagraphs({
   return (
     <div className="flex w-full flex-col gap-2.5 py-0.5">
       {paragraphs.map((para, index) => (
-        <StreamedParagraph key={index} block={para} animate={animate} />
+        <StreamedParagraph
+          key={index}
+          block={para}
+          animate={animate}
+          {...(onActivateLink ? { onActivateLink } : {})}
+        />
       ))}
     </div>
   )
@@ -311,6 +366,33 @@ function ReasoningBlock({
         </div>
       </CollapsibleContent>
     </Collapsible>
+  )
+}
+
+function ThreadArtifactCard({
+  artifact,
+  onOpen,
+}: {
+  artifact: AgentArtifactRef
+  onOpen?: (artifact: AgentArtifactRef) => void
+}) {
+  return (
+    <button
+      type="button"
+      data-slot="thread-artifact"
+      onClick={() => onOpen?.(artifact)}
+      className="flex w-full cursor-pointer flex-col gap-1 rounded-xl border bg-card px-3.5 py-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="text-xs font-medium text-muted-foreground">
+        {artifact.kind}
+      </span>
+      <span className="text-sm font-medium text-foreground">
+        {artifact.title}
+      </span>
+      <span className="truncate text-xs text-muted-foreground">
+        {artifact.summary}
+      </span>
+    </button>
   )
 }
 
@@ -434,6 +516,8 @@ export function AgentChatThread({
   pendingLabel,
   onToolDecision,
   onRegenerate,
+  onOpenArtifact,
+  onActivateLink,
   className,
   viewportClassName,
 }: AgentChatThreadProps) {
@@ -546,8 +630,12 @@ export function AgentChatThread({
                               <AgentTaskList
                                 key={part.id}
                                 tasks={part.tasks}
-                                revealed={part.revealed}
-                                run={part.run}
+                                {...(part.revealed === undefined
+                                  ? {}
+                                  : { revealed: part.revealed })}
+                                {...(part.run === undefined
+                                  ? {}
+                                  : { run: part.run })}
                                 collapseOnComplete="all"
                                 forceCollapsed={hasFinalAnswer}
                                 workingLabel={
@@ -562,25 +650,45 @@ export function AgentChatThread({
                               <ToolCallCard
                                 key={part.id}
                                 toolName={part.toolName}
-                                title={part.title}
                                 status={part.status}
-                                duration={part.duration}
-                                filePath={part.filePath}
-                                startLine={part.startLine}
-                                diffLines={part.diffLines}
-                                command={part.command}
-                                terminalOutput={part.terminalOutput}
-                                exitCode={part.exitCode}
+                                {...(part.title === undefined
+                                  ? {}
+                                  : { title: part.title })}
+                                {...(part.duration === undefined
+                                  ? {}
+                                  : { duration: part.duration })}
+                                {...(part.filePath === undefined
+                                  ? {}
+                                  : { filePath: part.filePath })}
+                                {...(part.startLine === undefined
+                                  ? {}
+                                  : { startLine: part.startLine })}
+                                {...(part.diffLines === undefined
+                                  ? {}
+                                  : { diffLines: part.diffLines })}
+                                {...(part.command === undefined
+                                  ? {}
+                                  : { command: part.command })}
+                                {...(part.terminalOutput === undefined
+                                  ? {}
+                                  : { terminalOutput: part.terminalOutput })}
+                                {...(part.exitCode === undefined
+                                  ? {}
+                                  : { exitCode: part.exitCode })}
                                 input={part.input}
                                 output={part.output}
-                                errorMessage={part.errorMessage}
-                                defaultOpen={part.defaultOpen}
-                                onDecision={
-                                  onToolDecision
-                                    ? (decision) =>
-                                        onToolDecision(msg.id, part.id, decision)
-                                    : undefined
-                                }
+                                {...(part.errorMessage === undefined
+                                  ? {}
+                                  : { errorMessage: part.errorMessage })}
+                                {...(part.defaultOpen === undefined
+                                  ? {}
+                                  : { defaultOpen: part.defaultOpen })}
+                                {...(onToolDecision
+                                  ? {
+                                      onDecision: (decision: ToolCallDecision) =>
+                                        onToolDecision(msg.id, part.id, decision),
+                                    }
+                                  : {})}
                               />
                             )
                           case "text":
@@ -589,20 +697,35 @@ export function AgentChatThread({
                                 key={`txt-${idx}`}
                                 text={part.text}
                                 animate={shouldAnimate}
+                                {...(onActivateLink ? { onActivateLink } : {})}
                               />
                             )
-                          default:
+                          case "artifact":
+                            return (
+                              <ThreadArtifactCard
+                                key={`artifact-${part.artifact.id}`}
+                                artifact={part.artifact}
+                                {...(onOpenArtifact ? { onOpen: onOpenArtifact } : {})}
+                              />
+                            )
+                          case "attachment":
                             return null
+                          default: {
+                            const unhandled: never = part
+                            return unhandled
+                          }
                         }
                       })}
 
                       <MessageActionBar
                         fullText={plainText}
-                        metricsLabel={msg.metricsLabel}
+                        {...(msg.metricsLabel === undefined
+                          ? {}
+                          : { metricsLabel: msg.metricsLabel })}
                         hidden={msg.streaming || !hasFinalAnswer}
-                        onRegenerate={
-                          onRegenerate ? () => onRegenerate(msg.id) : undefined
-                        }
+                        {...(onRegenerate
+                          ? { onRegenerate: () => onRegenerate(msg.id) }
+                          : {})}
                       />
                     </MessageContent>
                   </Message>

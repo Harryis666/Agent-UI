@@ -827,7 +827,7 @@ export function ComposerAttachmentStrip({
         <ComposerAttachmentTile
           key={item.id}
           item={item}
-          onRemove={onRemove}
+          {...(onRemove ? { onRemove } : {})}
         />
       ))}
     </div>
@@ -1010,6 +1010,8 @@ export function ComposerPermissionMenu({
     COMPOSER_PERMISSIONS.find((p) => p.id === selected) ??
     COMPOSER_PERMISSIONS[0]
 
+  if (!current) return null
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -1144,7 +1146,8 @@ export function ComposerModelPicker({
 
   const filteredModels = React.useMemo(() => {
     if (!isSearching) {
-      return (activeProvider?.models ?? []).map((m) => ({
+      if (!activeProvider) return []
+      return activeProvider.models.map((m) => ({
         provider: activeProvider,
         model: m,
       }))
@@ -1703,7 +1706,8 @@ export function ComposerPanel({
       }
       if (e.key === "Enter" || e.key === "Tab") {
         e.preventDefault()
-        pickSuggestion(matchedSuggestions[activeIndex] ?? matchedSuggestions[0])
+        const picked = matchedSuggestions[activeIndex] ?? matchedSuggestions[0]
+        if (picked) pickSuggestion(picked)
         return
       }
       if (e.key === "Escape") {
@@ -1785,9 +1789,9 @@ export function ComposerPanel({
       {/* 模块 1：顶部内缩环境状态耳标 */}
       {statusTab === undefined ? (
         <ComposerStatusTab
-          folders={folders}
+          {...(folders ? { folders } : {})}
           contextPercent={contextPercent}
-          contextTokensLabel={contextTokensLabel}
+          {...(contextTokensLabel === undefined ? {} : { contextTokensLabel })}
         />
       ) : (
         statusTab
@@ -1803,7 +1807,7 @@ export function ComposerPanel({
         {/* 模块 2：56px 多模态附件磁贴条 */}
         <ComposerAttachmentStrip
           attachments={attachments}
-          onRemove={onRemoveAttachment}
+          {...(onRemoveAttachment ? { onRemove: onRemoveAttachment } : {})}
         />
 
         {/* 已选中的 @文件 / @智能体 / 斜杠指令引用胶囊条 */}
@@ -1871,9 +1875,9 @@ export function ComposerPanel({
           {/* 左下：+ 挂载与 MCP 开关 + 4 档执行权限模式 */}
           <div className="flex items-center gap-1.5">
             <ComposerAddMenu
-              onAddAttachment={onAddAttachment}
-              mcpServers={mcpServers}
-              onToggleMcpServer={onToggleMcpServer}
+              {...(onAddAttachment ? { onAddAttachment } : {})}
+              {...(mcpServers ? { mcpServers } : {})}
+              {...(onToggleMcpServer ? { onToggleMcpServer } : {})}
               onSelectQuickAction={(action) => {
                 if (action === "plan") {
                   setInternalPermission("plan")

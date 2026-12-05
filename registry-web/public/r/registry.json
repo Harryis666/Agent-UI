@@ -729,6 +729,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
@@ -1117,6 +1118,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
@@ -1152,6 +1154,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
@@ -1381,6 +1384,7 @@
         "radix-ui"
       ],
       "registryDependencies": [
+        "portal-container",
         "utils"
       ],
       "files": [
