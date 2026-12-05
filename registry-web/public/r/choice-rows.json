@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "choice-rows",
+  "title": "choice-rows",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/choice-rows.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport { CheckIcon } from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\nexport interface ChoiceRowOption {\n  id: string\n  label: string\n  description?: string\n}\n\nexport function ChoiceRows({\n  options,\n  value,\n  onChange,\n  select = \"single\",\n  labelledBy,\n  className,\n}: {\n  options: ChoiceRowOption[]\n  value?: string[]\n  onChange?: (ids: string[]) => void\n  select?: \"single\" | \"multiple\"\n  labelledBy?: string\n  className?: string\n}) {\n  const [internal, setInternal] = React.useState<string[]>([])\n  const selected = value ?? internal\n\n  function commit(next: string[]) {\n    if (value === undefined) setInternal(next)\n    onChange?.(next)\n  }\n\n  function pick(id: string) {\n    if (select === \"single\") {\n      commit(selected[0] === id ? [] : [id])\n      return\n    }\n    commit(selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id])\n  }\n\n  return (\n    <div\n      data-slot=\"choice-rows\"\n      data-select={select}\n      role={select === \"single\" ? \"radiogroup\" : \"group\"}\n      aria-labelledby={labelledBy}\n      className={cn(\"flex flex-col gap-2\", className)}\n    >\n      {options.map((option, index) => {\n        const on = selected.includes(option.id)\n        return (\n          <button\n            key={option.id}\n            type=\"button\"\n            role={select === \"single\" ? \"radio\" : undefined}\n            aria-checked={select === \"single\" ? on : undefined}\n            aria-pressed={select === \"multiple\" ? on : undefined}\n            className={cn(\n              \"flex items-start gap-3 rounded-lg border px-3 py-2 text-left\",\n              on && \"border-primary bg-primary/5\"\n            )}\n            onClick={() => pick(option.id)}\n          >\n            {select === \"multiple\" ? (\n              <span\n                aria-hidden=\"true\"\n                className={cn(\n                  \"mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-sm border\",\n                  on && \"border-primary bg-primary text-primary-foreground\"\n                )}\n              >\n                {on && <CheckIcon className=\"size-3\" />}\n              </span>\n            ) : (\n              <span className=\"flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-medium tabular-nums\">\n                {index + 1}\n              </span>\n            )}\n            <span className=\"min-w-0\">\n              <span className=\"block text-sm font-medium\">{option.label}</span>\n              {option.description && (\n                <span className=\"block text-xs text-muted-foreground\">{option.description}</span>\n              )}\n            </span>\n          </button>\n        )\n      })}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

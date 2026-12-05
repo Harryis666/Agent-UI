@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "idea-field-card",
+  "title": "idea-field-card",
+  "dependencies": [],
+  "registryDependencies": [
+    "field",
+    "input",
+    "textarea",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/idea-field-card.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Field, FieldDescription, FieldError, FieldLabel } from \"@/registry/ui/field\"\nimport { Input } from \"@/registry/ui/input\"\nimport { Textarea } from \"@/registry/ui/textarea\"\n\nexport type IdeaFieldName = \"title\" | \"body\" | \"score\"\n\nexport function IdeaFieldCard({\n  field,\n  value,\n  onChange,\n  invalid = false,\n  className,\n}: {\n  field: IdeaFieldName\n  value?: string\n  onChange?: (value: string) => void\n  invalid?: boolean\n  className?: string\n}) {\n  const [internal, setInternal] = React.useState(\"\")\n  const text = value ?? internal\n\n  function commit(next: string) {\n    if (value === undefined) setInternal(next)\n    onChange?.(next)\n  }\n\n  return (\n    <div data-slot=\"idea-field-card\" data-field={field} className={cn(\"flex flex-col gap-3\", className)}>\n      {field === \"title\" && (\n        <Field>\n          <FieldLabel htmlFor=\"idea-field-title\">标题</FieldLabel>\n          <Input\n            id=\"idea-field-title\"\n            value={text}\n            aria-required\n            placeholder=\"一句话说清要做什么\"\n            onChange={(event) => commit(event.target.value)}\n          />\n        </Field>\n      )}\n      {field === \"body\" && (\n        <Field>\n          <FieldLabel htmlFor=\"idea-field-body\">粗糙想法</FieldLabel>\n          <Textarea\n            id=\"idea-field-body\"\n            rows={4}\n            value={text}\n            placeholder=\"观察到什么、想验证什么、卡在哪\"\n            onChange={(event) => commit(event.target.value)}\n          />\n          <FieldDescription>能写多粗写多粗。</FieldDescription>\n        </Field>\n      )}\n      {field === \"score\" && (\n        <Field data-invalid={invalid || undefined}>\n          <FieldLabel htmlFor=\"idea-field-score\">评分</FieldLabel>\n          <Input\n            id=\"idea-field-score\"\n            inputMode=\"decimal\"\n            value={text}\n            placeholder=\"0–10，可留空\"\n            aria-invalid={invalid || undefined}\n            onChange={(event) => commit(event.target.value)}\n          />\n          {invalid && <FieldError>评分要在 0 到 10 之间。</FieldError>}\n        </Field>\n      )}\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

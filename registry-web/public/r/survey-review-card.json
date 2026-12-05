@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "survey-review-card",
+  "title": "survey-review-card",
+  "dependencies": [],
+  "registryDependencies": [
+    "field",
+    "input",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/survey-review-card.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Field, FieldLabel } from \"@/registry/ui/field\"\nimport { Input } from \"@/registry/ui/input\"\n\nexport function SurveyReviewCard({\n  typeLabel = \"待选\",\n  question = \"\",\n  papers = [],\n  title,\n  onTitleChange,\n  placeholder,\n  className,\n}: {\n  typeLabel?: string\n  question?: string\n  papers?: string[]\n  title?: string\n  onTitleChange?: (value: string) => void\n  placeholder?: string\n  className?: string\n}) {\n  const [internal, setInternal] = React.useState(\"\")\n  const text = title ?? internal\n  const derived = question\n    .split(\"\\n\")\n    .map((line) => line.trim())\n    .find(Boolean)\n  const hint = placeholder ?? (derived ? (derived.length > 42 ? `${derived.slice(0, 42)}…` : derived) : \"留空则用研究问题做标题\")\n\n  return (\n    <div data-slot=\"survey-review-card\" className={cn(\"flex flex-col gap-3\", className)}>\n      <div>\n        <h3 className=\"text-lg font-medium\">确认后创建</h3>\n        <p className=\"mt-1 text-sm text-muted-foreground\">看一眼再创建。标题留空时，用研究问题的第一行。</p>\n      </div>\n      <dl className=\"grid gap-3 text-sm\">\n        <div className=\"grid gap-1\">\n          <dt className=\"text-xs text-muted-foreground\">调研类型</dt>\n          <dd>{typeLabel}</dd>\n        </div>\n        <div className=\"grid gap-1\">\n          <dt className=\"text-xs text-muted-foreground\">研究问题</dt>\n          <dd>{question.trim() === \"\" ? \"待补\" : question.trim()}</dd>\n        </div>\n        <div className=\"grid gap-1\">\n          <dt className=\"text-xs text-muted-foreground\">种子论文</dt>\n          <dd>{papers.length === 0 ? \"没有指定种子论文\" : papers.join(\"、\")}</dd>\n        </div>\n      </dl>\n      <Field>\n        <FieldLabel htmlFor=\"survey-review-title\">标题</FieldLabel>\n        <Input\n          id=\"survey-review-title\"\n          value={text}\n          placeholder={hint}\n          onChange={(event) => {\n            if (title === undefined) setInternal(event.target.value)\n            onTitleChange?.(event.target.value)\n          }}\n        />\n      </Field>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

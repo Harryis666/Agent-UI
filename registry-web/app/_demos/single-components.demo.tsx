@@ -31,6 +31,13 @@ import {
 } from "lucide-react"
 
 import { AccountSwitcher } from "@/registry/ui/account-switcher"
+import { ChoiceRows } from "@/registry/ui/choice-rows"
+import { IdeaFieldCard } from "@/registry/ui/idea-field-card"
+import { Step, Stepper } from "@/registry/ui/stepper"
+import { SurveyQuestionCard } from "@/registry/ui/survey-question-card"
+import { SurveyReviewCard } from "@/registry/ui/survey-review-card"
+import { SurveySeedsCard } from "@/registry/ui/survey-seeds-card"
+import { SurveyTypeCard } from "@/registry/ui/survey-type-card"
 import { ConnectAppDialog } from "@/registry/ui/connect-app-dialog"
 import { DataTable } from "@/registry/ui/data-table"
 import { MemoryIndex } from "@/registry/ui/memory-index"
@@ -706,7 +713,152 @@ const TABLE_ROWS = [
   { id: "n3", name: "海岸零售", owner: "Quinn", seats: "6" },
 ]
 
+function StepperStage() {
+  return (
+    <Stepper
+      backButtonText="上一张"
+      nextButtonText="下一张"
+      completeButtonText="完成"
+      completedContent={<p className="text-sm">步骤走完了。</p>}
+    >
+      <Step title="调研类型">
+        <p className="text-sm text-muted-foreground">类型卡放在这一步。</p>
+      </Step>
+      <Step title="研究问题">
+        <p className="text-sm text-muted-foreground">问题卡放在这一步。</p>
+      </Step>
+      <Step title="种子论文">
+        <p className="text-sm text-muted-foreground">论文卡放在这一步。</p>
+      </Step>
+      <Step title="复核">
+        <p className="text-sm text-muted-foreground">复核卡放在这一步。</p>
+      </Step>
+    </Stepper>
+  )
+}
+
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  {
+    id: "single-stepper",
+    title: "步骤条",
+    registryName: "stepper",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/stepper.tsx",
+    description: "一行只留步骤序号。上一步、下一步和完成都在底栏，步骤名不占第二行。",
+    keywords: "stepper wizard steps react bits 步骤 向导",
+    usageSnippet: `import { Step, Stepper } from "@/components/ui/stepper"
+
+<Stepper backButtonText="上一张" nextButtonText="下一张">
+  <Step title="调研类型">{typeCard}</Step>
+  <Step title="研究问题">{questionCard}</Step>
+</Stepper>`,
+    render: () => <StepperStage />,
+  },
+  {
+    id: "single-survey-type-card",
+    title: "调研类型卡",
+    registryName: "survey-type-card",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/survey-type-card.tsx",
+    description: "新建调研的第一步：领域地图或小方向，二选一。",
+    keywords: "survey type card 调研 类型",
+    usageSnippet: `import { SurveyTypeCard } from "@/components/ui/survey-type-card"
+
+<SurveyTypeCard value={mode} onChange={setMode} />`,
+    render: () => <SurveyTypeCard />,
+  },
+  {
+    id: "single-survey-question-card",
+    title: "研究问题卡",
+    registryName: "survey-question-card",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/survey-question-card.tsx",
+    description: "写下这次要回答的问题，也可以收成一句。",
+    keywords: "survey question card 研究问题",
+    usageSnippet: `import { SurveyQuestionCard } from "@/components/ui/survey-question-card"
+
+<SurveyQuestionCard value={question} onChange={setQuestion} />`,
+    render: () => <SurveyQuestionCard />,
+  },
+  {
+    id: "single-survey-seeds-card",
+    title: "种子论文卡",
+    registryName: "survey-seeds-card",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/survey-seeds-card.tsx",
+    description: "从论文列表里多选这次调研的起点。",
+    keywords: "survey seeds papers 种子 论文",
+    usageSnippet: `import { SurveySeedsCard } from "@/components/ui/survey-seeds-card"
+
+<SurveySeedsCard value={papers} onChange={setPapers} />`,
+    render: () => <SurveySeedsCard />,
+  },
+  {
+    id: "single-survey-review-card",
+    title: "调研复核卡",
+    registryName: "survey-review-card",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/survey-review-card.tsx",
+    description: "创建前看一遍类型、问题和论文，标题可以改。",
+    keywords: "survey review card 复核",
+    usageSnippet: `import { SurveyReviewCard } from "@/components/ui/survey-review-card"
+
+<SurveyReviewCard typeLabel="领域地图" question={question} papers={titles} />`,
+    render: () => (
+      <SurveyReviewCard
+        typeLabel="领域地图 · 时间跨度与分支都要覆盖全"
+        question="稀疏检索在小语料上还够用吗"
+        papers={["Dense Passage Retrieval"]}
+      />
+    ),
+  },
+  {
+    id: "single-choice-rows",
+    title: "选项行",
+    registryName: "choice-rows",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/choice-rows.tsx",
+    description: "问卷里的一行一个选项。单选带序号，多选打勾。",
+    keywords: "choice rows questionnaire 选项 问卷",
+    usageSnippet: `import { ChoiceRows } from "@/components/ui/choice-rows"
+
+<ChoiceRows select="single" options={options} value={picked} onChange={setPicked} />`,
+    render: () => (
+      <ChoiceRows
+        select="single"
+        options={[
+          { id: "map", label: "领域地图", description: "铺开分支和时间跨度" },
+          { id: "focus", label: "小方向", description: "盯住最近的进展" },
+        ]}
+      />
+    ),
+  },
+  {
+    id: "single-idea-field-card",
+    title: "想法字段卡",
+    registryName: "idea-field-card",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/idea-field-card.tsx",
+    description: "新建 Idea 的一个字段：标题、想法或评分。",
+    keywords: "idea field card 想法 标题 评分",
+    usageSnippet: `import { IdeaFieldCard } from "@/components/ui/idea-field-card"
+
+<IdeaFieldCard field="title" value={title} onChange={setTitle} />`,
+    render: () => (
+      <div className="flex flex-col gap-4">
+        <IdeaFieldCard field="title" />
+        <IdeaFieldCard field="body" />
+        <IdeaFieldCard field="score" />
+      </div>
+    ),
+  },
   {
     id: "single-theme-panel",
     title: "深色与主题",
