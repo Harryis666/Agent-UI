@@ -12,6 +12,7 @@ import {
   TrendingUpIcon,
 } from "lucide-react"
 
+import { AgentTemplate } from "@/app/agent-template/agent-template"
 import {
   AgentChatThread,
   type AgentThreadMessage,
@@ -704,6 +705,37 @@ function SpotlightKpiRowInteractive() {
 }
 
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-agent-workspace",
+    group: "L2 · 智能体复合块",
+    navTitle: "Agent 工作台模板",
+    title: "Agent 工作台模板 (Agents + Dashboard)",
+    badge: "旗舰拼装",
+    sourceOrigin: "custom-block",
+    registryName: "block-agent-workspace",
+    sourcePath: "registry-web/registry/blocks/agent-ui/workspace/",
+    description:
+      "用本库外壳拼出智能体首页和仪表盘。对话流是 AgentChatThread，输入舱是旗舰 ComposerPanel：@ / 技能、模型与权限、最近对话、记忆和仪表盘卡片都可以点。",
+    keywords:
+      "agent workspace template dashboard composer chat thread 工作台 模板 仪表盘 对话流 输入舱",
+    usageSnippet: `import { AgentWorkspace } from "@/components/blocks/agent-ui/workspace/agent-workspace"
+import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
+import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"
+
+<AgentWorkspace
+  composer={
+    <ComposerPanel
+      value={draft}
+      onValueChange={setDraft}
+      onSubmit={send}
+    />
+  }
+  thread={<AgentChatThread messages={messages} />}
+  conversationTitle={title}
+  onOpenChat={openChat}
+/>`,
+    render: () => <AgentTemplate />,
+  },
   {
     id: "block-agent-chat-thread",
     group: "L2 · 智能体复合块",

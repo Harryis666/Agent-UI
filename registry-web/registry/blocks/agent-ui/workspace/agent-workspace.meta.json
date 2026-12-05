@@ -1,0 +1,4 @@
+{
+  "title": "Agent 工作台",
+  "description": "侧栏、智能体首页和仪表盘外壳。对话流与输入舱由旗舰块 AgentChatThread、ComposerPanel 填入。"
+}
