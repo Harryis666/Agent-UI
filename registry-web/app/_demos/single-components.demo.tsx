@@ -51,6 +51,7 @@ import { AccountSwitcher } from "@/registry/ui/account-switcher"
 import { ChoiceRows } from "@/registry/ui/choice-rows"
 import { IdeaFieldCard } from "@/registry/ui/idea-field-card"
 import { Step, Stepper } from "@/registry/ui/stepper"
+import { Steps, type StepItem } from "@/registry/ui/steps"
 import { SurveyQuestionCard } from "@/registry/ui/survey-question-card"
 import { SurveyReviewCard } from "@/registry/ui/survey-review-card"
 import { SurveySeedsCard } from "@/registry/ui/survey-seeds-card"
@@ -915,6 +916,25 @@ function TreeViewMicro() {
   )
 }
 
+const STEP_ITEMS: StepItem[] = [
+  { title: "已完成", content: "这里是说明。" },
+  { title: "进行中", content: "这里是说明。" },
+  { title: "等待", content: "这里是说明。" },
+]
+
+function StepsStage() {
+  return (
+    <div className="@container/main flex w-full flex-col gap-4">
+      <Steps type="dot" current={1} items={STEP_ITEMS} />
+      <Steps type="dot" variant="outlined" current={1} items={STEP_ITEMS} />
+      <div className="grid gap-6 border-t pt-4 @xl/main:grid-cols-2">
+        <Steps type="dot" orientation="vertical" current={1} items={STEP_ITEMS} />
+        <Steps type="dot" variant="outlined" orientation="vertical" current={1} items={STEP_ITEMS} />
+      </div>
+    </div>
+  )
+}
+
 function StepperStage() {
   return (
     <Stepper
@@ -941,14 +961,37 @@ function StepperStage() {
 
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   {
-    id: "single-stepper",
+    id: "single-steps",
     title: "步骤条",
+    registryName: "steps",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/steps.tsx",
+    description: "圆点连成一条。实心和描边、横排和竖排都可以点。",
+    keywords: "steps dot outlined antd 步骤 圆点",
+    usageSnippet: `import { Steps } from "@/components/ui/steps"
+
+<Steps
+  type="dot"
+  variant="outlined"
+  current={1}
+  items={[
+    { title: "已完成", content: "这里是说明。" },
+    { title: "进行中", content: "这里是说明。" },
+    { title: "等待", content: "这里是说明。" },
+  ]}
+/>`,
+    render: () => <StepsStage />,
+  },
+  {
+    id: "single-stepper",
+    title: "分步外壳",
     registryName: "stepper",
     category: "form-glue",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/stepper.tsx",
-    description: "一行只留步骤序号。上一步、下一步和完成都在底栏，步骤名不占第二行。",
-    keywords: "stepper wizard steps react bits 步骤 向导",
+    description: "新建向导的外壳。头顶是描边圆点步骤，下面是当前这一步的卡片。",
+    keywords: "stepper wizard steps 步骤 向导",
     usageSnippet: `import { Step, Stepper } from "@/components/ui/stepper"
 
 <Stepper backButtonText="上一张" nextButtonText="下一张">

@@ -6,10 +6,9 @@ import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
+import { Steps } from "@/registry/ui/steps"
 
 type Indicator = "numbers" | "dots" | "bars"
-type StepStatus = "complete" | "active" | "upcoming"
-
 export function Step({
   children,
 }: {
@@ -37,19 +36,13 @@ function stepNodes(children: React.ReactNode) {
   }>[]
 }
 
-function statusFor(number: number, current: number, completed: boolean): StepStatus {
-  if (completed || number < current) return "complete"
-  if (number === current) return "active"
-  return "upcoming"
-}
-
 export function Stepper({
   children,
   step,
   initialStep = 1,
   onStepChange,
   onFinalStepCompleted,
-  indicator = "numbers",
+  indicator = "dots",
   linear = false,
   disableStepIndicators = false,
   showFooter = true,
@@ -149,88 +142,20 @@ export function Stepper({
         }
       }}
     >
-      <div data-slot="stepper-steps" className="flex items-center gap-1">
-        {indicator === "numbers" &&
-          steps.map((entry, index) => {
-            const number = index + 1
-            const status = statusFor(number, current, completed)
-            const title = entry.props.title
-            return (
-              <button
-                key={number}
-                type="button"
-                className={cn(
-                  "flex h-8 min-w-8 flex-1 items-center justify-center rounded-md text-xs tabular-nums",
-                  status === "active" && "bg-muted text-foreground",
-                  status === "complete" && "text-foreground",
-                  status === "upcoming" && "text-muted-foreground"
-                )}
-                aria-label={title ? `第 ${number} 步：${title}` : `第 ${number} 步`}
-                aria-current={status === "active" ? "step" : undefined}
-                onClick={() => {
-                  if (canJump(number)) go(number)
-                }}
-              >
-                {status === "complete" ? <CheckIcon className="size-3.5" /> : (entry.props.icon ?? number)}
-              </button>
-            )
-          })}
-        {indicator === "dots" && (
-          <div className="flex w-full items-center justify-center gap-1">
-            {steps.map((entry, index) => {
-              const number = index + 1
-              const status = statusFor(number, current, completed)
-              return (
-                <button
-                  key={number}
-                  type="button"
-                  className="flex size-8 items-center justify-center rounded-full"
-                  aria-label={entry.props.title ? `第 ${number} 步：${entry.props.title}` : `第 ${number} 步`}
-                  aria-current={status === "active" ? "step" : undefined}
-                  onClick={() => {
-                    if (canJump(number)) go(number)
-                  }}
-                >
-                  <span
-                    className={cn(
-                      "size-2 rounded-full bg-muted-foreground/40",
-                      status === "active" && "size-2.5 bg-primary",
-                      status === "complete" && "bg-foreground"
-                    )}
-                  />
-                </button>
-              )
-            })}
-          </div>
-        )}
-        {indicator === "bars" &&
-          steps.map((entry, index) => {
-            const number = index + 1
-            const status = statusFor(number, current, completed)
-            return (
-              <button
-                key={number}
-                type="button"
-                className="flex h-8 flex-1 items-center"
-                aria-label={entry.props.title ? `第 ${number} 步：${entry.props.title}` : `第 ${number} 步`}
-                aria-current={status === "active" ? "step" : undefined}
-                onClick={() => {
-                  if (canJump(number)) go(number)
-                }}
-              >
-                <span className="relative h-1 w-full overflow-hidden rounded-full bg-muted">
-                  <span
-                    className={cn(
-                      "absolute inset-0 origin-left bg-primary",
-                      status === "upcoming" && "scale-x-0",
-                      !shouldAnimate && "transition-none"
-                    )}
-                  />
-                </span>
-              </button>
-            )
-          })}
-      </div>
+      <Steps
+        type={indicator === "numbers" ? "default" : "dot"}
+        variant={indicator === "bars" ? "filled" : "outlined"}
+        current={completed ? total : current - 1}
+        onChange={(index) => {
+          const number = index + 1
+          if (canJump(number)) go(number)
+        }}
+        items={steps.map((entry) => ({
+          title: entry.props.title,
+          icon: entry.props.icon,
+          disabled: disableStepIndicators,
+        }))}
+      />
       <div data-slot="stepper-content" className="min-w-0">
         {completed ? (
           completedContent

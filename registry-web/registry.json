@@ -1568,12 +1568,30 @@
       ],
       "registryDependencies": [
         "button",
+        "steps",
         "use-motion-config",
         "utils"
       ],
       "files": [
         {
           "path": "registry/ui/stepper.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "steps",
+      "type": "registry:ui",
+      "title": "steps",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/steps.tsx",
           "type": "registry:ui"
         }
       ]
