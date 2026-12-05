@@ -86,6 +86,7 @@ import {
   CodeBlockLine,
   CodeBlockTitle,
 } from "@/registry/ui/code-block"
+import { MarkdownView } from "@/registry/ui/markdown-view"
 import {
   Collapsible,
   CollapsibleContent,
@@ -706,7 +707,44 @@ const TABLE_ROWS = [
   { id: "n3", name: "海岸零售", owner: "Quinn", seats: "6" },
 ]
 
+const MARKDOWN_SAMPLE = `# 阅读笔记
+
+密度满足 $E=mc^2$。单独成段的积分：
+
+$$
+\\int_0^1 x^2\\,dx = \\frac{1}{3}
+$$
+
+| 格式 | 误差 |
+| --- | --- |
+| 基线 | 0.12 |
+| 紧致 [[paper:shear-2024|2024]] | 0.04 |
+
+- 已核对引用
+- [ ] 待补实验
+
+代码里的美元符号保持原文。
+
+\`\`\`
+print("$$")
+\`\`\`
+`
+
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  {
+    id: "single-markdown-view",
+    title: "Markdown 渲染",
+    registryName: "markdown-view",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/markdown-view.tsx",
+    description: "把 Markdown 渲染成带公式、表格和引用标记的正文。远程图片默认不加载。",
+    keywords: "markdown katex gfm math citation 公式 渲染 引用",
+    usageSnippet: `import { MarkdownView } from "@/components/ui/markdown-view"
+
+<MarkdownView source={markdown} sourceToggle />`,
+    render: () => <MarkdownView source={MARKDOWN_SAMPLE} sourceToggle />,
+  },
   {
     id: "single-theme-panel",
     title: "深色与主题",

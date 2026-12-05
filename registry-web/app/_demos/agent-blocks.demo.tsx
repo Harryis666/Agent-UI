@@ -14,6 +14,7 @@ import {
 
 import { AgentTemplate } from "@/app/agent-template/agent-template"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
+import { TexVisualEditor } from "@/registry/blocks/agent-ui/tex-visual-editor"
 import { AiStart } from "@/registry/blocks/agent-ui/screens/ai-start"
 import { CreateCardSchemes } from "@/registry/blocks/agent-ui/screens/create-card-schemes"
 import { AppLibrary } from "@/registry/blocks/agent-ui/screens/app-library"
@@ -863,7 +864,97 @@ const SCREEN_ENTRIES: ShowcaseEntry[] = [
   },
 ]
 
+const TEX_MAIN = String.raw`\documentclass{article}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\begin{document}
+\title{剪切层模态}
+\author{林知夏}
+\date{2026}
+\maketitle
+
+\begin{abstract}
+正文以 \texttt{.tex} 为唯一事实源。
+\end{abstract}
+
+\section{控制方程}
+密度 $\rho$ 满足
+\begin{equation}
+\frac{\partial \rho}{\partial t}+\nabla\cdot(\rho u)=0
+\label{eq:mass}
+\end{equation}
+
+\input{sections/method}
+
+\begin{tabular}{ll}
+\toprule
+格式 & 误差 \\
+\midrule
+基线 & 0.12 \\
+紧致 & 0.04 \\
+\bottomrule
+\end{tabular}
+
+\begin{figure}
+\includegraphics{figures/shear.pdf}
+\caption{平均速度剖面}
+\end{figure}
+
+\begin{algorithmic}
+\State $x \gets 0$
+\end{algorithmic}
+\end{document}
+`
+
+const TEX_METHOD = String.raw`\section{数值格式}
+采用紧致差分，并与式 \ref{eq:mass} 对照。
+
+\begin{itemize}
+\item 基线格式
+\item 紧致格式
+\end{itemize}
+`
+
+function TexVisualDemo() {
+  const [files, setFiles] = React.useState<Record<string, string>>({
+    "main.tex": TEX_MAIN,
+    "sections/method.tex": TEX_METHOD,
+  })
+  return (
+    <TexVisualEditor
+      path="main.tex"
+      source={files["main.tex"] ?? ""}
+      files={files}
+      onChange={(next) => setFiles((current) => ({ ...current, "main.tex": next }))}
+      onChangeFile={(file, next) => setFiles((current) => ({ ...current, [file]: next }))}
+    />
+  )
+}
+
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-tex-visual",
+    group: "L2 · 文献阅读与写作",
+    navTitle: "可视化 TeX",
+    title: "可视化 TeX 编辑",
+    badge: "文献",
+    sourceOrigin: "custom-block",
+    registryName: "block-tex-visual-editor",
+    sourcePath: "registry-web/registry/blocks/agent-ui/tex-visual-editor.tsx",
+    description:
+      "纸面投影 .tex，改动按字节写回同一份字符串。公式用 KaTeX 预览，未知环境留在源码岛。传入 files 才展开子文件。",
+    keywords: "latex tex katex equation paper visual editor 公式 论文 可视化",
+    usageSnippet: `import { TexVisualEditor } from "@/components/blocks/agent-ui/tex-visual-editor"
+
+<TexVisualEditor
+  path="main.tex"
+  source={tex}
+  files={files}
+  onChange={setTex}
+  onChangeFile={(file, next) => updateFile(file, next)}
+/>`,
+    render: () => <TexVisualDemo />,
+  },
   ...SCREEN_ENTRIES,
   {
     id: "block-agent-workspace",

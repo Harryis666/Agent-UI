@@ -286,6 +286,19 @@
       }
     },
     {
+      "name": "markdown-source",
+      "type": "registry:lib",
+      "title": "markdown-source",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/markdown-source.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "scroll-direction",
       "type": "registry:lib",
       "title": "scroll-direction",
@@ -307,6 +320,19 @@
       "files": [
         {
           "path": "registry/lib/template-copy.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "tex-document",
+      "type": "registry:lib",
+      "title": "tex-document",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/tex-document.ts",
           "type": "registry:lib"
         }
       ]
@@ -947,6 +973,26 @@
       ]
     },
     {
+      "name": "markdown-view",
+      "type": "registry:ui",
+      "title": "markdown-view",
+      "dependencies": [
+        "marked"
+      ],
+      "registryDependencies": [
+        "markdown-source",
+        "math-tex",
+        "segmented-control",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/markdown-view.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "marker",
       "type": "registry:ui",
       "title": "marker",
@@ -960,6 +1006,23 @@
       "files": [
         {
           "path": "registry/ui/marker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "math-tex",
+      "type": "registry:ui",
+      "title": "math-tex",
+      "dependencies": [
+        "katex"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/math-tex.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2689,6 +2752,27 @@
           "path": "registry/blocks/agent-ui/screens/workflow-canvas.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/screens/workflow-canvas.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-tex-visual-editor",
+      "type": "registry:block",
+      "title": "可视化 TeX 编辑",
+      "description": "以 .tex 为唯一原文的学术纸面：导言区、题头、章节、公式实时预览、列表、三线表与源码岛都按字节区间写回。传入 files 后才会展开 \\input / \\include。",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "label",
+        "math-tex",
+        "tex-document",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/tex-visual-editor.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/tex-visual-editor.tsx"
         }
       ]
     },

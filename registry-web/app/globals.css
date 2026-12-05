@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "katex/dist/katex.min.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -534,4 +535,9 @@
   .fx-mic-bar {
     animation: none !important;
   }
+}
+
+/* KaTeX 自带样式会把公式画成黑色。跟当前前景色，亮暗和三套皮肤才能一起变。 */
+[data-slot="math-tex"] .katex {
+  color: inherit;
 }
