@@ -351,6 +351,91 @@
       ]
     },
     {
+      "name": "token-input-editing",
+      "type": "registry:lib",
+      "title": "token-input-editing",
+      "dependencies": [],
+      "registryDependencies": [
+        "token-input-model",
+        "token-input-view"
+      ],
+      "files": [
+        {
+          "path": "registry/lib/token-input-editing.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "token-input-model",
+      "type": "registry:lib",
+      "title": "token-input-model",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/token-input-model.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "token-input-trigger",
+      "type": "registry:lib",
+      "title": "token-input-trigger",
+      "dependencies": [],
+      "registryDependencies": [
+        "token-input-model"
+      ],
+      "files": [
+        {
+          "path": "registry/lib/token-input-trigger.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "token-input-undo",
+      "type": "registry:lib",
+      "title": "token-input-undo",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/token-input-undo.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "token-input-view",
+      "type": "registry:lib",
+      "title": "token-input-view",
+      "dependencies": [],
+      "registryDependencies": [
+        "token-input-model"
+      ],
+      "files": [
+        {
+          "path": "registry/lib/token-input-view.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "use-dismiss-on-outside-press",
+      "type": "registry:lib",
+      "title": "use-dismiss-on-outside-press",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/use-dismiss-on-outside-press.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "utils",
       "type": "registry:lib",
       "title": "utils",
@@ -1745,6 +1830,32 @@
       "files": [
         {
           "path": "registry/ui/theme-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "token-input",
+      "type": "registry:ui",
+      "title": "token-input",
+      "dependencies": [
+        "react-aria-components"
+      ],
+      "registryDependencies": [
+        "direction",
+        "menu-styles",
+        "scroll-fade",
+        "token-input-editing",
+        "token-input-model",
+        "token-input-trigger",
+        "token-input-undo",
+        "token-input-view",
+        "use-dismiss-on-outside-press",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/token-input.tsx",
           "type": "registry:ui"
         }
       ]

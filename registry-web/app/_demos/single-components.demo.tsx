@@ -57,6 +57,7 @@ import { SurveyQuestionCard } from "@/registry/ui/survey-question-card"
 import { SurveyReviewCard } from "@/registry/ui/survey-review-card"
 import { SurveySeedsCard } from "@/registry/ui/survey-seeds-card"
 import { SurveyTypeCard } from "@/registry/ui/survey-type-card"
+import { TokenInput, type TokenInputValue } from "@/registry/ui/token-input"
 import { ConnectAppDialog } from "@/registry/ui/connect-app-dialog"
 import { DataTable } from "@/registry/ui/data-table"
 import { MemoryIndex } from "@/registry/ui/memory-index"
@@ -969,6 +970,42 @@ function StepperStage() {
         <p className="text-sm text-muted-foreground">复核卡放在这一步。</p>
       </Step>
     </Stepper>
+  )
+}
+
+function TokenInputMicro() {
+  const [value, setValue] = React.useState<TokenInputValue>(["看一下 "])
+  return (
+    <div className="w-full max-w-[260px] rounded-xl border bg-background px-3 py-2">
+      <TokenInput
+        aria-label="消息"
+        placeholder="输入 @ 加人，/ 用命令"
+        value={value}
+        onValueChange={setValue}
+        triggers={[
+          {
+            char: "@",
+            type: "person",
+            title: "人员",
+            items: [
+              { id: "lin", label: "林夏", description: "研究" },
+              { id: "zhou", label: "周衡", description: "工程" },
+            ],
+          },
+          {
+            char: "/",
+            type: "command",
+            title: "命令",
+            boundary: "start",
+            tone: "accent",
+            items: [
+              { id: "summarize", label: "总结", description: "收成一段" },
+              { id: "cite", label: "引用", description: "附上出处" },
+            ],
+          },
+        ]}
+      />
+    </div>
   )
 }
 
@@ -2049,6 +2086,24 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
         />
       </div>
     ),
+  },
+  {
+    id: "single-token-input",
+    title: "标记输入",
+    registryName: "token-input",
+    category: "form-glue",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/token-input.tsx",
+    description: "正文里插入人和命令。输入 @ 或 / 会打开建议，退格整段删掉。",
+    keywords: "token input mention command chip 标记 提及 命令",
+    usageSnippet: `import { TokenInput } from "@/components/ui/token-input"
+
+<TokenInput
+  aria-label="消息"
+  placeholder="输入 @ 加人，/ 用命令"
+  triggers={triggers}
+/>`,
+    render: () => <TokenInputMicro />,
   },
   {
     id: "single-textarea",
