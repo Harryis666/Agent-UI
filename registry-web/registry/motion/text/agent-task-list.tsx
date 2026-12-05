@@ -9,7 +9,7 @@ import {
   FileTextIcon,
   GlobeIcon,
 } from "lucide-react"
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, motion, type MotionStyle } from "motion/react"
 
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
@@ -86,7 +86,7 @@ const SOFT_EASE = [0.22, 1, 0.36, 1] as const
 const REVEAL_GRADIENT =
   "linear-gradient(to bottom, black calc(100% - var(--fx-reveal-fade, 0px)), transparent calc(100% + 1px))"
 
-const REVEAL_MASK: React.CSSProperties = {
+const REVEAL_MASK: MotionStyle = {
   WebkitMaskImage: REVEAL_GRADIENT,
   maskImage: REVEAL_GRADIENT,
 }
@@ -118,7 +118,7 @@ const UNIT_TRANSITION = {
 function useRevealMask(animate: boolean) {
   const [revealing, setRevealing] = React.useState(animate)
   return {
-    style: revealing && animate ? REVEAL_MASK : undefined,
+    ...(revealing && animate ? { style: REVEAL_MASK } : {}),
     onAnimationComplete: () => setRevealing(false),
   }
 }
@@ -243,9 +243,9 @@ function TaskHeaderTitle({
             animate ? { opacity: 0, y: 4, filter: "blur(3px)" } : false
           }
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          exit={
-            animate ? { opacity: 0, y: -4, filter: "blur(3px)" } : undefined
-          }
+          {...(animate
+            ? { exit: { opacity: 0, y: -4, filter: "blur(3px)" } }
+            : {})}
           transition={{ duration: 0.25, ease: SOFT_EASE }}
           className={cn(
             "block truncate text-xs font-medium",
@@ -566,17 +566,17 @@ export function AgentTaskList({
 
   const spans = React.useMemo<TaskSpan[]>(() => {
     const offsets = tasks.reduce<number[]>(
-      (acc, task) => [...acc, acc[acc.length - 1] + 1 + task.steps.length],
+      (acc, task) => [...acc, (acc[acc.length - 1] ?? 0) + 1 + task.steps.length],
       [0]
     )
     return tasks.map((task, idx) => ({
       task,
-      headIndex: offsets[idx],
-      endIndex: offsets[idx + 1],
+      headIndex: offsets[idx] ?? 0,
+      endIndex: offsets[idx + 1] ?? 0,
     }))
   }, [tasks])
 
-  const rowCount = spans.length > 0 ? spans[spans.length - 1].endIndex : 0
+  const rowCount = spans[spans.length - 1]?.endIndex ?? 0
   const total = rowCount + (controlledRevealed === undefined ? 1 : 0)
 
   const revealed = useRevealTicker({
@@ -584,8 +584,10 @@ export function AgentTaskList({
     run,
     stepInterval,
     startDelay,
-    controlled: controlledRevealed,
-    onComplete,
+    ...(controlledRevealed === undefined
+      ? {}
+      : { controlled: controlledRevealed }),
+    ...(onComplete ? { onComplete } : {}),
   })
 
   const showWorking =

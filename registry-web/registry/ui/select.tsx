@@ -5,6 +5,8 @@ import { cn } from "@/registry/lib/utils"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Select as SelectPrimitive } from "radix-ui"
 
+import { usePortalContainer } from "@/registry/ui/portal-container"
+
 function Select({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -54,10 +56,16 @@ function SelectContent({
   children,
   position = "item-aligned",
   align = "center",
+  container,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+}: React.ComponentProps<typeof SelectPrimitive.Content> & {
+  container?: HTMLElement | null
+}) {
+  const fromContext = usePortalContainer()
+  const target = container === undefined ? fromContext : container
+  const portal = target === null ? {} : { container: target }
   return (
-    <SelectPrimitive.Portal>
+    <SelectPrimitive.Portal {...portal}>
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
