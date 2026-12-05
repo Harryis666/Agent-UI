@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "math-tex",
+  "title": "math-tex",
+  "dependencies": [
+    "katex"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/math-tex.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\nimport katex from \"katex\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\n/**\n * 只读 KaTeX 公式。失败时保留 `$…$` / `$$…$$` 原文，不用 HTML 注入正文。\n * 样式依赖应用入口引入的 `katex/dist/katex.min.css`，颜色跟随当前前景色。\n */\nfunction MathTex({\n  tex,\n  display = false,\n  className,\n}: {\n  tex: string\n  display?: boolean\n  className?: string\n}) {\n  const hostRef = React.useRef<HTMLSpanElement>(null)\n\n  React.useEffect(() => {\n    const host = hostRef.current\n    if (host === null) return\n    try {\n      katex.render(tex, host, {\n        displayMode: display,\n        throwOnError: true,\n        strict: \"ignore\",\n        output: \"html\",\n        trust: false,\n      })\n      delete host.dataset.mathError\n    } catch {\n      host.textContent = display ? `$$${tex}$$` : `$${tex}$`\n      host.dataset.mathError = \"1\"\n    }\n  }, [display, tex])\n\n  return (\n    <span\n      ref={hostRef}\n      data-slot=\"math-tex\"\n      data-math-display={display ? \"1\" : \"0\"}\n      aria-label={display ? `块级公式 ${tex}` : `行内公式 ${tex}`}\n      className={cn(\n        \"text-foreground\",\n        display ? \"my-2 block overflow-x-auto text-center\" : \"inline\",\n        className\n      )}\n    />\n  )\n}\n\nexport { MathTex }\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}
