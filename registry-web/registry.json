@@ -1813,6 +1813,24 @@
       ]
     },
     {
+      "name": "fx-dither",
+      "type": "registry:ui",
+      "title": "fx-dither",
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "use-token-rgb",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/backgrounds/dither.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/backgrounds/dither.tsx"
+        }
+      ]
+    },
+    {
       "name": "fx-spotlight-card",
       "type": "registry:ui",
       "title": "fx-spotlight-card",
@@ -2887,6 +2905,7 @@
       "registryDependencies": [
         "badge",
         "button",
+        "fx-dither",
         "input-group",
         "segmented-control",
         "select",

@@ -29,6 +29,7 @@ import {
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { useThemeConfig, type ColorMode, type SpacingDensity, type ThemeSkin } from "@/registry/hooks/use-theme-config"
 import { cn } from "@/registry/lib/utils"
+import { Dither } from "@/registry/motion/backgrounds/dither"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/registry/ui/input-group"
@@ -105,11 +106,11 @@ const TITLES: Record<SettingsPage, string> = {
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <p className="px-3 text-xs font-medium text-muted-foreground">{children}</p>
+  return <p className="ps-[var(--card-padding)] text-xs font-medium text-muted-foreground">{children}</p>
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <div className="flex w-full flex-col rounded-2xl bg-muted ps-3">{children}</div>
+  return <div className="flex w-full flex-col rounded-2xl bg-muted ps-[var(--card-padding)]">{children}</div>
 }
 
 function Row({
@@ -122,7 +123,7 @@ function Row({
   children?: React.ReactNode
 }) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-4 border-b border-border/80 py-2.5 pe-3 last:border-b-0">
+    <div className="flex min-h-12 items-center justify-between gap-4 border-b border-border/80 py-3 pe-[var(--card-padding)] last:border-b-0">
       <div className="min-w-0">
         <p className="text-sm text-foreground">{label}</p>
         {description && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>}
@@ -169,17 +170,35 @@ function SavableField({
 }
 
 function PlanCard() {
+  const { shouldAnimate } = useMotionConfig()
   return (
     <div className="relative overflow-hidden rounded-2xl bg-muted">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-0 right-0 size-56"
-        style={{
-          background:
-            "radial-gradient(closest-side at 70% 40%, color-mix(in oklab, var(--glow, var(--primary)) 55%, transparent), color-mix(in oklab, var(--primary) 18%, transparent) 46%, transparent 72%)",
-        }}
-      />
-      <div className="relative flex flex-col gap-3 p-4">
+      <div className="absolute inset-y-0 right-0 w-72 max-w-[55%]">
+        <Dither
+          waveToken="--glow"
+          backgroundToken="--muted"
+          ditherMode="bayer"
+          colorNum={4}
+          pixelSize={2}
+          waveSpeed={0.05}
+          waveFrequency={3}
+          waveAmplitude={0.3}
+          mouseEffect="erase"
+          mouseRadius={0.3}
+          disableAnimation={!shouldAnimate}
+          enableMouseInteraction={shouldAnimate}
+          className="absolute inset-0"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(to right, var(--muted) 0%, color-mix(in oklab, var(--muted) 40%, transparent) 46%, transparent 100%)",
+          }}
+        />
+      </div>
+      <div className="relative z-10 flex flex-col gap-3 p-[var(--card-padding)]">
         <Badge variant="secondary">当前方案</Badge>
         <div>
           <p className="text-xl font-medium tracking-tight">Ultra ¥149/月</p>
@@ -196,7 +215,7 @@ function PlanCard() {
 function GeneralPage() {
   const [note, setNote] = React.useState({ critical: true, system: false, sound: false, dispatch: false })
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--grid-gap)]">
       <PlanCard />
       <Card>
         <Row label="用量上限" description="你的用量是高级版的 7 倍">
@@ -260,7 +279,7 @@ function GeneralPage() {
 function ProfilePage({ onSaved }: { onSaved: () => void }) {
   const [pub, setPub] = React.useState(true)
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-[var(--grid-gap)]">
       <Card>
         <Row label="邮箱">
           <SavableField label="邮箱" initial="hi@mertcan.works" icon={MailIcon} onSaved={onSaved} />
@@ -361,7 +380,7 @@ function AppearancePage() {
   const [motion, setMotion] = React.useState(false)
   const tone = mode === "dark" ? "dark" : skin === "mono" ? "split" : "light"
   return (
-    <div className="@container/main flex flex-col gap-6">
+    <div className="@container/main flex flex-col gap-[var(--grid-gap)]">
       <div className="grid grid-cols-3 gap-3">
         <ThemeTile title="浅色" tone="light" selected={mode === "light" && skin !== "mono"} onClick={() => { setMode("light"); setSkin("studio") }} />
         <ThemeTile title="深色" tone="dark" selected={mode === "dark"} onClick={() => setMode("dark")} />
@@ -425,7 +444,7 @@ function ToolsPage() {
     ["cloud", "Cloud"],
   ] as const
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-[var(--grid-gap)]">
       <div className="flex flex-wrap gap-1">
         {scopes.map(([id, label]) => (
           <Button key={id} type="button" size="sm" variant={scope === id ? "secondary" : "ghost"} onClick={() => setScope(id)}>
@@ -508,7 +527,7 @@ function StoragePage() {
     }, 180)
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-[var(--grid-gap)]">
       <button
         type="button"
         onClick={upload}
@@ -578,7 +597,7 @@ function PageBody({ page, onSaved }: { page: SettingsPage; onSaved: () => void }
       return <AppearancePage />
     case "billing":
       return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-[var(--grid-gap)]">
           <PlanCard />
           <Card>
             <Row label="席位"><span className="text-sm tabular-nums">4 / 8</span></Row>
@@ -697,7 +716,7 @@ export function SettingsModal({
         className
       )}
     >
-      <nav aria-label="设置分区" className="flex w-56 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-muted/70 p-2.5">
+      <nav aria-label="设置分区" className="flex w-60 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-muted/70 p-3">
         {NAV.map((group) => (
           <div key={group.label} className="flex flex-col gap-1">
             <span className="px-2 pt-1 text-xs text-muted-foreground">{group.label}</span>
@@ -724,7 +743,7 @@ export function SettingsModal({
         ))}
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center justify-between px-8 pt-7 pb-3">
+        <div className="flex items-center justify-between px-[var(--card-padding)] pt-[var(--card-padding)] pb-3">
           <h2 className="text-lg font-medium">{TITLES[page]}</h2>
           {!embedded && (
             <Button type="button" variant="secondary" size="icon-xs" aria-label="关闭设置" onClick={() => onOpenChange?.(false)}>
@@ -732,7 +751,7 @@ export function SettingsModal({
             </Button>
           )}
         </div>
-        <div key={page} className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
+        <div key={page} className="min-h-0 flex-1 overflow-y-auto px-[var(--card-padding)] pb-[var(--card-padding)]">
           <PageBody page={page} onSaved={flashSaved} />
         </div>
       </div>

@@ -60,6 +60,7 @@ import { DataTable } from "@/registry/ui/data-table"
 import { MemoryIndex } from "@/registry/ui/memory-index"
 import { ThemePanel } from "@/registry/ui/theme-panel"
 import { UserMenu } from "@/registry/ui/user-menu"
+import { Dither } from "@/registry/motion/backgrounds/dither"
 import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
 import { AgentTaskList } from "@/registry/motion/text/agent-task-list"
 import {
@@ -1711,6 +1712,35 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     keywords: "message-scroller stick-to-bottom scroll 消息滚动 吸底",
     usageSnippet: `import { MessageScroller, MessageScrollerViewport, MessageScrollerContent, MessageScrollerButton } from "@/components/ui/message-scroller"`,
     render: () => <MessageScrollerMicro />,
+  },
+  {
+    id: "single-fx-dither",
+    title: "抖动波纹",
+    registryName: "fx-dither",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/backgrounds/dither.tsx",
+    description: "用主题色铺一层抖动波纹。移入会擦开，减弱动效时停住。",
+    keywords: "dither wave webgl glow 抖动 波纹 背景",
+    usageSnippet: `import { Dither } from "@/components/motion/backgrounds/dither"
+
+<Dither waveToken="--glow" backgroundToken="--muted" mouseRadius={0.3} />`,
+    render: () => (
+      <div className="h-40 w-full overflow-hidden rounded-xl">
+        <Dither
+          waveToken="--glow"
+          backgroundToken="--muted"
+          ditherMode="bayer"
+          colorNum={4}
+          pixelSize={2}
+          waveSpeed={0.05}
+          waveFrequency={3}
+          waveAmplitude={0.3}
+          mouseEffect="erase"
+          mouseRadius={0.3}
+        />
+      </div>
+    ),
   },
   {
     id: "single-fx-spotlight-card",
