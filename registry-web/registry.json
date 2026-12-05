@@ -726,6 +726,23 @@
       ]
     },
     {
+      "name": "choice-rows",
+      "type": "registry:ui",
+      "title": "choice-rows",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/choice-rows.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "code-block",
       "type": "registry:ui",
       "title": "code-block",
@@ -977,6 +994,24 @@
       "files": [
         {
           "path": "registry/ui/icon-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "idea-field-card",
+      "type": "registry:ui",
+      "title": "idea-field-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "field",
+        "input",
+        "textarea",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/idea-field-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1520,6 +1555,93 @@
       "files": [
         {
           "path": "registry/ui/spinner.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "stepper",
+      "type": "registry:ui",
+      "title": "stepper",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/stepper.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "survey-question-card",
+      "type": "registry:ui",
+      "title": "survey-question-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "textarea",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/survey-question-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "survey-review-card",
+      "type": "registry:ui",
+      "title": "survey-review-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "field",
+        "input",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/survey-review-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "survey-seeds-card",
+      "type": "registry:ui",
+      "title": "survey-seeds-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "input-group",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/survey-seeds-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "survey-type-card",
+      "type": "registry:ui",
+      "title": "survey-type-card",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/survey-type-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2788,19 +2910,17 @@
       "name": "block-create-card-schemes",
       "type": "registry:block",
       "title": "block-create-card-schemes",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
-        "badge",
         "button",
-        "field",
-        "input",
-        "input-group",
-        "kbd",
+        "choice-rows",
+        "idea-field-card",
         "segmented-control",
-        "textarea",
-        "use-motion-config",
+        "stepper",
+        "survey-question-card",
+        "survey-review-card",
+        "survey-seeds-card",
+        "survey-type-card",
         "utils"
       ],
       "files": [

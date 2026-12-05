@@ -732,7 +732,7 @@ const SCREEN_ENTRIES: ShowcaseEntry[] = [
     registryName: "block-create-card-schemes",
     sourcePath: "registry-web/registry/blocks/agent-ui/screens/create-card-schemes.tsx",
     description:
-      "同一份新建，三种壳。翻卡向导是一屏一问；问卷卡用数字键和步骤胶囊；短表单给字段少的对象。画布上已连的对象只读出现，没有关联对象那一页。",
+      "三种新建都用同一条步骤条，只占一行。翻卡、问卷和短表单换的是每一步里的卡片。",
     keywords:
       "create card survey questionnaire wizard idea deck 新建 调研 问卷 向导 画布",
     usageSnippet: `import { CreateCardSchemes } from "@/components/blocks/agent-ui/screens/create-card-schemes"

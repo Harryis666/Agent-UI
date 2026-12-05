@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "survey-question-card",
+  "title": "survey-question-card",
+  "dependencies": [],
+  "registryDependencies": [
+    "button",
+    "textarea",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/survey-question-card.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\nimport { Textarea } from \"@/registry/ui/textarea\"\n\nfunction tighten(text: string) {\n  const line = text.replace(/\\s+/g, \" \").trim()\n  if (!line) return \"\"\n  return line.length > 72 ? `${line.slice(0, 72)}…` : line\n}\n\nexport function SurveyQuestionCard({\n  value,\n  onChange,\n  placeholder = \"例：稀疏检索在小语料上还够用吗？\",\n  className,\n}: {\n  value?: string\n  onChange?: (value: string) => void\n  placeholder?: string\n  className?: string\n}) {\n  const [internal, setInternal] = React.useState(\"\")\n  const [suggest, setSuggest] = React.useState(\"\")\n  const text = value ?? internal\n\n  function commit(next: string) {\n    if (value === undefined) setInternal(next)\n    onChange?.(next)\n  }\n\n  return (\n    <div data-slot=\"survey-question-card\" className={cn(\"flex flex-col gap-3\", className)}>\n      <div>\n        <h3 className=\"text-lg font-medium\">这次调研要回答什么问题？</h3>\n        <p className=\"mt-1 text-sm text-muted-foreground\">一句话就够。越具体，后面越不容易跑偏。</p>\n      </div>\n      <Textarea\n        value={text}\n        rows={4}\n        aria-label=\"研究问题\"\n        placeholder={placeholder}\n        onChange={(event) => {\n          commit(event.target.value)\n          setSuggest(\"\")\n        }}\n      />\n      <div className=\"flex flex-wrap items-center gap-2\">\n        <Button type=\"button\" variant=\"outline\" size=\"sm\" onClick={() => setSuggest(tighten(text))}>\n          收成一句\n        </Button>\n        {suggest !== \"\" && (\n          <>\n            <span className=\"text-sm\">{suggest}</span>\n            <Button\n              type=\"button\"\n              variant=\"secondary\"\n              size=\"sm\"\n              onClick={() => {\n                commit(suggest)\n                setSuggest(\"\")\n              }}\n            >\n              用这句\n            </Button>\n          </>\n        )}\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}
