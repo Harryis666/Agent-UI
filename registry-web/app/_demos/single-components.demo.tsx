@@ -757,6 +757,11 @@ print("$$")
 \`\`\`
 `
 
+function MarkdownViewMicro() {
+  const [source, setSource] = React.useState(MARKDOWN_SAMPLE)
+  return <MarkdownView source={source} onChange={setSource} sourceToggle />
+}
+
 const PEOPLE = [
   { id: "lin", name: "林夏", role: "设计" },
   { id: "zhao", name: "赵衡", role: "工程" },
@@ -1361,12 +1366,12 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/markdown-view.tsx",
-    description: "把 Markdown 渲染成带公式、表格和引用标记的正文。远程图片默认不加载。",
-    keywords: "markdown katex gfm math citation 公式 渲染 引用",
+    description: "预览、可视化和源码三种界面。点一块就能改，改动写回同一段 Markdown。",
+    keywords: "markdown katex gfm math citation visual editor 公式 渲染 可视化 源码",
     usageSnippet: `import { MarkdownView } from "@/components/ui/markdown-view"
 
-<MarkdownView source={markdown} sourceToggle />`,
-    render: () => <MarkdownView source={MARKDOWN_SAMPLE} sourceToggle />,
+<MarkdownView source={markdown} onChange={setMarkdown} sourceToggle />`,
+    render: () => <MarkdownViewMicro />,
   },
   {
     id: "single-theme-panel",

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { CheckIcon, CopyIcon } from "lucide-react"
 import { lexer, type Token, type Tokens } from "marked"
 
 import {
@@ -12,6 +13,7 @@ import {
   type MathAtoms,
 } from "@/registry/lib/markdown-source"
 import { cn } from "@/registry/lib/utils"
+import { Button } from "@/registry/ui/button"
 import {
   CitationBadge,
   type CitationAnchorItem,
@@ -30,7 +32,7 @@ import {
 } from "@/registry/ui/segmented-control"
 
 /**
- * 只读 Markdown 渲染。
+ * Markdown 的三种界面：预览、可视化编辑、源码。
  *
  * 移植文献仓 `src/ui/vendor/zhunxing/markdown/renderer.tsx` 与预览壳 `MarkdownView`：
  * GFM 词法树变成 React 节点，不注入 HTML，远程图片默认关闭，公式走 KaTeX，
@@ -40,8 +42,11 @@ import {
 const INLINE_REF = /\[\[cite:([A-Za-z0-9_.,-]+)\]\]|\[\[paper:([^\]|]+)\|([^\]]*)\]\]/gu
 const WERDEN_PROTO = /^werden:(?:paper|anchor|survey|material|node|files)\//i
 
+export type MarkdownViewMode = "preview" | "visual" | "source"
+
 type MarkdownViewProps = {
   source: string
+  onChange?: (next: string) => void
   /** 为 true 时才加载 http(s) 图片。默认只显示替代文本。 */
   allowRemoteImages?: boolean
   /**
@@ -49,8 +54,11 @@ type MarkdownViewProps = {
    * 文献仓右栏预览用 3，让窄栏里的一级标题从 h4 起排。
    */
   headingOffset?: number
-  /** 显示「预览 / 源码」切换。源码只读，不改写原文。 */
+  /** 显示预览、可视化编辑、源码三种界面。 */
   sourceToggle?: boolean
+  mode?: MarkdownViewMode
+  defaultMode?: MarkdownViewMode
+  onModeChange?: (mode: MarkdownViewMode) => void
   /** 正文内 `[[cite:anchorId]]` 关联的四态原文锚点字典 */
   citations?: Record<string, CitationAnchorItem>
   /** 点击引用角标「对照原文」打开右侧详情栏 */
@@ -522,63 +530,407 @@ function guardLocalLinks(event: React.MouseEvent<HTMLElement>) {
   if (href === "" || href.startsWith("#")) event.preventDefault()
 }
 
+type MarkdownBlock =
+  | { kind: "heading"; level: number; text: string }
+  | { kind: "paragraph"; text: string }
+  | { kind: "list"; ordered: boolean; items: string[] }
+  | { kind: "quote"; text: string }
+  | { kind: "code"; lang: string; text: string }
+  | { kind: "math"; text: string }
+  | { kind: "raw"; text: string }
+
+function isBlockStart(line: string) {
+  return (
+    line.startsWith("```") ||
+    line.trim() === "$$" ||
+    line.startsWith("|") ||
+    /^(#{1,6})\s+/.test(line) ||
+    /^>\s?/.test(line) ||
+    /^(\s*[-*+]|\s*\d+\.)\s+/.test(line)
+  )
+}
+
+function parseBlocks(source: string): MarkdownBlock[] {
+  const lines = source.split(/\r?\n/)
+  const blocks: MarkdownBlock[] = []
+  let index = 0
+  while (index < lines.length) {
+    const line = lines[index] ?? ""
+    if (line.trim() === "") {
+      index += 1
+      continue
+    }
+    if (line.startsWith("```")) {
+      const lang = line.slice(3).trim()
+      const body: string[] = []
+      index += 1
+      while (index < lines.length && !(lines[index] ?? "").startsWith("```")) {
+        body.push(lines[index] ?? "")
+        index += 1
+      }
+      if (index < lines.length) index += 1
+      blocks.push({ kind: "code", lang, text: body.join("\n") })
+      continue
+    }
+    if (line.trim() === "$$") {
+      const body: string[] = []
+      index += 1
+      while (index < lines.length && (lines[index] ?? "").trim() !== "$$") {
+        body.push(lines[index] ?? "")
+        index += 1
+      }
+      if (index < lines.length) index += 1
+      blocks.push({ kind: "math", text: body.join("\n") })
+      continue
+    }
+    if (line.startsWith("|")) {
+      const body = [line]
+      index += 1
+      while (index < lines.length && (lines[index] ?? "").startsWith("|")) {
+        body.push(lines[index] ?? "")
+        index += 1
+      }
+      blocks.push({ kind: "raw", text: body.join("\n") })
+      continue
+    }
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line)
+    if (heading) {
+      blocks.push({ kind: "heading", level: heading[1]?.length ?? 1, text: heading[2] ?? "" })
+      index += 1
+      continue
+    }
+    if (/^>\s?/.test(line)) {
+      const body: string[] = []
+      while (index < lines.length && /^>\s?/.test(lines[index] ?? "")) {
+        body.push((lines[index] ?? "").replace(/^>\s?/, ""))
+        index += 1
+      }
+      blocks.push({ kind: "quote", text: body.join("\n") })
+      continue
+    }
+    if (/^(\s*[-*+]|\s*\d+\.)\s+/.test(line)) {
+      const ordered = /^\s*\d+\./.test(line)
+      const items: string[] = []
+      while (index < lines.length && /^(\s*[-*+]|\s*\d+\.)\s+/.test(lines[index] ?? "")) {
+        items.push((lines[index] ?? "").replace(/^(\s*[-*+]|\s*\d+\.)\s+/, ""))
+        index += 1
+      }
+      blocks.push({ kind: "list", ordered, items })
+      continue
+    }
+    const paragraph = [line]
+    index += 1
+    while (index < lines.length) {
+      const next = lines[index] ?? ""
+      if (next.trim() === "" || isBlockStart(next)) break
+      paragraph.push(next)
+      index += 1
+    }
+    blocks.push({ kind: "paragraph", text: paragraph.join("\n") })
+  }
+  return blocks
+}
+
+function serializeBlocks(blocks: MarkdownBlock[]): string {
+  return blocks
+    .map((block) => {
+      switch (block.kind) {
+        case "heading":
+          return `${"#".repeat(block.level)} ${block.text}`
+        case "paragraph":
+          return block.text
+        case "quote":
+          return block.text
+            .split("\n")
+            .map((line) => `> ${line}`)
+            .join("\n")
+        case "list":
+          return block.items
+            .map((item, itemIndex) => (block.ordered ? `${itemIndex + 1}. ${item}` : `- ${item}`))
+            .join("\n")
+        case "code":
+          return `\`\`\`${block.lang}\n${block.text}\n\`\`\``
+        case "math":
+          return `$$\n${block.text}\n$$`
+        case "raw":
+          return block.text
+        default: {
+          const unreachable: never = block
+          return unreachable
+        }
+      }
+    })
+    .join("\n\n")
+}
+
+function blockSource(block: MarkdownBlock): string {
+  switch (block.kind) {
+    case "list":
+      return block.items.join("\n")
+    case "heading":
+    case "paragraph":
+    case "quote":
+    case "code":
+    case "math":
+    case "raw":
+      return block.text
+    default: {
+      const unreachable: never = block
+      return unreachable
+    }
+  }
+}
+
+function withBlockText(block: MarkdownBlock, text: string): MarkdownBlock {
+  switch (block.kind) {
+    case "list":
+      return { ...block, items: text.split("\n") }
+    case "heading":
+    case "paragraph":
+    case "quote":
+    case "code":
+    case "math":
+    case "raw":
+      return { ...block, text }
+    default: {
+      const unreachable: never = block
+      return unreachable
+    }
+  }
+}
+
+const INSERTS: Array<{ id: string; label: string; block: MarkdownBlock }> = [
+  { id: "heading", label: "标题", block: { kind: "heading", level: 2, text: "新标题" } },
+  { id: "paragraph", label: "段落", block: { kind: "paragraph", text: "写一段。" } },
+  { id: "list", label: "列表", block: { kind: "list", ordered: false, items: ["新的一项"] } },
+  { id: "quote", label: "引用", block: { kind: "quote", text: "引文" } },
+  { id: "code", label: "代码", block: { kind: "code", lang: "", text: "" } },
+  { id: "math", label: "公式", block: { kind: "math", text: "E = mc^2" } },
+]
+
+function MarkdownVisualEditor({
+  source,
+  onChange,
+  options,
+}: {
+  source: string
+  onChange: (next: string) => void
+  options: RenderOptions
+}) {
+  const [blocks, setBlocks] = React.useState(() => parseBlocks(source))
+  const [active, setActive] = React.useState<number | null>(null)
+  const emitted = React.useRef(source)
+
+  React.useEffect(() => {
+    if (source === emitted.current) return
+    emitted.current = source
+    setBlocks(parseBlocks(source))
+  }, [source])
+
+  function commit(next: MarkdownBlock[]) {
+    setBlocks(next)
+    const text = serializeBlocks(next)
+    emitted.current = text
+    onChange(text)
+  }
+
+  return (
+    <div data-slot="markdown-visual" className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap gap-1">
+        {INSERTS.map((insert) => (
+          <Button
+            key={insert.id}
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              const next = [...blocks, insert.block]
+              commit(next)
+              setActive(next.length - 1)
+            }}
+          >
+            {insert.label}
+          </Button>
+        ))}
+      </div>
+      {blocks.length === 0 ? (
+        <p className="m-0 text-sm text-muted-foreground">还没有内容。从上面加一块。</p>
+      ) : (
+        blocks.map((block, index) => {
+          const editing = active === index
+          return (
+            <div key={`${block.kind}-${index}`} className="min-w-0">
+              {editing ? (
+                <textarea
+                  aria-label={`编辑第 ${index + 1} 块`}
+                  value={blockSource(block)}
+                  rows={Math.min(8, Math.max(1, blockSource(block).split("\n").length))}
+                  onChange={(event) =>
+                    commit(
+                      blocks.map((item, itemIndex) =>
+                        itemIndex === index ? withBlockText(item, event.target.value) : item
+                      )
+                    )
+                  }
+                  onBlur={() => setActive(null)}
+                  autoFocus
+                  className="w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActive(index)}
+                  className="w-full cursor-text rounded-lg px-1 py-1 text-left outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <article className="prose-cjk flex min-w-0 flex-col gap-2 text-sm text-foreground">
+                    {renderMarkdown(serializeBlocks([block]), options)}
+                  </article>
+                </button>
+              )}
+            </div>
+          )
+        })
+      )}
+    </div>
+  )
+}
+
+function isMarkdownMode(value: string | undefined): value is MarkdownViewMode {
+  return value === "preview" || value === "visual" || value === "source"
+}
+
 function MarkdownView({
   source,
+  onChange,
   allowRemoteImages = false,
   headingOffset = 0,
   sourceToggle = false,
+  mode: modeProp,
+  defaultMode = "preview",
+  onModeChange,
   citations,
   onOpenCitation,
   onActivateLink,
   className,
 }: MarkdownViewProps) {
-  const [mode, setMode] = React.useState<"preview" | "source">("preview")
+  const [internalMode, setInternalMode] = React.useState<MarkdownViewMode>(defaultMode)
+  const [draft, setDraft] = React.useState(source)
+  const [copied, setCopied] = React.useState(false)
+  const mode = modeProp ?? internalMode
   const offset = Number.isFinite(headingOffset) ? Math.trunc(headingOffset) : 0
-  const body = React.useMemo(
-    () =>
-      renderMarkdown(source, {
-        allowRemoteImages,
-        headingOffset: offset,
-        citations,
-        onOpenCitation,
-        onActivateLink,
-      }),
-    [allowRemoteImages, citations, offset, onActivateLink, onOpenCitation, source]
+
+  React.useEffect(() => {
+    setDraft(source)
+  }, [source])
+
+  function commit(next: string) {
+    setDraft(next)
+    onChange?.(next)
+  }
+
+  function selectMode(next: MarkdownViewMode) {
+    if (modeProp === undefined) setInternalMode(next)
+    onModeChange?.(next)
+  }
+
+  const renderOptions = React.useMemo<RenderOptions>(
+    () => ({
+      allowRemoteImages,
+      headingOffset: offset,
+      citations,
+      onOpenCitation,
+      onActivateLink,
+    }),
+    [allowRemoteImages, citations, offset, onActivateLink, onOpenCitation]
   )
-  const lineCount = source.split(/\r?\n/u).length
-  const empty = source.trim() === ""
+  const body = React.useMemo(
+    () => renderMarkdown(draft, renderOptions),
+    [draft, renderOptions]
+  )
+  const lineCount = draft.split(/\r?\n/u).length
+  const empty = draft.trim() === ""
 
   return (
-    <div data-slot="markdown-view" className={cn("flex min-w-0 flex-col gap-3", className)}>
+    <div
+      data-slot="markdown-view"
+      data-mode={mode}
+      className={cn(
+        "flex min-w-0 flex-col gap-3",
+        sourceToggle && "rounded-xl border bg-card p-3 text-card-foreground",
+        className
+      )}
+    >
       {sourceToggle ? (
-        <div className="flex items-center justify-between gap-3">
-          <span className="tabular-nums text-xs text-muted-foreground">
-            {lineCount.toLocaleString("zh-CN")} 行
-          </span>
-          <div className="w-36">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">Markdown</span>
+          <div className="flex items-center gap-1.5">
             <SegmentedControl
               aria-label="Markdown 显示方式"
+              className="w-auto"
               selectedKeys={new Set([mode])}
               onSelectionChange={(keys) => {
                 const next = keys.values().next().value
-                if (next === "preview" || next === "source") setMode(next)
+                if (isMarkdownMode(next)) selectMode(next)
               }}
             >
-              <SegmentedControlItem id="preview">预览</SegmentedControlItem>
-              <SegmentedControlItem id="source">源码</SegmentedControlItem>
+              <SegmentedControlItem id="preview" className="px-2 text-xs">
+                预览
+              </SegmentedControlItem>
+              <SegmentedControlItem id="visual" className="px-2 text-xs">
+                可视化
+              </SegmentedControlItem>
+              <SegmentedControlItem id="source" className="px-2 text-xs">
+                源码
+              </SegmentedControlItem>
             </SegmentedControl>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={copied ? "已复制" : "复制源码"}
+              onClick={() => {
+                const clipboard = typeof navigator === "undefined" ? undefined : navigator.clipboard
+                if (clipboard === undefined) return
+                void clipboard.writeText(draft).then(
+                  () => {
+                    setCopied(true)
+                    window.setTimeout(() => setCopied(false), 1400)
+                  },
+                  () => setCopied(false)
+                )
+              }}
+            >
+              {copied ? <CheckIcon /> : <CopyIcon />}
+            </Button>
           </div>
         </div>
       ) : null}
-      {empty ? (
+      {mode === "source" && sourceToggle ? (
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {lineCount.toLocaleString("zh-CN")} 行
+          </span>
+          {onChange ? (
+            <textarea
+              aria-label="Markdown 源码"
+              data-slot="markdown-source"
+              value={draft}
+              onChange={(event) => commit(event.target.value)}
+              className="min-h-40 w-full resize-y rounded-lg bg-muted/70 p-3 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            />
+          ) : (
+            <pre
+              data-slot="markdown-source"
+              className="m-0 overflow-x-auto whitespace-pre-wrap rounded-lg bg-muted/70 p-3 font-mono text-xs text-foreground"
+            >
+              {draft}
+            </pre>
+          )}
+        </div>
+      ) : mode === "visual" && sourceToggle ? (
+        <MarkdownVisualEditor source={draft} onChange={commit} options={renderOptions} />
+      ) : empty ? (
         <p className="m-0 text-sm text-muted-foreground">没有可渲染的 Markdown。</p>
-      ) : mode === "source" && sourceToggle ? (
-        <pre
-          data-slot="markdown-source"
-          className="m-0 overflow-x-auto whitespace-pre-wrap rounded-lg bg-muted/70 p-3 font-mono text-xs text-foreground"
-        >
-          {source}
-        </pre>
       ) : (
         <article
           data-slot="markdown-view-body"
