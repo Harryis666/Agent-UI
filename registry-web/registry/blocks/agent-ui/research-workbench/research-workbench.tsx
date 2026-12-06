@@ -42,6 +42,7 @@ import { ResearchSettings } from "./research-settings"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
 import { fileAddress, filePath, splitFileLocation } from "./document-source"
+import { ResearchTopbar } from "./research-topbar"
 import type {
   ResearchAgent,
   ResearchDetailGuide,
@@ -880,20 +881,45 @@ export function ResearchWorkbench({
   )
 
   /**
-   * 统一单层顶栏 + 三级表面阶梯：
-   * 外框为 `--sidebar` 深框层，主舞台 `stageSurface` 为 `--background` 浅灰抬升抽屉层，
-   * 彻底取消冗余外框顶部黑条；左栏收起（含桌面端 0px）时顶栏左侧自动接管展开与返回。
+   * Kimi 式 L 形一体化应用外壳（App Shell） + 四角圆角内嵌舞台（Inset Stage）：
+   * 外层由 `ResearchSidebar`（左竖臂）与 `ResearchTopbar`（上横臂）共享同一 `--sidebar` 底色、零分隔线连成 L 形外框；
+   * 主舞台 `stageSurface` 为 `--background` 抬升圆角卡片，在真宿主双 Portal 与独立预览页保持完全一致的空间层次。
    */
+  const topbarNode = (
+    <ResearchTopbar
+      demo={demo}
+      sidebarCollapsed={sidebarCollapsed}
+      showSidebarToggle={sidebarCollapsed && !narrow}
+      detailOpen={detailVisible}
+      showDetailToggle={detailAvailable}
+      screen={screen}
+      {...(activeTopic !== undefined ? { topicTitle: activeTopic.title } : {})}
+      {...(secondaryTitle !== undefined ? { pageTitle: secondaryTitle } : {})}
+      {...(secondaryCount !== undefined ? { pageCount: secondaryCount } : {})}
+      {...(lineage !== undefined ? { lineage } : {})}
+      {...(onReturnToParent ? { onReturnToParent } : {})}
+      {...(headerPillConfig !== undefined
+        ? {
+            viewOptions: headerPillConfig.options,
+            activeViewId: headerPillConfig.activeId,
+            onViewChange: headerPillConfig.onChange,
+            viewPillLabel: headerPillConfig.label,
+          }
+        : {})}
+      {...(headerActions !== undefined ? { headerActions } : {})}
+      onToggleSidebar={toggleSidebar}
+      onDetailOpenChange={handleDetailToggle}
+      onExit={() => onExit?.()}
+      {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
+    />
+  )
+
   const stageSurface = (
     <div
       data-slot="research-stage-surface"
       className={cn(
-        "relative flex min-h-0 flex-1 flex-row overflow-hidden bg-background",
-        split
-          ? ""
-          : !narrow && !sidebarCollapsed
-            ? "m-2 ml-0 rounded-2xl border border-border/70 shadow-xs"
-            : "m-1.5 rounded-xl border border-border/70 shadow-xs"
+        "relative flex min-h-0 flex-1 flex-row overflow-hidden rounded-2xl border border-sidebar-border/80 bg-background shadow-xs",
+        !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2"
       )}
     >
       <div
@@ -916,6 +942,7 @@ export function ResearchWorkbench({
           {...(onExit ? { onExit: () => onExit() } : {})}
           demo={demo}
           showPresets={isMainScreen}
+          presetsOnly
           detailOpen={detailVisible}
           detailAvailable={detailAvailable}
           onActiveAgentChange={setAgent}
@@ -1014,6 +1041,7 @@ export function ResearchWorkbench({
       className={frame("relative flex h-full min-h-0 min-w-0 flex-1 flex-col")}
       style={{ containerType: "size", containerName: "stage", colorScheme: colorMode }}
     >
+      {topbarNode}
       {stageSurface}
       {!hasFullOverlay ? settingsModal : null}
       {!hasFullOverlay ? (
@@ -1027,6 +1055,7 @@ export function ResearchWorkbench({
       data-werden-ui=""
       data-theme={skin}
       data-density={density}
+      data-slot="research-sidebar-root"
       style={{ colorScheme: colorMode }}
       className={frame("relative h-full")}
     >
@@ -1085,13 +1114,14 @@ export function ResearchWorkbench({
       className={frame(cn("relative flex h-[820px] w-full flex-row overflow-hidden rounded-2xl border", className))}
     >
       <PortalContainerProvider container={portalEl}>
-        {narrow || sidebarCollapsed ? null : <div className="w-56 shrink-0">{sidebar}</div>}
+        {narrow || sidebarCollapsed ? null : <div className="w-60 shrink-0">{sidebar}</div>}
         <div
           ref={setStageEl}
           data-slot="research-stage"
           className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
           style={{ containerType: "size", containerName: "stage" }}
         >
+          {topbarNode}
           {stageSurface}
         </div>
         {navOpen && narrow ? (

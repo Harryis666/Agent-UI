@@ -39,7 +39,7 @@ interface NavEntry {
   icon: LucideIcon
 }
 
-/** 左侧栏核心入口（严格按 Agent 工作台模板尺寸与间距，暂不放课题树）。 */
+/** 左侧栏四个核心入口（与 L 形外框顶栏同底色无缝衔接，不放课题树）。 */
 const MAIN_ENTRIES: NavEntry[] = [
   { screen: "home", label: "对话", icon: MessageSquareIcon },
   { screen: "capabilities", label: "智能体", icon: BotIcon },
@@ -56,13 +56,6 @@ const USER_STATUSES = [
 ] as const
 
 type UserStatusId = (typeof USER_STATUSES)[number]["id"]
-
-/** 与 Agent 工作台模板 SidebarMenuButton (size="sm" / default) 一致的按钮密度。 */
-const navRowClass =
-  "flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none [&>svg]:size-4 [&>svg]:shrink-0"
-
-const activeNavRowClass =
-  "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
 
 function isChatScreen(screen: ResearchScreen): boolean {
   return CHAT_SCREENS.includes(screen)
@@ -96,7 +89,7 @@ function ResearchSidebar({
     }
   }
 
-  // 折叠态（宿主 56px 窄轨）：顶部保留展开键，底部左下角常驻「返回 DSH 对话」快捷出口。
+  // 折叠态（宿主 56px 窄轨）：顶部 48px 与 L 形外框顶栏同基线对齐，左下角常驻返回出口。
   if (collapsed) {
     return (
       <nav
@@ -104,11 +97,11 @@ function ResearchSidebar({
         data-collapsed=""
         aria-label="科研工作台导航（已收起）"
         className={cn(
-          "flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-between bg-sidebar py-2 text-sidebar-foreground",
+          "flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-between bg-sidebar pb-2.5 text-sidebar-foreground select-none",
           className
         )}
       >
-        <div>
+        <div className="flex h-12 shrink-0 items-center justify-center">
           {onToggleSidebar ? (
             <button
               type="button"
@@ -116,7 +109,7 @@ function ResearchSidebar({
               title="展开左栏"
               data-slot="research-sidebar-expand"
               onClick={onToggleSidebar}
-              className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-xl text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
             >
               <PanelLeftOpenIcon aria-hidden className="size-4" />
             </button>
@@ -124,11 +117,11 @@ function ResearchSidebar({
         </div>
         <button
           type="button"
-          aria-label="返回 DSH 对话"
+          aria-label="返回 DSH"
           title="返回 DSH 对话"
           data-slot="research-sidebar-exit"
           onClick={onExit}
-          className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+          className="flex size-8 cursor-pointer items-center justify-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
         >
           <CornerUpLeftIcon aria-hidden className="size-4" />
         </button>
@@ -141,16 +134,16 @@ function ResearchSidebar({
       data-slot="research-sidebar"
       aria-label="科研工作台导航"
       className={cn(
-        "flex h-full min-h-0 w-full min-w-0 flex-col bg-sidebar text-sidebar-foreground",
+        "flex h-full min-h-0 w-full min-w-0 flex-col bg-sidebar text-sidebar-foreground select-none",
         className
       )}
     >
       {showHeaderToggle ? (
-        <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-3 pt-1">
-          <span className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-sidebar-foreground">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3.5">
+          <span className="flex min-w-0 items-center gap-2.5 text-sm font-semibold tracking-tight text-sidebar-foreground">
             <span
               aria-hidden
-              className="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground"
+              className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-2xs"
             >
               <FlaskConicalIcon className="size-3.5" />
             </span>
@@ -163,7 +156,7 @@ function ResearchSidebar({
               title="收起左栏"
               data-slot="research-sidebar-collapse"
               onClick={onToggleSidebar}
-              className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+              className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
             >
               <PanelLeftCloseIcon aria-hidden className="size-4" />
             </button>
@@ -171,7 +164,7 @@ function ResearchSidebar({
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 py-2">
         <ul className="flex w-full min-w-0 flex-col gap-1">
           {MAIN_ENTRIES.map((entry) => {
             const Icon = entry.icon
@@ -188,10 +181,31 @@ function ResearchSidebar({
                   data-screen={entry.screen}
                   data-active={active ? "" : undefined}
                   onClick={() => onScreenChange(entry.screen)}
-                  className={cn(navRowClass, active && activeNavRowClass)}
+                  className={cn(
+                    "group flex h-10 w-full min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl px-2.5 text-left text-sm outline-none transition-all focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none",
+                    active
+                      ? "bg-card/95 font-medium text-card-foreground shadow-xs ring-1 ring-sidebar-border/85 dark:bg-sidebar-accent dark:text-sidebar-accent-foreground"
+                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground"
+                  )}
                 >
-                  <Icon aria-hidden />
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex size-6.5 shrink-0 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none",
+                      active
+                        ? "bg-primary/12 text-primary dark:bg-primary/20"
+                        : "bg-sidebar-accent/65 text-muted-foreground group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground"
+                    )}
+                  >
+                    <Icon className="size-4" />
+                  </span>
                   <span className="truncate">{entry.label}</span>
+                  {active ? (
+                    <span
+                      aria-hidden
+                      className="ml-auto size-1.5 shrink-0 rounded-full bg-primary/80"
+                    />
+                  ) : null}
                 </button>
               </li>
             )
@@ -201,13 +215,14 @@ function ResearchSidebar({
 
       <div
         data-slot="research-sidebar-footer"
-        className="flex shrink-0 flex-col gap-1 p-2"
+        className="flex shrink-0 flex-col gap-1.5 px-2.5 pt-1 pb-2.5"
       >
         <button
           type="button"
+          aria-label="返回 DSH"
           data-slot="research-sidebar-exit"
           onClick={onExit}
-          className="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+          className="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl px-2.5 text-left text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent/75 hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
         >
           <CornerUpLeftIcon aria-hidden className="size-3.5 shrink-0" />
           <span className="truncate">返回 DSH 对话</span>
@@ -219,7 +234,7 @@ function ResearchSidebar({
               type="button"
               aria-label="打开用户菜单"
               data-slot="research-sidebar-user-trigger"
-              className="flex h-10 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-xl px-2 text-left text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+              className="flex h-11 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-2xl bg-sidebar-accent/55 px-2.5 text-left text-sidebar-foreground ring-1 ring-sidebar-border/65 outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
             >
               <span
                 aria-hidden
@@ -239,6 +254,9 @@ function ResearchSidebar({
               </span>
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {userName}
+              </span>
+              <span className="hidden max-w-20 shrink-0 truncate rounded-md bg-card/75 px-1.5 py-0.5 text-xs text-muted-foreground ring-1 ring-sidebar-border/60 dark:bg-background/60">
+                {userRole}
               </span>
               <MoreHorizontalIcon
                 aria-hidden
