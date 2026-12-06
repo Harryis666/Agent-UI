@@ -1486,6 +1486,8 @@ export interface ComposerPanelProps {
   }) => void
   onStop?: () => void
   status?: "idle" | "streaming"
+  /** Permit steering/queue submissions while an assistant turn is streaming. */
+  allowSubmitWhileStreaming?: boolean
   placeholder?: string
   /** 顶部环境耳标；传 null 可隐藏 */
   statusTab?: React.ReactNode | null
@@ -1542,6 +1544,7 @@ export function ComposerPanel({
   onSubmit,
   onStop,
   status = "idle",
+  allowSubmitWhileStreaming = false,
   placeholder = "输入任务指令，输入 @ 引用分身或课题，输入 / 唤起工作流技能…",
   statusTab,
   folders,
@@ -1603,7 +1606,7 @@ export function ComposerPanel({
     (text.trim().length > 0 ||
       references.length > 0 ||
       attachments.length > 0) &&
-    !isStreaming
+    (allowSubmitWhileStreaming || !isStreaming)
 
   // 自适应多行高度 (1 行起步，最高 200px)
   React.useLayoutEffect(() => {
@@ -1878,7 +1881,7 @@ export function ComposerPanel({
               }}
             />
 
-            {isStreaming ? (
+            {isStreaming && !allowSubmitWhileStreaming ? (
               <Button
                 type="button"
                 variant="destructive"
@@ -1890,16 +1893,30 @@ export function ComposerPanel({
                 <SquareIcon className="size-3.5 fill-current" />
               </Button>
             ) : (
-              <Button
-                type="button"
-                size="icon-sm"
-                disabled={!canSend}
-                aria-label="发送消息"
-                onClick={handleSend}
-                className="rounded-full"
-              >
-                <ArrowUpIcon className="size-4" />
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  disabled={!canSend}
+                  aria-label="发送消息"
+                  onClick={handleSend}
+                  className="rounded-full"
+                >
+                  <ArrowUpIcon className="size-4" />
+                </Button>
+                {isStreaming ? (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon-sm"
+                    aria-label="停止生成"
+                    onClick={onStop}
+                    className="rounded-full"
+                  >
+                    <SquareIcon className="size-3.5 fill-current" />
+                  </Button>
+                ) : null}
+              </>
             )}
           </div>
         </div>
