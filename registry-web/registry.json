@@ -2938,6 +2938,12 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-research-experiment-detail",
+        "block-research-idea-detail",
+        "block-research-manuscript-detail",
+        "block-research-paper-detail",
+        "block-research-record-detail",
+        "block-research-survey-detail",
         "block-research-types",
         "button",
         "empty",
@@ -2992,6 +2998,23 @@
       ]
     },
     {
+      "name": "block-research-experiment-detail",
+      "type": "registry:block",
+      "title": "block-research-experiment-detail",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-reading",
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-experiment-detail.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-experiment-detail.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-home",
       "type": "registry:block",
       "title": "block-research-home",
@@ -3008,6 +3031,23 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-home.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-home.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-idea-detail",
+      "type": "registry:block",
+      "title": "block-research-idea-detail",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-reading",
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-idea-detail.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-idea-detail.tsx"
         }
       ]
     },
@@ -3030,6 +3070,26 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-library.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-library.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-manuscript-detail",
+      "type": "registry:block",
+      "title": "block-research-manuscript-detail",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-reading",
+        "block-research-types",
+        "button",
+        "input",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-manuscript-detail.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-manuscript-detail.tsx"
         }
       ]
     },
@@ -3094,6 +3154,30 @@
       ]
     },
     {
+      "name": "block-research-paper-detail",
+      "type": "registry:block",
+      "title": "block-research-paper-detail",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-reading",
+        "block-research-types",
+        "button",
+        "collapsible",
+        "empty",
+        "input",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-paper-detail.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-paper-detail.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-profile",
       "type": "registry:block",
       "title": "block-research-profile",
@@ -3106,6 +3190,41 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-profile.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-profile.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-reading",
+      "type": "registry:block",
+      "title": "block-research-reading",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types",
+        "citation-badge",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-reading.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-reading.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-record-detail",
+      "type": "registry:block",
+      "title": "block-research-record-detail",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-record-detail.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-record-detail.tsx"
         }
       ]
     },
@@ -3193,6 +3312,24 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-skill-hub.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-skill-hub.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-survey-detail",
+      "type": "registry:block",
+      "title": "block-research-survey-detail",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-reading",
+        "block-research-types",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-survey-detail.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-survey-detail.tsx"
         }
       ]
     },

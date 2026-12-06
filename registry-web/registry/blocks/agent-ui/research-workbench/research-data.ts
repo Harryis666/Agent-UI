@@ -2,13 +2,19 @@ import type {
   CapabilityModule,
   ReadinessCheck,
   ResearchAgent,
+  ResearchCite,
   ResearchDetailTab,
   ResearchDossierMetrics,
+  ResearchExperimentBody,
+  ResearchIdeaBody,
+  ResearchManuscriptBody,
+  ResearchPaper,
+  ResearchPaperBody,
+  ResearchSurveyBody,
   ResearchEdge,
   ResearchGraphNode,
   ResearchInspiration,
   ResearchMaterial,
-  ResearchPaper,
   ResearchQuickAction,
   ResearchRetrieval,
   ResearchSkillEntry,
@@ -209,6 +215,16 @@ export const DEMO_GRAPH_NODES: ResearchGraphNode[] = [
     x: 200,
     y: 220,
   },
+  {
+    id: "node-manuscript",
+    topicId: "topic-aero",
+    title: "前缘钝化对照论文",
+    kind: "manuscript",
+    state: "idle",
+    sessionCount: 1,
+    x: 440,
+    y: 180,
+  },
 ]
 
 export const DEMO_QUICK_ACTIONS: ResearchQuickAction[] = [
@@ -341,6 +357,284 @@ export const DEMO_CHECKS: ReadinessCheck[] = [
   { id: "check-parse", label: "解析服务", status: "failed", detail: "解析服务没有响应。导入的 PDF 暂时不能变成可引用的段落。" },
 ]
 
+const HEAT_CITE: ResearchCite = {
+  id: "heat",
+  shortName: "Zhang 2021",
+  line: 8,
+  page: 4,
+  state: "verified",
+  quote: "半径从 0.5 mm 增至 3.0 mm 时，驻点峰值热流下降约 38%–45%。",
+  address: "werden:paper/tab-paper",
+}
+
+const WANG_CITE: ResearchCite = {
+  id: "wang",
+  shortName: "Wang 2023",
+  line: 3,
+  page: 7,
+  state: "abstract_only",
+  quote: "公开摘要提到升阻比损失，全文还没有解析。",
+  address: "werden:paper/paper-blunted",
+}
+
+const DEMO_CITES: Record<string, ResearchCite> = {
+  heat: HEAT_CITE,
+  wang: WANG_CITE,
+}
+
+const HEATING_LINES = [
+  "摘要",
+  "本文在马赫 6 暂冲式风洞中测量了乘波体前缘驻点热流。",
+  "",
+  "实验矩阵",
+  "四组前缘半径：0.5、1.0、2.0、3.0 mm。",
+  "",
+  "热流曲线",
+  "半径从 0.5 mm 增至 3.0 mm 时，驻点峰值热流下降约 38%–45%。",
+  "",
+  "误差带",
+  "第 4 页图 3 给出无量纲斯坦顿数曲线。",
+]
+
+const DEMO_PAPER_CARD: ResearchPaperBody = {
+  authors: "Zhang, Li",
+  year: 2021,
+  initialView: "card",
+  steps: [
+    { id: "metadata", label: "元数据", state: "done" },
+    { id: "pdf", label: "PDF", state: "done" },
+    { id: "md", label: "全文 MD", state: "done" },
+    { id: "wiki", label: "Wiki 页", state: "current" },
+  ],
+  lines: HEATING_LINES,
+  excerpt: HEATING_LINES.slice(0, 2),
+  outline: [
+    { title: "摘要", line: 1 },
+    { title: "实验矩阵", line: 4 },
+    { title: "热流曲线", line: 7 },
+    { title: "误差带", line: 10 },
+  ],
+  sections: [
+    {
+      id: "journal",
+      title: "期刊与指标",
+      fields: [
+        { label: "期刊", value: "AIAA Journal" },
+        { label: "年份", value: "2021" },
+      ],
+    },
+    {
+      id: "info",
+      title: "信息",
+      fields: [
+        { label: "作者", value: "Zhang, Li" },
+        { label: "类型", value: "期刊论文" },
+      ],
+    },
+    {
+      id: "abstract",
+      title: "摘要",
+      text: "马赫 6 风洞中，前缘钝化半径增大后驻点热流下降，升阻比同时损失。",
+    },
+    { id: "references", title: "引用", emptyText: "当前缓存暂无引用记录。" },
+    { id: "citedby", title: "施引", emptyText: "当前缓存暂无施引记录。" },
+    { id: "notes", title: "笔记", text: "第 8 行是热流下降区间，调研报告引用这一行。" },
+    { id: "attachments", title: "附件", emptyText: "还没有关联本地 PDF。" },
+    { id: "tags", title: "标签", text: "乘波体 · 前缘钝化" },
+  ],
+}
+
+const DEMO_BLUNTED_CARD: ResearchPaperBody = {
+  authors: "Wang et al.",
+  year: 2023,
+  initialView: "card",
+  steps: [
+    { id: "metadata", label: "元数据", state: "done" },
+    { id: "pdf", label: "PDF", state: "done" },
+    { id: "md", label: "全文 MD", state: "current" },
+    { id: "wiki", label: "Wiki 页", state: "pending" },
+  ],
+  sections: [
+    {
+      id: "info",
+      title: "信息",
+      fields: [
+        { label: "作者", value: "Wang et al." },
+        { label: "期刊", value: "Acta Astronautica" },
+        { label: "年份", value: "2023" },
+      ],
+    },
+    { id: "abstract", title: "摘要", text: "公开摘要提到升阻比损失。全文还没有解析成可定位的行。" },
+  ],
+}
+
+const DEMO_SURVEY: ResearchSurveyBody = {
+  statusLabel: "进行中",
+  updatedLabel: "2026-12-04",
+  cites: DEMO_CITES,
+  sections: [
+    {
+      id: "question",
+      title: "研究问题",
+      level: 1,
+      paragraphs: [
+        "前缘钝化能降热，但会损失升阻比。下面两处数字都回到解析稿的行。",
+      ],
+    },
+    {
+      id: "heat",
+      title: "热流",
+      level: 1,
+      paragraphs: [
+        "马赫 6 下，半径从 0.5 mm 增至 3.0 mm，驻点峰值热流下降约 38%–45% [[cite:heat]]。",
+      ],
+    },
+    {
+      id: "ld",
+      title: "升阻比",
+      level: 1,
+      paragraphs: [
+        "另一篇目前只有摘要，升阻比损失还不能对到具体行 [[cite:wang]]。",
+      ],
+    },
+  ],
+  references: [
+    {
+      id: "ref-heat",
+      title: "Waverider leading-edge heating",
+      meta: "Zhang, Li · AIAA Journal · 2021",
+      state: "in-library",
+      address: "werden:paper/tab-paper",
+    },
+    {
+      id: "ref-wang",
+      title: "Blunted waveriders at Mach 6",
+      meta: "Wang et al. · Acta Astronautica · 2023",
+      state: "in-library",
+      note: "全文尚未解析。",
+      address: "werden:paper/paper-blunted",
+    },
+    {
+      id: "ref-chen",
+      title: "Infrared thermography in hypersonic tunnels",
+      meta: "Chen, Zhou · 2019",
+      state: "missing",
+      note: "题录缺 DOI，暂时不能打开资料卡。",
+    },
+  ],
+}
+
+const DEMO_MANUSCRIPT: ResearchManuscriptBody = {
+  cites: DEMO_CITES,
+  venueName: "AIAA Journal",
+  storyline:
+    "先用已读文献把热流下降和升阻比损失放在同一段里 [[cite:heat]]，再决定风洞对照要测哪几个半径。",
+  candidates: [
+    {
+      id: "aiaa",
+      name: "AIAA Journal",
+      publisher: "AIAA",
+      issn: "0001-1452",
+      matchScore: 86,
+      reasons: ["同题的热流实验多发在这里。"],
+      reviewCycle: "约 4 个月",
+      cover: "missing",
+    },
+    {
+      id: "acta",
+      name: "Acta Astronautica",
+      publisher: "Elsevier",
+      matchScore: 71,
+      reasons: ["乘波体总体设计的文章更常见。"],
+      cover: "missing",
+    },
+  ],
+  sections: [
+    {
+      id: "intro",
+      title: "引言",
+      level: 1,
+      paragraphs: [
+        "前缘钝化的热流收益已经有行级出处 [[cite:heat]]。这一节只陈述要比较的量。",
+      ],
+    },
+    {
+      id: "method",
+      title: "方法",
+      level: 1,
+      paragraphs: ["对照 0.5 mm 与 3.0 mm 两组前缘，马赫 6，同一迎角。"],
+    },
+  ],
+}
+
+const DEMO_IDEA: ResearchIdeaBody = {
+  overall: 7.25,
+  reason:
+    "热流下降有第 8 行原文，升阻比损失还只有摘要，所以证据度低于重要性和新颖性。可行性按现有风洞能做来打。",
+  content:
+    "猜想：把前缘半径限制在 1.5 mm 以内，可以保住大部分升阻比，同时把驻点热流降到可接受的区间 [[cite:heat]]。",
+  cites: DEMO_CITES,
+  scores: [
+    { key: "importance", label: "重要性", hint: "这个问题值不值得做", value: 8 },
+    { key: "originality", label: "新颖性", hint: "与已有工作的差别", value: 7 },
+    { key: "difficulty", label: "可行性", hint: "可执行性与所需资源（10 = 最好做）", value: 8 },
+    { key: "evidence", label: "证据度", hint: "现有支撑有多硬", value: 6 },
+  ],
+}
+
+const DEMO_EXPERIMENT: ResearchExperimentBody = {
+  cites: DEMO_CITES,
+  plan: "为什么做：核对 [[cite:heat]] 的热流区间。怎么做：马赫 6，两组半径。停的标准：两组斯坦顿数曲线都记下。",
+  processNote: "没有接入设备。下面是已经记下的过程，不是实时监控。",
+  records: [
+    { id: "rec-1", time: "09:12", title: "模型安装", detail: "0.5 mm 前缘已装上，等待吹风。" },
+    { id: "rec-2", time: "09:40", title: "第一组吹风", detail: "马赫 6，记录驻点热流。" },
+  ],
+  result: "0.5 mm 与 3.0 mm 的热流差和文献第 8 行同一方向。曲线见关联图表，原始读数见关联数据集。",
+  links: [
+    {
+      id: "link-chart",
+      title: "驻点热流随半径",
+      kind: "chart",
+      address: "werden:chart/chart-heat",
+      note: "演示预览，不是绘图引擎的渲染产物。",
+    },
+    {
+      id: "link-chart-plan",
+      title: "升阻比曲线",
+      kind: "chart",
+      address: "werden:chart/chart-ld",
+      note: "尚未渲染。",
+    },
+    {
+      id: "link-chart-fail",
+      title: "误差带",
+      kind: "chart",
+      address: "werden:chart/chart-error",
+      note: "渲染失败。",
+    },
+    {
+      id: "link-data",
+      title: "两组工况读数",
+      kind: "dataset",
+      address: "werden:dataset/dataset-runs",
+    },
+  ],
+}
+
+export const DEMO_NODE_TAB_ID: Record<string, string> = {
+  "node-survey": "tab-survey",
+  "node-idea": "tab-idea",
+  "node-experiment": "tab-experiment",
+  "node-manuscript": "tab-manuscript",
+}
+
+export function libraryPaperTab(paper: ResearchPaper): ResearchDetailTab | undefined {
+  if (paper.id === "paper-heating") return DEMO_DETAIL_TABS.find((tab) => tab.id === "tab-paper")
+  if (paper.id === "paper-blunted") return DEMO_DETAIL_TABS.find((tab) => tab.id === "tab-blunted")
+  return undefined
+}
+
 export const DEMO_DETAIL_TABS: ResearchDetailTab[] = [
   {
     id: "tab-survey",
@@ -415,6 +709,7 @@ export const DEMO_DETAIL_TABS: ResearchDetailTab[] = [
       },
     ],
     citation: "乘波体前缘钝化气动热与升阻比权衡调研综述 (v2)，含 3 条可回溯 SourceAnchor。",
+    survey: DEMO_SURVEY,
   },
   {
     id: "tab-paper",
@@ -439,6 +734,96 @@ export const DEMO_DETAIL_TABS: ResearchDetailTab[] = [
       },
     ],
     citation: "Zhang, Li. Waverider leading-edge heating. AIAA Journal, 2021.",
+    paper: DEMO_PAPER_CARD,
+  },
+  {
+    id: "tab-blunted",
+    kind: "paper",
+    address: "werden:paper/paper-blunted",
+    title: "Blunted waveriders at Mach 6",
+    sourceLabel: "Wang et al. · Acta Astronautica · 2023",
+    citation: "Wang et al. Blunted waveriders at Mach 6. Acta Astronautica, 2023.",
+    paper: DEMO_BLUNTED_CARD,
+  },
+  {
+    id: "tab-idea",
+    kind: "idea",
+    address: "werden:idea/node-idea",
+    title: "小半径钝化猜想",
+    idea: DEMO_IDEA,
+  },
+  {
+    id: "tab-experiment",
+    kind: "experiment",
+    address: "werden:experiment/node-experiment",
+    title: "马赫 6 风洞对照",
+    experiment: DEMO_EXPERIMENT,
+  },
+  {
+    id: "tab-manuscript",
+    kind: "manuscript",
+    address: "werden:manuscript/node-manuscript",
+    title: "前缘钝化对照论文",
+    manuscript: DEMO_MANUSCRIPT,
+  },
+  {
+    id: "tab-chart",
+    kind: "chart",
+    address: "werden:chart/chart-heat",
+    title: "驻点热流随半径",
+    chart: {
+      status: "ready",
+      caption: "四组前缘半径的驻点热流相对值。演示预览，不是绘图引擎的渲染产物。",
+      statusDetail: "文献仓里 ready 才取渲染图。这里用演示数列代替，避免把未渲染画成已完成。",
+      series: [
+        { label: "0.5", value: 100 },
+        { label: "1.0", value: 82 },
+        { label: "2.0", value: 68 },
+        { label: "3.0", value: 58 },
+      ],
+    },
+  },
+  {
+    id: "tab-chart-plan",
+    kind: "chart",
+    address: "werden:chart/chart-ld",
+    title: "升阻比曲线",
+    chart: {
+      status: "planning",
+      caption: "升阻比随前缘半径的变化还没有画出来。",
+      statusDetail: "规划中。没有渲染结果，不能当成已经画好的图。",
+    },
+  },
+  {
+    id: "tab-chart-fail",
+    kind: "chart",
+    address: "werden:chart/chart-error",
+    title: "误差带",
+    chart: {
+      status: "failed",
+      caption: "误差带这次没有画成。",
+      statusDetail: "渲染失败。下面没有图，也不拿旧图顶上。",
+    },
+  },
+  {
+    id: "tab-dataset",
+    kind: "dataset",
+    address: "werden:dataset/dataset-runs",
+    title: "两组工况读数",
+    dataset: {
+      totalRows: 2,
+      previewLimit: 100,
+      fields: [
+        { name: "radius_mm", type: "number", note: "前缘半径" },
+        { name: "mach", type: "number" },
+        { name: "heat_flux", type: "number", note: "相对 0.5 mm" },
+      ],
+      rows: [
+        ["radius_mm", "mach", "heat_flux"],
+        ["0.5", "6", "100"],
+        ["3.0", "6", "58"],
+      ],
+    },
   },
 ]
 

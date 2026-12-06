@@ -12,6 +12,8 @@ import {
   DEMO_AGENTS,
   DEMO_CHECKS,
   DEMO_DETAIL_TABS,
+  DEMO_NODE_TAB_ID,
+  libraryPaperTab,
   DEMO_DOSSIER_HEADLINE,
   DEMO_DOSSIER_INTERESTS,
   DEMO_EDGES,
@@ -41,6 +43,7 @@ import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
+import { focusPaperTab, upsertDetailTab } from "./research-types"
 import type {
   ResearchAgent,
   ResearchDetailGuide,
@@ -101,7 +104,9 @@ function detailKindFor(kind: ResearchNodeKind | "topic"): ResearchDetailTab["kin
     case "idea":
       return "idea"
     case "experiment":
+      return "experiment"
     case "manuscript":
+      return "manuscript"
     case "patent":
     case "deck":
     case "topic":
@@ -332,22 +337,23 @@ export function ResearchWorkbench({
     setNavOpen(false)
   }
 
+  const STAGE_KINDS = new Set<ResearchDetailTab["kind"]>([
+    "manuscript",
+    "idea",
+    "experiment",
+    "chart",
+    "dataset",
+  ])
+
   /** 打开一个页签；同一内容已开则聚焦。`replaceId` 指定就地替换的页签。 */
   function openTab(tab: ResearchDetailTab, replaceId?: string) {
-    const existing = detailTabs.find((item) => sameContent(item, tab))
-    if (existing !== undefined) {
-      const rest = replaceId !== undefined && replaceId !== existing.id
-        ? detailTabs.filter((item) => item.id !== replaceId)
-        : detailTabs
-      if (rest !== detailTabs) setTabs(rest)
-      setActiveTab(existing.id)
-    } else if (replaceId !== undefined && detailTabs.some((item) => item.id === replaceId)) {
-      setTabs(detailTabs.map((item) => (item.id === replaceId ? tab : item)))
-      setActiveTab(tab.id)
-    } else {
-      setTabs([...detailTabs, tab])
-      setActiveTab(tab.id)
-    }
+    const base = replaceId !== undefined
+      ? detailTabs.filter((item) => item.id !== replaceId || sameContent(item, tab))
+      : detailTabs
+    const placed = upsertDetailTab(base, tab)
+    setTabs(placed.tabs)
+    setActiveTab(placed.activeId)
+    if (STAGE_KINDS.has(tab.kind)) setDetailMode("full")
     setDetailOpen(true)
   }
 
@@ -373,13 +379,24 @@ export function ResearchWorkbench({
   /** 演示路由：`werden:<kind>/<id>` 落到演示页签。外部先拿到机会。 */
   function openAddress(address: string) {
     if (onOpenAddress?.(address) === true) return
+    const [path, hash] = address.split("#")
+    const base = path ?? address
+    const line = hash?.startsWith("L") ? Number(hash.slice(1)) : undefined
     const tab = DEMO_DETAIL_TABS.find(
-      (item) => item.address === address || address.endsWith(`/${item.id}`)
+      (item) => item.address === base || base.endsWith(`/${item.id}`)
     )
-    if (tab !== undefined) openTab(tab)
+    if (tab === undefined) return
+    if (line !== undefined && Number.isFinite(line)) openTab(focusPaperTab(tab, line))
+    else openTab(tab)
   }
 
   function openNode(nodeId: string) {
+    const presetId = DEMO_NODE_TAB_ID[nodeId]
+    const preset = DEMO_DETAIL_TABS.find((item) => item.id === presetId)
+    if (preset !== undefined) {
+      openTab(preset)
+      return
+    }
     const node = graphNodes.find((item) => item.id === nodeId)
     openTab({
       id: `node-${nodeId}`,
@@ -419,6 +436,21 @@ export function ResearchWorkbench({
   }
 
   function openPaper(paperId: string) {
+    const preset = libraryPaperTab(
+      papers.find((item) => item.id === paperId) ?? {
+        id: paperId,
+        title: "论文",
+        authors: "",
+        venue: "",
+        year: 0,
+        stage: "needs-fulltext",
+        topicIds: [],
+      }
+    )
+    if (preset !== undefined) {
+      openTab(preset)
+      return
+    }
     const paper = papers.find((item) => item.id === paperId)
     openTab({
       id: `paper-${paperId}`,

@@ -29,6 +29,12 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/registry/ui/empty"
+import { ChartDetail, DatasetDetail } from "./research-record-detail"
+import { ExperimentDetail } from "./research-experiment-detail"
+import { IdeaDetail } from "./research-idea-detail"
+import { ManuscriptDetail } from "./research-manuscript-detail"
+import { PaperDetail } from "./research-paper-detail"
+import { SurveyDetail } from "./research-survey-detail"
 import type {
   ResearchDetailGuide,
   ResearchDetailProps,
@@ -76,6 +82,14 @@ function tabKindLabel(kind: ResearchDetailTab["kind"]): string {
       return "素材"
     case "idea":
       return "想法"
+    case "manuscript":
+      return "稿件"
+    case "experiment":
+      return "实验"
+    case "chart":
+      return "图表"
+    case "dataset":
+      return "数据集"
     default:
       return "详情"
   }
@@ -686,6 +700,27 @@ export function ResearchDetail({
           topics={topics}
         />
       )
+    }
+    if (tab.kind === "survey" && tab.survey !== undefined) {
+      return <SurveyDetail tab={tab} onOpen={(address) => onOpenAddress?.(address)} />
+    }
+    if (tab.kind === "paper" && tab.paper !== undefined) {
+      return <PaperDetail tab={tab} />
+    }
+    if (tab.kind === "idea" && tab.idea !== undefined) {
+      return <IdeaDetail tab={tab} onOpen={(address) => onOpenAddress?.(address)} />
+    }
+    if (tab.kind === "manuscript" && tab.manuscript !== undefined) {
+      return <ManuscriptDetail tab={tab} onOpen={(address) => onOpenAddress?.(address)} />
+    }
+    if (tab.kind === "experiment" && tab.experiment !== undefined) {
+      return <ExperimentDetail tab={tab} onOpen={(address) => onOpenAddress?.(address)} />
+    }
+    if (tab.kind === "chart" && tab.chart !== undefined) {
+      return <ChartDetail tab={tab} />
+    }
+    if (tab.kind === "dataset" && tab.dataset !== undefined) {
+      return <DatasetDetail tab={tab} />
     }
     if (
       tab.kind === "survey" ||

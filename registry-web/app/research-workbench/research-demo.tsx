@@ -26,6 +26,7 @@ import {
   DEMO_TOPICS,
 } from "@/registry/blocks/agent-ui/research-workbench/research-data"
 import { ResearchWorkbench } from "@/registry/blocks/agent-ui/research-workbench/research-workbench"
+import { focusPaperTab, upsertDetailTab } from "@/registry/blocks/agent-ui/research-workbench/research-types"
 import type {
   ResearchDetailGuide,
   ResearchDetailTab,
@@ -49,9 +50,33 @@ const DEMO_PLUGIN_GUIDES: ResearchDetailGuide[] = [
     id: "lit:paper",
     kind: "paper",
     label: "论文精读",
-    description: "原页定位与四态出处核验",
+    description: "资料卡，全文阅读可滚到解析稿的行",
     iconName: "paper",
     order: 25,
+  },
+  {
+    id: "lit:idea",
+    kind: "idea",
+    label: "选题",
+    description: "打分和原因，以及这条 Idea 的内容",
+    iconName: "idea",
+    order: 26,
+  },
+  {
+    id: "lit:experiment",
+    kind: "experiment",
+    label: "实验",
+    description: "方案、过程、结果",
+    iconName: "file",
+    order: 27,
+  },
+  {
+    id: "lit:manuscript",
+    kind: "manuscript",
+    label: "写论文",
+    description: "故事线、选刊、写作",
+    iconName: "file",
+    order: 28,
   },
   {
     id: "lit:search",
@@ -64,8 +89,8 @@ const DEMO_PLUGIN_GUIDES: ResearchDetailGuide[] = [
 ]
 
 function resolveDemoGuide(guide: ResearchDetailGuide): ResearchDetailTab | undefined {
-  if (guide.kind === "survey") return DEMO_DETAIL_TABS.find((tab) => tab.kind === "survey")
-  if (guide.kind === "paper") return DEMO_DETAIL_TABS.find((tab) => tab.kind === "paper")
+  const preset = DEMO_DETAIL_TABS.find((tab) => tab.kind === guide.kind)
+  if (preset !== undefined) return preset
   return {
     id: `plugin-${guide.id}`,
     kind: guide.kind,
@@ -89,6 +114,8 @@ const DEMO_CITATIONS: Record<string, CitationAnchorItem> = {
     index: 1,
     paperTitle: "Waverider leading-edge heating and L/D trade-off",
     authorsYear: "Anderson et al., 2024",
+    shortName: "Zhang 2021",
+    line: 8,
     page: 4,
     quote:
       "Increasing leading-edge radius from R = 0.5 mm to R = 2.0 mm at Mach 6 reduces peak stagnation heat flux by 41%, while inviscid-viscous L/D drops from 4.82 to 4.39 (-8.9%).",
@@ -331,8 +358,14 @@ const LITERATURE_CHILD_MESSAGES: AgentThreadMessage[] = [
 ]
 
 function tabForHref(href: string): ResearchDetailTab | undefined {
-  const id = href.split("/").pop()
-  return DEMO_DETAIL_TABS.find((tab) => tab.id === id)
+  const path = href.split("#")[0] ?? href
+  const hash = href.split("#")[1]
+  const id = path.split("/").pop()
+  const tab = DEMO_DETAIL_TABS.find((item) => item.id === id || item.address === path)
+  const line = hash?.startsWith("L") ? Number(hash.slice(1)) : undefined
+  if (tab === undefined) return undefined
+  if (line !== undefined && Number.isFinite(line)) return focusPaperTab(tab, line)
+  return tab
 }
 
 export function ResearchWorkbenchDemo({ className }: { className?: string }) {
@@ -370,9 +403,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   }, [])
 
   function openTab(tab: ResearchDetailTab) {
-    setTabs((current) =>
-      current.some((item) => item.id === tab.id) ? current : [...current, tab]
-    )
+    setTabs((current) => upsertDetailTab(current, tab).tabs)
     setActiveTabId(tab.id)
     setDetailOpen(true)
   }
@@ -393,12 +424,14 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   }
 
   function handleOpenCitation(citation: CitationAnchorItem) {
-    const target =
-      (citation.address ? tabForHref(citation.address) : undefined) ??
-      DEMO_DETAIL_TABS.find((t) =>
-        citation.page !== undefined ? t.kind === "paper" : t.kind === "survey"
-      )
-    if (target) openTab(target)
+    const addressed = citation.address !== undefined ? tabForHref(citation.address) : undefined
+    const fallback = DEMO_DETAIL_TABS.find((item) =>
+      citation.page !== undefined ? item.kind === "paper" : item.kind === "survey"
+    )
+    const target = addressed ?? fallback
+    if (target === undefined) return
+    const line = citation.line
+    openTab(line !== undefined ? focusPaperTab(target, line) : target)
   }
 
   function handleOpenSubagentSession(dispatch: SubagentDispatchItem) {
