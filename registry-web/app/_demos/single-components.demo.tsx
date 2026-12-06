@@ -76,6 +76,7 @@ import {
   ToolCallCard,
   type ToolCallStatus,
 } from "@/registry/ui/tool-call-card"
+import { ToolCallTree } from "@/registry/ui/tool-call-tree"
 import { CitationBadge } from "@/registry/ui/citation-badge"
 import { TurnDeliverableCard } from "@/registry/ui/deliverable-card"
 import { LiteratureToolCard } from "@/registry/ui/literature-tool-card"
@@ -1514,6 +1515,83 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   onDecision={(decision) => handleToolApproval(decision)}
 />`,
     render: () => <ToolCallCardMicro />,
+  },
+  {
+    id: "single-tool-call-tree",
+    title: "按工具名分发的调用树",
+    registryName: "tool-call-tree",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/tool-call-tree.tsx",
+    description: "read、grep、bash、edit、web_search、ask_user_question 各有一行，未登记名字走通用卡。",
+    keywords: "tool call tree read grep bash edit web_search ask_user_question 工具 分发",
+    usageSnippet: `import { ToolCallTree } from "@/components/ui/tool-call-tree"
+
+<ToolCallTree calls={[{ id: "1", toolName: "read", status: "completed", filePath: "src/lib/session.ts" }]} />`,
+    render: () => (
+      <ToolCallTree
+        className="w-full max-w-full"
+        calls={[
+          {
+            id: "read",
+            toolName: "read",
+            status: "completed",
+            title: "读取 session.ts",
+            filePath: "src/lib/session.ts",
+            startLine: 16,
+            readEndLine: 20,
+            readExcerpt: "max: 20",
+          },
+          {
+            id: "grep",
+            toolName: "grep",
+            status: "completed",
+            searchQuery: "acquireTimeoutMillis",
+            searchHits: [{ path: "src/lib/session.ts", line: 18, snippet: "idleTimeoutMillis" }],
+          },
+          {
+            id: "bash",
+            toolName: "bash",
+            status: "completed",
+            command: "pnpm test",
+            exitCode: 0,
+            terminalOutput: "8 passed",
+            children: [
+              {
+                id: "edit",
+                toolName: "edit",
+                status: "completed",
+                filePath: "src/lib/session.ts",
+                diffLines: [
+                  { text: "  idleTimeoutMillis: 30_000,", variant: "removed" },
+                  { text: "  acquireTimeoutMillis: 3_000,", variant: "added" },
+                ],
+              },
+            ],
+          },
+          {
+            id: "web",
+            toolName: "web_search",
+            status: "completed",
+            webQuery: "pool timeout",
+            webResults: [{ title: "Tarn.js", url: "https://github.com/vincit/tarn.js", snippet: "acquire timeout" }],
+          },
+          {
+            id: "ask",
+            toolName: "ask_user_question",
+            status: "completed",
+            questions: [{ prompt: "超时设为多少？", options: ["1 秒", "3 秒"], answer: "3 秒" }],
+          },
+          {
+            id: "generic",
+            toolName: "lint_repo",
+            status: "completed",
+            input: { target: "src" },
+            output: { ok: true },
+          },
+        ]}
+      />
+    ),
   },
   {
     id: "single-turn-rail",

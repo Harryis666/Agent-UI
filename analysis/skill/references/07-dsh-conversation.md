@@ -295,7 +295,7 @@ flowchart TD
 
 | 官方能力 | 本库现状 |
 | :--- | :--- |
-| 按工具名分成读、搜、网页、命令、改文件、办公、待办、提问、源码、交付、技能 | `tool-call-card` 已有 `presentation`：`read`、`search`、`web`、`command`、`edit`，以及原来的通用 Diff / 终端 / JSON。办公、待办、源码、技能和调用树仍未单列 |
+| 按工具名分成读、搜、网页、命令、改文件、提问 | `tool-call-tree` 按线上名字分发：`read`、`grep`、`bash`、`edit`、`web_search`、`ask_user_question`。未登记名字走通用卡。办公、待办、源码和技能仍未单列 |
 | 批准请求盖住输入舱 | `approval-panel` 可盖住 `ComposerPanel` 草稿。卡片内的就地批准按钮仍保留 |
 | 推理折叠，以及 Compact 到 Verbose 四档 | `AgentChatThread` 的 `detail` 为 `compact`、`standard`、`detailed`、`verbose`。已结束且有回答的过程片段收进「过程」折叠。没有滚动折叠时钟 |
 | 回到底部 | `message-scroller` 有回到底部。`turn-rail` 按用户消息刻度，点击 `scrollIntoView`。没有语义锚点和历史分页补偿 |

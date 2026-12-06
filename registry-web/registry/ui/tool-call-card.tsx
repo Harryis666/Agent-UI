@@ -9,6 +9,7 @@ import {
   FileCode2Icon,
   FileTextIcon,
   GlobeIcon,
+  MessageCircleQuestionIcon,
   SearchIcon,
   ShieldAlertIcon,
   TerminalIcon,
@@ -57,6 +58,25 @@ export type ToolCallPresentation =
   | "web"
   | "command"
   | "edit"
+  | "question"
+
+/** 线上工具名到行种类。未登记的名字走通用卡。 */
+const TOOL_NAME_PRESENTATION: Record<string, ToolCallPresentation> = {
+  read: "read",
+  grep: "search",
+  glob: "search",
+  bash: "command",
+  edit: "edit",
+  write: "edit",
+  apply_patch: "edit",
+  web_search: "web",
+  web_fetch: "web",
+  ask_user_question: "question",
+}
+
+export function resolveToolPresentation(toolName: string): ToolCallPresentation {
+  return TOOL_NAME_PRESENTATION[toolName] ?? "generic"
+}
 
 export interface ToolCallSearchHit {
   path: string
@@ -70,6 +90,12 @@ export interface ToolCallWebResult {
   snippet?: string
 }
 
+export interface ToolCallQuestion {
+  prompt: string
+  options?: string[]
+  answer?: string
+}
+
 export interface ToolCallCardProps
   extends Omit<React.ComponentProps<"div">, "title"> {
   /** 工具机器名，如 edit_file / run_command / query_db */
@@ -80,8 +106,8 @@ export interface ToolCallCardProps
   /** 执行耗时文案，如 "420ms" */
   duration?: string
   /**
-   * 展示种类。缺省为 generic，沿用 Diff、终端和 JSON 混排。
-   * read / search / web / command / edit 各画一种主体。
+   * 展示种类。缺省时按 toolName 分发：read、grep、bash、edit、web_search、ask_user_question。
+   * 未登记的名字走 generic。
    */
   presentation?: ToolCallPresentation
   /** 目标文件路径（用于 Diff 与读取视图） */
@@ -93,6 +119,7 @@ export interface ToolCallCardProps
   searchHits?: ToolCallSearchHit[]
   webQuery?: string
   webResults?: ToolCallWebResult[]
+  questions?: ToolCallQuestion[]
   diffLines?: ToolCallDiffLine[]
   /** 终端命令与输出（用于命令执行与审批视图） */
   command?: string
@@ -129,6 +156,8 @@ function presentationIcon(presentation: ToolCallPresentation): LucideIcon {
       return TerminalIcon
     case "edit":
       return FileCode2Icon
+    case "question":
+      return MessageCircleQuestionIcon
     case "generic":
       return WrenchIcon
     default: {
@@ -221,6 +250,7 @@ function PresentationBody({
   searchHits,
   webQuery,
   webResults,
+  questions,
   diffLines,
   command,
   terminalOutput,
@@ -238,6 +268,7 @@ function PresentationBody({
   searchHits?: ToolCallSearchHit[]
   webQuery?: string
   webResults?: ToolCallWebResult[]
+  questions?: ToolCallQuestion[]
   diffLines?: ToolCallDiffLine[]
   command?: string
   terminalOutput?: string
@@ -317,6 +348,26 @@ function PresentationBody({
             ))}
           </ul>
         </div>
+      )
+    case "question":
+      return (
+        <ul className="flex flex-col gap-2">
+          {(questions ?? []).map((question, index) => (
+            <li key={`${question.prompt}-${index}`} className="min-w-0 rounded-lg border bg-muted/30 px-2.5 py-2">
+              <p className="text-xs font-medium break-words">{question.prompt}</p>
+              {question.options && question.options.length > 0 ? (
+                <p className="mt-1 text-xs break-words text-muted-foreground">
+                  {question.options.join(" · ")}
+                </p>
+              ) : null}
+              {question.answer ? (
+                <p className="mt-1 text-xs text-foreground">已选 {question.answer}</p>
+              ) : (
+                <p className="mt-1 text-xs text-warning">等待回答</p>
+              )}
+            </li>
+          ))}
+        </ul>
       )
     case "command":
       return (
@@ -441,7 +492,7 @@ export function ToolCallCard({
   title,
   status,
   duration,
-  presentation = "generic",
+  presentation,
   filePath,
   startLine = 1,
   readEndLine,
@@ -450,6 +501,7 @@ export function ToolCallCard({
   searchHits,
   webQuery,
   webResults,
+  questions,
   diffLines,
   command,
   terminalOutput,
@@ -462,6 +514,7 @@ export function ToolCallCard({
   className,
   ...props
 }: ToolCallCardProps) {
+  const resolved = presentation ?? resolveToolPresentation(toolName)
   const isApproval = status === "approval-requested"
   const isError = status === "error"
   const hasBody =
@@ -474,6 +527,7 @@ export function ToolCallCard({
     Boolean(searchHits?.length) ||
     Boolean(webQuery) ||
     Boolean(webResults?.length) ||
+    Boolean(questions?.length) ||
     input !== undefined ||
     output !== undefined ||
     Boolean(errorMessage)
@@ -499,13 +553,13 @@ export function ToolCallCard({
   }, [diffLines])
 
   const LeadingIcon =
-    presentation === "generic"
+    resolved === "generic"
       ? diffLines?.length
         ? FileCode2Icon
         : command
           ? TerminalIcon
           : WrenchIcon
-      : presentationIcon(presentation)
+      : presentationIcon(resolved)
 
   return (
     <div
@@ -595,7 +649,8 @@ export function ToolCallCard({
             <Separator />
             <div className="flex flex-col gap-3 p-3">
               <PresentationBody
-                presentation={presentation}
+                presentation={resolved}
+                {...(questions === undefined ? {} : { questions })}
                 toolName={toolName}
                 startLine={startLine}
                 {...(filePath === undefined ? {} : { filePath })}

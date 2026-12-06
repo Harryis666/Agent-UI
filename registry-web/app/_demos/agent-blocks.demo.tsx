@@ -151,7 +151,6 @@ function AgentChatThreadInteractive() {
           {
             type: "tool-call",
             id: "tc-read",
-            presentation: "read",
             toolName: "read",
             title: "读取 session.ts 连接池配置",
             status: "completed",
@@ -159,6 +158,44 @@ function AgentChatThreadInteractive() {
             startLine: 16,
             readEndLine: 20,
             readExcerpt: "export const sessionPool = createPool({\n  max: 20,\n  idleTimeoutMillis: 30_000,\n})",
+          },
+          {
+            type: "tool-call",
+            id: "tc-grep",
+            toolName: "grep",
+            title: "搜索 acquireTimeoutMillis",
+            status: "completed",
+            searchQuery: "acquireTimeoutMillis",
+            searchHits: [
+              {
+                path: "src/lib/session.ts",
+                line: 18,
+                snippet: "idleTimeoutMillis: 30_000",
+              },
+            ],
+          },
+          {
+            type: "tool-call",
+            id: "tc-ask",
+            toolName: "ask_user_question",
+            title: "确认超时时间",
+            status: "completed",
+            questions: [
+              {
+                prompt: "获取连接超时设为多少？",
+                options: ["1 秒", "3 秒"],
+                answer: "3 秒",
+              },
+            ],
+          },
+          {
+            type: "tool-call",
+            id: "tc-unknown",
+            toolName: "lint_repo",
+            title: "未登记工具",
+            status: "completed",
+            input: { target: "src" },
+            output: { ok: true },
           },
           {
             type: "text",
@@ -257,7 +294,6 @@ function AgentChatThreadInteractive() {
           {
             type: "tool-call",
             id: "tc-web",
-            presentation: "web",
             toolName: "web_search",
             title: "检索连接池超时实践",
             status: "completed",
@@ -273,7 +309,7 @@ function AgentChatThreadInteractive() {
           {
             type: "tool-call",
             id: "tc-diff",
-            toolName: "edit_file",
+            toolName: "edit",
             title: "为 session.ts 补充连接池获取超时保护",
             status: "completed",
             duration: "180ms",
@@ -292,7 +328,7 @@ function AgentChatThreadInteractive() {
           {
             type: "tool-call",
             id: "tc-cmd",
-            toolName: "run_command",
+            toolName: "bash",
             title: "执行鉴权连接池并发回归单测",
             status:
               stage === "approval"

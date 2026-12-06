@@ -57,14 +57,15 @@ import {
 } from "@/registry/ui/message-scroller"
 import { ThreadNotice, type ThreadNoticeKind } from "@/registry/ui/thread-notice"
 import {
-  ToolCallCard,
   type ToolCallDecision,
   type ToolCallDiffLine,
   type ToolCallPresentation,
+  type ToolCallQuestion,
   type ToolCallSearchHit,
   type ToolCallStatus,
   type ToolCallWebResult,
 } from "@/registry/ui/tool-call-card"
+import { ToolCallTree, type ToolCallNode } from "@/registry/ui/tool-call-tree"
 import { TurnRail } from "@/registry/ui/turn-rail"
 import {
   type CitationAnchorItem,
@@ -182,6 +183,8 @@ export interface AgentToolCallPart {
   searchHits?: ToolCallSearchHit[]
   webQuery?: string
   webResults?: ToolCallWebResult[]
+  questions?: ToolCallQuestion[]
+  children?: AgentToolCallPart[]
   diffLines?: ToolCallDiffLine[]
   command?: string
   terminalOutput?: string
@@ -592,6 +595,35 @@ class HistoryBoundary extends React.Component<HistoryBoundaryProps> {
   override render() { return this.props.children }
 }
 
+function toToolNode(part: AgentToolCallPart): ToolCallNode {
+  return {
+    id: part.id,
+    toolName: part.toolName,
+    status: part.status,
+    ...(part.title === undefined ? {} : { title: part.title }),
+    ...(part.duration === undefined ? {} : { duration: part.duration }),
+    ...(part.presentation === undefined ? {} : { presentation: part.presentation }),
+    ...(part.filePath === undefined ? {} : { filePath: part.filePath }),
+    ...(part.startLine === undefined ? {} : { startLine: part.startLine }),
+    ...(part.readEndLine === undefined ? {} : { readEndLine: part.readEndLine }),
+    ...(part.readExcerpt === undefined ? {} : { readExcerpt: part.readExcerpt }),
+    ...(part.searchQuery === undefined ? {} : { searchQuery: part.searchQuery }),
+    ...(part.searchHits === undefined ? {} : { searchHits: part.searchHits }),
+    ...(part.webQuery === undefined ? {} : { webQuery: part.webQuery }),
+    ...(part.webResults === undefined ? {} : { webResults: part.webResults }),
+    ...(part.questions === undefined ? {} : { questions: part.questions }),
+    ...(part.diffLines === undefined ? {} : { diffLines: part.diffLines }),
+    ...(part.command === undefined ? {} : { command: part.command }),
+    ...(part.terminalOutput === undefined ? {} : { terminalOutput: part.terminalOutput }),
+    ...(part.exitCode === undefined ? {} : { exitCode: part.exitCode }),
+    ...(part.input === undefined ? {} : { input: part.input }),
+    ...(part.output === undefined ? {} : { output: part.output }),
+    ...(part.errorMessage === undefined ? {} : { errorMessage: part.errorMessage }),
+    ...(part.defaultOpen === undefined ? {} : { defaultOpen: part.defaultOpen }),
+    ...(part.children === undefined ? {} : { children: part.children.map(toToolNode) }),
+  }
+}
+
 function isProcessPart(part: AgentMessagePart): boolean {
   switch (part.type) {
     case "reasoning":
@@ -951,66 +983,12 @@ export function AgentChatThread({
                             )
                           case "tool-call":
                             return (
-                              <ToolCallCard
+                              <ToolCallTree
                                 key={part.id}
-                                toolName={part.toolName}
-                                status={part.status}
-                                {...(part.presentation === undefined
-                                  ? {}
-                                  : { presentation: part.presentation })}
-                                {...(part.title === undefined
-                                  ? {}
-                                  : { title: part.title })}
-                                {...(part.duration === undefined
-                                  ? {}
-                                  : { duration: part.duration })}
-                                {...(part.filePath === undefined
-                                  ? {}
-                                  : { filePath: part.filePath })}
-                                {...(part.startLine === undefined
-                                  ? {}
-                                  : { startLine: part.startLine })}
-                                {...(part.readEndLine === undefined
-                                  ? {}
-                                  : { readEndLine: part.readEndLine })}
-                                {...(part.readExcerpt === undefined
-                                  ? {}
-                                  : { readExcerpt: part.readExcerpt })}
-                                {...(part.searchQuery === undefined
-                                  ? {}
-                                  : { searchQuery: part.searchQuery })}
-                                {...(part.searchHits === undefined
-                                  ? {}
-                                  : { searchHits: part.searchHits })}
-                                {...(part.webQuery === undefined
-                                  ? {}
-                                  : { webQuery: part.webQuery })}
-                                {...(part.webResults === undefined
-                                  ? {}
-                                  : { webResults: part.webResults })}
-                                {...(part.diffLines === undefined
-                                  ? {}
-                                  : { diffLines: part.diffLines })}
-                                {...(part.command === undefined
-                                  ? {}
-                                  : { command: part.command })}
-                                {...(part.terminalOutput === undefined
-                                  ? {}
-                                  : { terminalOutput: part.terminalOutput })}
-                                {...(part.exitCode === undefined
-                                  ? {}
-                                  : { exitCode: part.exitCode })}
-                                input={part.input}
-                                output={part.output}
-                                {...(part.errorMessage === undefined
-                                  ? {}
-                                  : { errorMessage: part.errorMessage })}
-                                {...(part.defaultOpen === undefined
-                                  ? {}
-                                  : { defaultOpen: part.defaultOpen })}
-                                {...(onToolDecision && part.approvalId?.trim() && part.status === "approval-requested"
+                                calls={[toToolNode(part)]}
+                                {...(onToolDecision && part.approvalId?.trim()
                                   ? {
-                                      onDecision: (decision: ToolCallDecision) =>
+                                      onDecision: (_id: string, decision: ToolCallDecision) =>
                                         onToolDecision(msg.id, part.approvalId!, decision),
                                     }
                                   : {})}
