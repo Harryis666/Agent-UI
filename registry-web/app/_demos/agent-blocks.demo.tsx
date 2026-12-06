@@ -857,7 +857,7 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
     registryName: "block-tex-visual-editor",
     sourcePath: "registry-web/registry/blocks/agent-ui/tex-visual-editor.tsx",
     description:
-      "纸面投影 .tex，改动按字节写回同一份字符串。公式用 KaTeX 预览，未知环境留在源码岛。传入 files 才展开子文件。",
+      "光标落在题名、正文和列表上就能改，公式点进去即写回，离开后仍是排好的式子。纸面和源码是同一份字符串。未知环境留在源码岛。传入 files 才展开子文件。",
     keywords: "latex tex katex equation paper visual editor 公式 论文 可视化",
     usageSnippet: `import { TexVisualEditor } from "@/components/blocks/agent-ui/tex-visual-editor"
 

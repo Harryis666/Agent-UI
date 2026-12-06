@@ -22,8 +22,8 @@ import { MathTex } from "@/registry/ui/math-tex"
  * 可视化 TeX 编辑。
  *
  * 包的是文献仓 `TexReadableEditor` 的可复用契约，不是整间论文工作室：
- * `.tex` 仍是唯一原文，纸面只是投影，保存通过字节区间写回。
- * 导言、题头、章节、公式、列表、三线表、插图路径和源码岛可以改。
+ * `.tex` 仍是唯一原文，纸面只是投影，光标落在字上即写回同一段字节。
+ * 导言、题头、章节、公式、列表、三线表、插图路径和源码岛都可以直接改。
  * 多文件只在调用方传入 `files` 时展开 `\input` / `\include`。
  * 不读参考文献库，不接审阅建议，也不编译 PDF。
  */
@@ -51,21 +51,6 @@ const INSERTS = [
   },
 ] as const
 
-const SYMBOLS = [
-  "\\frac{}{}",
-  "\\sqrt{}",
-  "\\sum",
-  "\\int",
-  "\\partial",
-  "\\alpha",
-  "\\beta",
-  "\\rho",
-  "\\nabla",
-  "\\cdot",
-  "\\leq",
-  "\\rightarrow",
-]
-
 const TEX_SKELETON = `\\documentclass{article}
 \\usepackage{amsmath}
 \\usepackage{booktabs}
@@ -84,16 +69,6 @@ type TexVisualEditorProps = {
   onChangeFile?: (file: string, next: string) => void
   onSave?: () => void
   className?: string
-}
-
-type EditState = {
-  start: number
-  end: number
-  draft: string
-  math: boolean
-  display: boolean
-  environment: string
-  label: string
 }
 
 function TexVisualEditor({
@@ -204,45 +179,8 @@ function TexSurface({
   variant: "entry" | "include"
 }) {
   const doc = React.useMemo(() => parseTexDocument(source), [source])
-  const [editing, setEditing] = React.useState<EditState | null>(null)
   const numbers = React.useMemo(() => headingNumbers(doc.blocks), [doc.blocks])
-
-  React.useEffect(() => {
-    setEditing(null)
-  }, [source])
-
   const editable = onChange !== undefined
-  const openText = (start: number, end: number, label: string) => {
-    setEditing({
-      start,
-      end,
-      draft: source.slice(start, end),
-      math: false,
-      display: false,
-      environment: "inline",
-      label,
-    })
-  }
-  const openMath = (
-    start: number,
-    end: number,
-    display: boolean,
-    environment: string
-  ) => {
-    setEditing({
-      start,
-      end,
-      draft: source.slice(start, end),
-      math: true,
-      display,
-      environment,
-      label: "公式",
-    })
-  }
-  const saveEdit = (draft: string) => {
-    if (!editing || !onChange) return
-    onChange(replaceRange(source, editing.start, editing.end, draft))
-  }
 
   if (variant === "entry" && source.trim() === "") {
     return (
@@ -258,27 +196,6 @@ function TexSurface({
       </div>
     )
   }
-
-  const editor =
-    editing === null ? null : editing.math ? (
-      <FormulaEditor
-        initial={editing.draft}
-        display={editing.display || editing.environment !== "inline"}
-        environment={editing.environment}
-        onSave={saveEdit}
-        onCancel={() => setEditing(null)}
-      />
-    ) : (
-      <DraftEditor
-        label={editing.label}
-        initial={editing.draft}
-        onSave={saveEdit}
-        onCancel={() => setEditing(null)}
-      />
-    )
-
-  const showing = (start: number, end: number) =>
-    editing !== null && editing.start === start && editing.end === end
 
   return (
     <div
@@ -304,12 +221,6 @@ function TexSurface({
           source={source}
           doc={doc}
           onChange={onChange}
-          active={showing}
-          editor={editor}
-          onEdit={() => {
-            const arg = doc.frontmatter.title
-            if (arg) openText(arg.contentStart, arg.contentEnd, "题名")
-          }}
           prominent
           allowInsert={variant === "entry"}
         />
@@ -322,12 +233,6 @@ function TexSurface({
             source={source}
             doc={doc}
             onChange={onChange}
-            active={showing}
-            editor={editor}
-            onEdit={() => {
-              const arg = doc.frontmatter.author
-              if (arg) openText(arg.contentStart, arg.contentEnd, "作者")
-            }}
             allowInsert={variant === "entry"}
           />
           <FrontField
@@ -338,12 +243,6 @@ function TexSurface({
             source={source}
             doc={doc}
             onChange={onChange}
-            active={showing}
-            editor={editor}
-            onEdit={() => {
-              const arg = doc.frontmatter.date
-              if (arg) openText(arg.contentStart, arg.contentEnd, "日期")
-            }}
             allowInsert={variant === "entry"}
           />
         </div>
@@ -357,17 +256,10 @@ function TexSurface({
             source={source}
             path={path}
             files={files}
+            {...(onChange ? { onChange } : {})}
             onChangeFile={onChangeFile}
             stack={stack}
-            editable={editable}
             number={numbers.get(index) ?? ""}
-            showing={showing}
-            editor={editor}
-            editInside={(start, end) =>
-              editing !== null && editing.start >= start && editing.end <= end
-            }
-            onEditText={openText}
-            onEditMath={openMath}
           />
         ))}
       </div>
@@ -395,40 +287,24 @@ function BlockView({
   source,
   path,
   files,
+  onChange,
   onChangeFile,
   stack,
-  editable,
   number,
-  showing,
-  editor,
-  editInside,
-  onEditText,
-  onEditMath,
 }: {
   block: TexBlock
   source: string
   path: string
   files?: Readonly<Record<string, string>>
+  onChange?: (next: string) => void
   onChangeFile?: (file: string, next: string) => void
   stack: string[]
-  editable: boolean
   number: string
-  showing: (start: number, end: number) => boolean
-  editor: React.ReactNode
-  editInside: (start: number, end: number) => boolean
-  onEditText: (start: number, end: number, label: string) => void
-  onEditMath: (start: number, end: number, display: boolean, environment: string) => void
 }) {
   const inlines = (nodes: TexInline[]) => (
-    <InlineView nodes={nodes} editable={editable} onEditMath={onEditMath} />
+    <InlineView nodes={nodes} source={source} {...(onChange ? { onChange } : {})} />
   )
-  const node = renderBlockBody()
-  return (
-    <div className="group flex flex-col gap-1">
-      {node}
-      {editInside(block.start, block.end) ? editor : null}
-    </div>
-  )
+  return <div className="flex flex-col gap-1">{renderBlockBody()}</div>
 
   function renderBlockBody(): React.ReactNode {
   switch (block.kind) {
@@ -442,39 +318,27 @@ function BlockView({
             )}
             {inlines(block.inlines)}
           </Tag>
-          {editable ? (
-            <EditButton
-              label="编辑章节"
-              onClick={() => onEditText(block.titleStart, block.titleEnd, "章节标题")}
-            />
-          ) : null}
         </div>
       )
     }
     case "paragraph":
       return (
-        <div data-tex-block="paragraph" className="flex flex-col gap-1">
-          <p className="m-0 text-sm leading-relaxed">{inlines(block.inlines)}</p>
-          {editable ? (
-            <EditButton
-              label="编辑段落"
-              onClick={() => onEditText(block.start, block.end, "段落源码")}
-            />
-          ) : null}
-        </div>
+        <p data-tex-block="paragraph" className="m-0 text-sm leading-relaxed">
+          {inlines(block.inlines)}
+        </p>
       )
     case "math":
       return (
-        <div data-tex-block="math" className="flex flex-col gap-1">
-          {showing(block.texStart, block.texEnd) ? null : (
-            <MathTex tex={previewMath(block.tex, block.environment)} display />
-          )}
-          {editable ? (
-            <EditButton
-              label="改公式"
-              onClick={() => onEditMath(block.texStart, block.texEnd, true, block.environment)}
-            />
-          ) : null}
+        <div data-tex-block="math" className="flex justify-center">
+          <CaretMath
+            tex={block.tex}
+            texStart={block.texStart}
+            texEnd={block.texEnd}
+            display
+            environment={block.environment}
+            source={source}
+            {...(onChange ? { onChange } : {})}
+          />
         </div>
       )
     case "list": {
@@ -487,12 +351,6 @@ function BlockView({
           {block.items.map((item) => (
             <li key={item.start} className="text-sm">
               {inlines(item.inlines)}
-              {editable ? (
-                <EditButton
-                  label="编辑条目"
-                  onClick={() => onEditText(item.contentStart, item.contentEnd, "列表条目")}
-                />
-              ) : null}
             </li>
           ))}
         </Tag>
@@ -503,12 +361,6 @@ function BlockView({
         <section data-tex-block="abstract" className="flex flex-col gap-1">
           <p className="m-0 text-xs text-muted-foreground">摘要</p>
           <p className="m-0 text-sm leading-relaxed">{inlines(block.inlines)}</p>
-          {editable ? (
-            <EditButton
-              label="编辑摘要"
-              onClick={() => onEditText(block.contentStart, block.contentEnd, "摘要")}
-            />
-          ) : null}
         </section>
       )
     case "quote":
@@ -517,12 +369,6 @@ function BlockView({
           <blockquote className="m-0 border-s-2 border-border ps-3 text-sm text-muted-foreground">
             {inlines(block.inlines)}
           </blockquote>
-          {editable ? (
-            <EditButton
-              label="编辑引文"
-              onClick={() => onEditText(block.contentStart, block.contentEnd, "引文")}
-            />
-          ) : null}
         </div>
       )
     case "table":
@@ -541,13 +387,7 @@ function BlockView({
                           alignClass(block.aligns[index])
                         )}
                       >
-                        <CellBody
-                          cell={cell}
-                          editable={editable}
-                          showing={showing(cell.start, cell.end)}
-                          onEdit={() => onEditText(cell.start, cell.end, "单元格")}
-                          inlines={inlines(cell.inlines)}
-                        />
+                        <span className="block px-2 py-1.5">{inlines(cell.inlines)}</span>
                       </th>
                     ))}
                   </tr>
@@ -561,13 +401,7 @@ function BlockView({
                         key={`${cell.start}:${index}`}
                         className={cn("border-b border-border/60", alignClass(block.aligns[index]))}
                       >
-                        <CellBody
-                          cell={cell}
-                          editable={editable}
-                          showing={showing(cell.start, cell.end)}
-                          onEdit={() => onEditText(cell.start, cell.end, "单元格")}
-                          inlines={inlines(cell.inlines)}
-                        />
+                        <span className="block px-2 py-1.5">{inlines(cell.inlines)}</span>
                       </td>
                     ))}
                   </tr>
@@ -580,18 +414,6 @@ function BlockView({
               <p className="m-0">
                 {inlines(parseInlines(source, block.caption.contentStart, block.caption.contentEnd))}
               </p>
-              {editable ? (
-                <EditButton
-                  label="编辑题注"
-                  onClick={() =>
-                    onEditText(
-                      block.caption?.contentStart ?? 0,
-                      block.caption?.contentEnd ?? 0,
-                      "题注"
-                    )
-                  }
-                />
-              ) : null}
             </div>
           ) : null}
         </div>
@@ -600,25 +422,17 @@ function BlockView({
       return (
         <figure data-tex-block="figure" className="flex flex-col gap-2">
           <div className="flex min-h-24 items-center justify-center rounded-lg border border-dashed bg-muted/40 px-3 py-6 text-center font-mono text-xs text-muted-foreground">
-            {block.asset || "未填写图片路径"}
-          </div>
-          {editable ? (
-            <EditButton
-              label="改图片路径"
-              onClick={() => onEditText(block.assetStart, block.assetEnd, "图片路径")}
+            <CaretText
+              text={block.asset}
+              start={block.assetStart}
+              end={block.assetEnd}
+              source={source}
+              {...(onChange ? { onChange } : {})}
             />
-          ) : null}
+          </div>
           {block.caption ? (
             <figcaption className="text-center text-xs text-muted-foreground">
               {inlines(parseInlines(source, block.caption.contentStart, block.caption.contentEnd))}
-              {editable ? (
-                <EditButton
-                  label="编辑题注"
-                  onClick={() =>
-                    onEditText(block.caption?.contentStart ?? 0, block.caption?.contentEnd ?? 0, "题注")
-                  }
-                />
-              ) : null}
             </figcaption>
           ) : null}
         </figure>
@@ -657,17 +471,17 @@ function BlockView({
           <p className="m-0 text-xs text-muted-foreground">
             {block.label} · {block.reason}
           </p>
-          {showing(block.start, block.end) ? null : (
-            <pre className="m-0 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-xs text-foreground">
-              {source.slice(block.start, block.end)}
-            </pre>
-          )}
-          {editable ? (
-            <EditButton
-              label="编辑源码岛"
-              onClick={() => onEditText(block.start, block.end, "源码岛")}
-            />
-          ) : null}
+          <textarea
+            aria-label={block.label}
+            value={source.slice(block.start, block.end)}
+            readOnly={!onChange}
+            spellCheck={false}
+            onChange={(event) => {
+              if (!onChange) return
+              onChange(replaceRange(source, block.start, block.end, event.target.value))
+            }}
+            className="m-0 max-h-40 min-h-16 w-full resize-y overflow-auto whitespace-pre-wrap rounded-md bg-transparent font-mono text-xs text-foreground outline-none focus:bg-background"
+          />
         </div>
       )
     default:
@@ -676,69 +490,229 @@ function BlockView({
   }
 }
 
-function CellBody({
-  editable,
-  showing,
-  onEdit,
-  inlines,
+function CaretText({
+  text,
+  start,
+  end,
+  source,
+  onChange,
+  className,
+  placeholder,
 }: {
-  cell: { start: number; end: number }
-  editable: boolean
-  showing: boolean
-  onEdit: () => void
-  inlines: React.ReactNode
+  text: string
+  start: number
+  end: number
+  source: string
+  onChange?: (next: string) => void
+  className?: string
+  placeholder?: string
 }) {
-  if (showing) return <span className="text-xs text-muted-foreground">正在编辑</span>
-  if (!editable) return <span className="block px-2 py-1.5">{inlines}</span>
+  const focused = React.useRef(false)
+  const composing = React.useRef(false)
+  const field = React.useRef<HTMLSpanElement>(null)
+
+  if (!onChange) return <span className={className}>{text}</span>
+
+  const write = () => {
+    const node = field.current
+    if (!node || composing.current) return
+    const next = (node.textContent ?? "").replace(/\u00a0/g, " ")
+    if (next === text) return
+    onChange(replaceRange(source, start, end, next))
+  }
+
   return (
-    <button
-      type="button"
-      className="w-full rounded-md px-2 py-1.5 text-left hover:bg-muted"
-      onClick={onEdit}
+    <span
+      ref={field}
+      contentEditable
+      suppressContentEditableWarning
+      role="textbox"
+      spellCheck={false}
+      data-slot="tex-caret"
+      data-placeholder={placeholder}
+      className={cn(
+        "cursor-text rounded-sm outline-none focus:bg-muted/50",
+        text === "" && "inline-block min-w-4",
+        placeholder && text === "" && "text-muted-foreground before:content-[attr(data-placeholder)]",
+        className
+      )}
+      onFocus={() => {
+        focused.current = true
+      }}
+      onBlur={() => {
+        focused.current = false
+        write()
+      }}
+      onCompositionStart={() => {
+        composing.current = true
+      }}
+      onCompositionEnd={() => {
+        composing.current = false
+        write()
+      }}
+      onPaste={(event) => {
+        event.preventDefault()
+        const plain = event.clipboardData.getData("text/plain").replace(/\r?\n/g, " ")
+        const selection = window.getSelection()
+        if (!selection || selection.rangeCount === 0) return
+        const range = selection.getRangeAt(0)
+        range.deleteContents()
+        range.insertNode(document.createTextNode(plain))
+        range.collapse(false)
+        write()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.preventDefault()
+      }}
+      onInput={write}
     >
-      {inlines}
-    </button>
+      <FrozenText text={text} hold={focused} />
+    </span>
+  )
+}
+
+const FrozenText = React.memo(
+  function FrozenText({ text }: { text: string; hold: React.RefObject<boolean> }) {
+    return text
+  },
+  (prev, next) => Boolean(next.hold.current) || prev.text === next.text
+)
+
+function mathDraft(tex: string): { body: string; suffix: string } {
+  const match = tex.match(/\n\s*\\label\{[^{}]*\}\s*$/)
+  if (match === null || match.index === undefined) return { body: tex, suffix: "" }
+  return { body: tex.slice(0, match.index), suffix: tex.slice(match.index) }
+}
+
+function CaretMath({
+  tex,
+  texStart,
+  texEnd,
+  display,
+  environment,
+  source,
+  onChange,
+}: {
+  tex: string
+  texStart: number
+  texEnd: number
+  display: boolean
+  environment: string
+  source: string
+  onChange?: (next: string) => void
+}) {
+  const areaRef = React.useRef<HTMLTextAreaElement>(null)
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  const [live, setLive] = React.useState<string | null>(null)
+  const draft = display ? mathDraft(tex) : { body: tex, suffix: "" }
+  const shown = live ?? draft.body
+  const formula = (
+    <MathTex tex={previewMath(`${shown}${draft.suffix}`, environment)} display={display} />
+  )
+  if (!onChange) return formula
+  const editing = live !== null
+  const write = (next: string) => {
+    setLive(next)
+    onChange(replaceRange(source, texStart, texEnd, `${next}${draft.suffix}`))
+  }
+  const focusField = () => {
+    const field = display ? areaRef.current : inputRef.current
+    if (!field) return
+    field.focus()
+    const end = field.value.length
+    field.setSelectionRange(end, end)
+  }
+  return (
+    <span
+      className={cn("cursor-text", display ? "flex w-full flex-col items-center gap-2" : "inline")}
+      onMouseDown={(event) => {
+        const field = display ? areaRef.current : inputRef.current
+        if (field && event.target instanceof Node && field.contains(event.target)) return
+        event.preventDefault()
+        focusField()
+      }}
+    >
+      {formula}
+      {display ? (
+        <textarea
+          ref={areaRef}
+          aria-label="公式"
+          value={shown}
+          rows={Math.max(2, shown.split("\n").length)}
+          spellCheck={false}
+          onFocus={() => setLive(draft.body)}
+          onBlur={() => setLive(null)}
+          onChange={(event) => write(event.target.value)}
+          className={cn(
+            "w-full resize-none bg-transparent text-center font-mono text-xs text-muted-foreground outline-none focus:text-foreground",
+            !editing && "sr-only"
+          )}
+        />
+      ) : (
+        <input
+          ref={inputRef}
+          aria-label="公式"
+          value={shown}
+          spellCheck={false}
+          onFocus={() => setLive(draft.body)}
+          onBlur={() => setLive(null)}
+          onChange={(event) => write(event.target.value)}
+          className={cn(
+            "ms-1 min-w-16 bg-transparent font-mono text-xs text-muted-foreground outline-none focus:text-foreground",
+            !editing && "sr-only"
+          )}
+        />
+      )}
+    </span>
   )
 }
 
 function InlineView({
   nodes,
-  editable,
-  onEditMath,
+  source,
+  onChange,
 }: {
   nodes: TexInline[]
-  editable: boolean
-  onEditMath: (start: number, end: number, display: boolean, environment: string) => void
+  source: string
+  onChange?: (next: string) => void
 }) {
   return nodes.map((node) => {
     switch (node.kind) {
-      case "text":
-        return <React.Fragment key={`${node.kind}-${node.start}`}>{node.text}</React.Fragment>
-      case "break":
-        return <br key={`${node.kind}-${node.start}`} />
-      case "math": {
-        const formula = <MathTex tex={node.tex} display={node.display} />
-        if (!editable) {
-          return <React.Fragment key={`${node.kind}-${node.start}`}>{formula}</React.Fragment>
+      case "text": {
+        const raw = source.slice(node.start, node.end)
+        if (!onChange || raw !== node.text) {
+          return <span key={`${node.kind}-${node.start}`}>{node.text}</span>
         }
         return (
-          <button
+          <CaretText
             key={`${node.kind}-${node.start}`}
-            type="button"
-            className="inline rounded-md px-0.5 text-left hover:bg-muted"
-            aria-label={`编辑公式 ${node.tex}`}
-            onClick={() =>
-              onEditMath(node.texStart, node.texEnd, node.display, node.display ? "display" : "inline")
-            }
-          >
-            {formula}
-          </button>
+            text={node.text}
+            start={node.start}
+            end={node.end}
+            source={source}
+            onChange={onChange}
+          />
         )
       }
+      case "break":
+        return <br key={`${node.kind}-${node.start}`} />
+      case "math":
+        return (
+          <CaretMath
+            key={`${node.kind}-${node.start}`}
+            tex={node.tex}
+            texStart={node.texStart}
+            texEnd={node.texEnd}
+            display={node.display}
+            environment={node.display ? "display" : "inline"}
+            source={source}
+            {...(onChange ? { onChange } : {})}
+          />
+        )
       case "style":
         return (
           <StyleText key={`${node.kind}-${node.start}`} command={node.command}>
-            <InlineView nodes={node.children} editable={editable} onEditMath={onEditMath} />
+            <InlineView nodes={node.children} source={source} {...(onChange ? { onChange } : {})} />
           </StyleText>
         )
       case "cite":
@@ -798,9 +772,6 @@ function FrontField({
   source,
   doc,
   onChange,
-  active,
-  editor,
-  onEdit,
   prominent = false,
   allowInsert = true,
 }: {
@@ -811,9 +782,6 @@ function FrontField({
   source: string
   doc: TexDocument
   onChange?: (next: string) => void
-  active: (start: number, end: number) => boolean
-  editor: React.ReactNode
-  onEdit: () => void
   prominent?: boolean
   allowInsert?: boolean
 }) {
@@ -831,22 +799,22 @@ function FrontField({
     )
   }
   const nodes = parseInlines(source, arg.contentStart, arg.contentEnd)
-  const empty = arg.content.trim() === ""
-  return (
-    <div className="flex flex-col items-center gap-1">
-      {prominent ? (
-        <h1 className="m-0 text-xl">
-          {empty ? label : <InlineView nodes={nodes} editable={false} onEditMath={() => undefined} />}
-        </h1>
-      ) : (
-        <p className={cn("m-0 text-sm", empty ? "text-muted-foreground" : "text-foreground")}>
-          {empty ? label : <InlineView nodes={nodes} editable={false} onEditMath={() => undefined} />}
-        </p>
-      )}
-      {active(arg.contentStart, arg.contentEnd) ? editor : null}
-      {onChange ? <EditButton label={`编辑${label}`} onClick={onEdit} /> : null}
-    </div>
-  )
+  const field =
+    nodes.length === 0 ? (
+      <CaretText
+        text=""
+        start={arg.contentStart}
+        end={arg.contentEnd}
+        source={source}
+        placeholder={label}
+        {...(onChange ? { onChange } : {})}
+        className={cn(prominent ? "text-xl" : "text-sm")}
+      />
+    ) : (
+      <InlineView nodes={nodes} source={source} {...(onChange ? { onChange } : {})} />
+    )
+  const className = cn("m-0", prominent ? "text-xl" : "text-sm")
+  return prominent ? <h1 className={className}>{field}</h1> : <p className={className}>{field}</p>
 }
 
 function PreambleCard({
@@ -951,124 +919,6 @@ function PreambleCard({
         ) : null}
       </div>
     </details>
-  )
-}
-
-function DraftEditor({
-  label,
-  initial,
-  onSave,
-  onCancel,
-}: {
-  label: string
-  initial: string
-  onSave: (value: string) => void
-  onCancel: () => void
-}) {
-  const [draft, setDraft] = React.useState(initial)
-  const fieldId = React.useId()
-  return (
-    <div className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-      <Label htmlFor={fieldId}>{label}</Label>
-      <TexArea
-        id={fieldId}
-        rows={4}
-        value={draft}
-        autoFocus
-        spellCheck={false}
-        onChange={(event) => setDraft(event.target.value)}
-      />
-      <div className="flex gap-2">
-        <Button type="button" size="sm" onClick={() => onSave(draft)}>
-          保存
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          取消
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-function FormulaEditor({
-  initial,
-  display,
-  environment,
-  onSave,
-  onCancel,
-}: {
-  initial: string
-  display: boolean
-  environment: string
-  onSave: (value: string) => void
-  onCancel: () => void
-}) {
-  const [draft, setDraft] = React.useState(initial)
-  const fieldId = React.useId()
-  const areaRef = React.useRef<HTMLTextAreaElement>(null)
-  const insertSymbol = (symbol: string) => {
-    const area = areaRef.current
-    if (area === null) {
-      setDraft((value) => value + symbol)
-      return
-    }
-    const start = area.selectionStart
-    const end = area.selectionEnd
-    const next = `${area.value.slice(0, start)}${symbol}${area.value.slice(end)}`
-    setDraft(next)
-    const caret = start + symbol.length
-    window.setTimeout(() => {
-      area.focus()
-      area.setSelectionRange(caret, caret)
-    }, 0)
-  }
-  return (
-    <div className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-      <Label htmlFor={fieldId}>公式源码</Label>
-      <div className="flex flex-wrap gap-1" role="toolbar" aria-label="常用数学符号">
-        {SYMBOLS.map((symbol) => (
-          <button
-            key={symbol}
-            type="button"
-            className="rounded-md border border-border px-2 py-1 font-mono text-xs text-foreground"
-            aria-label={`插入 ${symbol}`}
-            onClick={() => insertSymbol(symbol)}
-          >
-            {symbol}
-          </button>
-        ))}
-      </div>
-      <TexArea
-        ref={areaRef}
-        id={fieldId}
-        rows={4}
-        value={draft}
-        autoFocus
-        spellCheck={false}
-        onChange={(event) => setDraft(event.target.value)}
-      />
-      <div className="overflow-x-auto rounded-lg bg-muted/40 px-2 py-1">
-        <MathTex tex={previewMath(draft, environment)} display={display} />
-      </div>
-      <div className="flex gap-2">
-        <Button type="button" size="sm" onClick={() => onSave(draft)}>
-          保存公式
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          取消
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-function EditButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <div className="opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
-      <Button type="button" variant="ghost" size="xs" onClick={onClick}>
-        {label}
-      </Button>
-    </div>
   )
 }
 
