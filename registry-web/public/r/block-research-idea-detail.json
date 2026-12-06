@@ -1,0 +1,20 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "block-research-idea-detail",
+  "title": "block-research-idea-detail",
+  "dependencies": [],
+  "registryDependencies": [
+    "block-research-reading",
+    "block-research-surface",
+    "block-research-types"
+  ],
+  "files": [
+    {
+      "path": "registry/blocks/agent-ui/research-workbench/research-idea-detail.tsx",
+      "content": "\"use client\"\n\nimport * as React from \"react\"\n\nimport { RichText, StageTabs } from \"./research-reading\"\nimport { Panel, RecordBar, RecordBody, RecordTitle, ScoreBars } from \"./research-surface\"\nimport type { ResearchDetailTab } from \"./research-types\"\n\nconst TABS = [\n  { id: \"score\", label: \"打分\" },\n  { id: \"content\", label: \"内容\" },\n] as const\n\nfunction formatScore(value: number | null, digits = 1): string {\n  return value === null || !Number.isFinite(value) ? \"未评分\" : value.toFixed(digits)\n}\n\nexport function IdeaDetail({\n  tab,\n  onOpen,\n}: {\n  tab: ResearchDetailTab\n  onOpen: (address: string) => void\n}) {\n  const body = tab.idea\n  const [view, setView] = React.useState<(typeof TABS)[number][\"id\"]>(\"score\")\n  if (body === undefined) {\n    return <p className=\"p-4 text-sm text-muted-foreground\">还没有 Idea。</p>\n  }\n  return (\n    <article data-slot=\"research-idea-detail\" className=\"flex h-full min-h-0 flex-col\">\n      <RecordBar>\n        <StageTabs label=\"Idea 详情\" value={view} options={TABS} onChange={setView} />\n      </RecordBar>\n      <RecordBody reading>\n        <RecordTitle title={tab.title} eyebrow=\"选题\" />\n        {view === \"score\" ? (\n          <div className=\"flex flex-col gap-5\">\n            <section className=\"flex items-end justify-between gap-4 rounded-lg border bg-card px-5 py-4\">\n              <div>\n                <p className=\"text-xs text-muted-foreground\">综合</p>\n                <p className=\"font-mono text-4xl font-semibold tabular-nums tracking-tight\">\n                  {formatScore(body.overall, 2)}\n                  <span className=\"ml-2 text-base font-normal text-muted-foreground\">/ 10</span>\n                </p>\n              </div>\n              <p className=\"max-w-xs text-right text-xs text-muted-foreground\">四维等权平均</p>\n            </section>\n            <Panel title=\"四个维度\">\n              <ScoreBars rows={body.scores} />\n            </Panel>\n            <Panel title=\"评分原因\">\n              {body.reason !== undefined && body.reason.trim() !== \"\" ? (\n                <p className=\"text-sm/7 break-words\">{body.reason}</p>\n              ) : (\n                <p className=\"text-sm text-muted-foreground\">还没有评分原因。</p>\n              )}\n            </Panel>\n          </div>\n        ) : (\n          <Panel title=\"内容\">\n            {body.content.trim() === \"\" ? (\n              <p className=\"text-sm text-muted-foreground\">还没有内容。</p>\n            ) : (\n              <p className=\"text-base/7 break-words\">\n                <RichText text={body.content} cites={body.cites} onOpen={onOpen} />\n              </p>\n            )}\n          </Panel>\n        )}\n      </RecordBody>\n    </article>\n  )\n}\n",
+      "type": "registry:block",
+      "target": "components/blocks/agent-ui/research-workbench/research-idea-detail.tsx"
+    }
+  ],
+  "type": "registry:block"
+}
