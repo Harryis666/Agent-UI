@@ -39,8 +39,8 @@ import { AgentProgress } from "@/registry/blocks/agent-ui/agent-progress"
 import {
   ComposerPanel,
   DEFAULT_MCP_SERVERS,
-  DEFAULT_TRIGGER_SUGGESTIONS,
   EFFORT_LEVELS,
+  DEFAULT_TRIGGER_SUGGESTIONS,
   type ComposerAttachmentItem as PanelAttachmentItem,
   type ComposerMcpServer,
   type ComposerPermissionMode,

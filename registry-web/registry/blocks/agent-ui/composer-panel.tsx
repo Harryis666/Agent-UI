@@ -132,8 +132,8 @@ export interface ComposerMcpServer {
   id: string
   name: string
   initial: string
-  status: "connected" | "error"
-  toolCount: number
+  status: "connected" | "idle" | "connecting" | "error"
+  toolCount?: number
   enabled: boolean
 }
 
@@ -426,7 +426,7 @@ export const EFFORT_LEVELS = [
 export interface ComposerTriggerSuggestion {
   id: string
   trigger: "@" | "/"
-  kind: "file" | "agent" | "command"
+  kind: "file" | "agent" | "topic" | "command"
   label: string
   description: string
 }
@@ -885,6 +885,41 @@ export function ComposerAttachmentStrip({
   )
 }
 
+function mcpStatusDot(status: ComposerMcpServer["status"]) {
+  switch (status) {
+    case "connected":
+      return "bg-success"
+    case "error":
+      return "bg-destructive"
+    case "connecting":
+    case "idle":
+      return "bg-muted-foreground"
+    default: {
+      const unreachable: never = status
+      return unreachable
+    }
+  }
+}
+
+function mcpStatusLabel(server: ComposerMcpServer) {
+  switch (server.status) {
+    case "connected":
+      return server.toolCount === undefined
+        ? "已连接"
+        : `${server.toolCount} 个工具就绪`
+    case "error":
+      return "连接异常"
+    case "connecting":
+      return "连接中"
+    case "idle":
+      return "未连接"
+    default: {
+      const unreachable: never = server.status
+      return unreachable
+    }
+  }
+}
+
 /* ============================================================================
  * 4. 模块 4A：左下角「+ 挂载与 MCP 服务即时开关菜单」 (ComposerAddMenu)
  * ============================================================================ */
@@ -942,6 +977,19 @@ export function ComposerAddMenu({
             <span className="px-2 py-1 text-xs font-medium text-muted-foreground">
               添加上下文与动作
             </span>
+            {onAddAttachment ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onAddAttachment("image")
+                  setOpen(false)
+                }}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
+              >
+                <ImageIcon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="font-medium text-foreground">添加图片</span>
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => {
@@ -951,8 +999,12 @@ export function ComposerAddMenu({
               className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
             >
               <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="font-medium text-foreground">上传文件或目录</span>
-              <span className="ml-auto text-muted-foreground">PDF / CSV / 代码</span>
+              <span className="font-medium text-foreground">
+                {onAddAttachment ? "添加文件" : "上传文件或目录"}
+              </span>
+              {onAddAttachment ? null : (
+                <span className="ml-auto text-muted-foreground">PDF / CSV / 代码</span>
+              )}
             </button>
             <button
               type="button"
@@ -1010,9 +1062,7 @@ export function ComposerAddMenu({
                         aria-hidden
                         className={cn(
                           "absolute -bottom-0.5 -left-0.5 size-2 rounded-full ring-2 ring-popover",
-                          server.status === "connected"
-                            ? "bg-success"
-                            : "bg-destructive"
+                          mcpStatusDot(server.status)
                         )}
                       />
                     </span>
@@ -1021,16 +1071,17 @@ export function ComposerAddMenu({
                         {server.name}
                       </span>
                       <span className="truncate text-xs text-muted-foreground tabular-nums">
-                        {server.status === "connected"
-                          ? `${server.toolCount} 个工具就绪`
-                          : "连接异常 · 需重连"}
+                        {mcpStatusLabel(server)}
                       </span>
                     </div>
                   </div>
 
                   <Switch
                     size="sm"
-                    disabled={server.status !== "connected"}
+                    disabled={
+                      onToggleMcpServer === undefined ||
+                      server.status !== "connected"
+                    }
                     checked={server.status === "connected" && server.enabled}
                     aria-label={`启用 ${server.name}`}
                     onCheckedChange={(checked) =>
@@ -1805,9 +1856,12 @@ export interface ComposerPanelProps {
     permission: ComposerPermissionMode
     modelId: string
     effort: number
+    attachments: ComposerAttachmentItem[]
   }) => void
   onStop?: () => void
   status?: "idle" | "streaming"
+  /** 流式输出时仍允许排队或插话，并保留停止按钮。 */
+  allowSubmitWhileStreaming?: boolean
   placeholder?: string
   /** 顶部环境耳标；传 null 可隐藏 */
   statusTab?: React.ReactNode | null
@@ -1823,6 +1877,8 @@ export interface ComposerPanelProps {
   onToggleMcpServer?: (serverId: string, enabled: boolean) => void
   /** @ 引用与 / 斜杠候选源 */
   suggestions?: ComposerTriggerSuggestion[]
+  references?: ComposerTriggerSuggestion[]
+  onReferencesChange?: (references: ComposerTriggerSuggestion[]) => void
   defaultReferences?: ComposerTriggerSuggestion[]
   /** 权限、模型与推理强度受控/初始值 */
   permission?: ComposerPermissionMode
@@ -1868,6 +1924,7 @@ export function ComposerPanel({
   onSubmit,
   onStop,
   status = "idle",
+  allowSubmitWhileStreaming = false,
   placeholder = "输入任务指令，输入 @ 引用文件/子智能体，输入 / 唤起工作流技能…",
   statusTab,
   folders,
@@ -1879,6 +1936,8 @@ export function ComposerPanel({
   mcpServers,
   onToggleMcpServer,
   suggestions = DEFAULT_TRIGGER_SUGGESTIONS,
+  references: controlledReferences,
+  onReferencesChange,
   defaultReferences = [],
   permission,
   defaultPermission = "auto",
@@ -1901,8 +1960,13 @@ export function ComposerPanel({
   className,
 }: ComposerPanelProps) {
   const [internalText, setInternalText] = React.useState(defaultValue)
-  const [references, setReferences] =
+  const [internalReferences, setInternalReferences] =
     React.useState<ComposerTriggerSuggestion[]>(defaultReferences)
+  const references = controlledReferences ?? internalReferences
+  function updateReferences(next: ComposerTriggerSuggestion[]) {
+    if (controlledReferences === undefined) setInternalReferences(next)
+    onReferencesChange?.(next)
+  }
   const [internalPermission, setInternalPermission] =
     React.useState<ComposerPermissionMode>(defaultPermission)
   const [internalModel, setInternalModel] = React.useState(defaultModelId)
@@ -1927,7 +1991,7 @@ export function ComposerPanel({
     (text.trim().length > 0 ||
       references.length > 0 ||
       attachments.length > 0) &&
-    !isStreaming
+    (allowSubmitWhileStreaming || !isStreaming)
 
   // 自适应多行高度 (1 行起步，最高 200px)
   React.useLayoutEffect(() => {
@@ -1963,9 +2027,9 @@ export function ComposerPanel({
     if (!triggerMatch) return
     const nextText =
       text.slice(0, triggerMatch.start) + text.slice(triggerMatch.end)
-    setReferences((prev) =>
-      prev.some((r) => r.id === item.id) ? prev : [...prev, item]
-    )
+    if (!references.some((itemRef) => itemRef.id === item.id)) {
+      updateReferences([...references, item])
+    }
     setTriggerMatch(null)
     updateText(nextText.trimStart(), triggerMatch.start)
     requestAnimationFrame(() => textareaRef.current?.focus())
@@ -1979,6 +2043,7 @@ export function ComposerPanel({
       permission: activePermission,
       modelId: activeModelId,
       effort: activeEffort,
+      attachments,
     })
     if (value === undefined) setInternalText("")
     setTriggerMatch(null)
@@ -2065,6 +2130,8 @@ export function ComposerPanel({
                       <SlashIcon className="size-3.5 shrink-0 text-glow" />
                     ) : item.kind === "agent" ? (
                       <BotIcon className="size-3.5 shrink-0 text-info" />
+                    ) : item.kind === "topic" ? (
+                      <FolderIcon className="size-3.5 shrink-0 text-muted-foreground" />
                     ) : (
                       <FileCode2Icon className="size-3.5 shrink-0 text-muted-foreground" />
                     )}
@@ -2132,8 +2199,8 @@ export function ComposerPanel({
                   type="button"
                   aria-label={`移除引用 ${refItem.label}`}
                   onClick={() =>
-                    setReferences((prev) =>
-                      prev.filter((r) => r.id !== refItem.id)
+                    updateReferences(
+                      references.filter((item) => item.id !== refItem.id)
                     )
                   }
                   className="ml-0.5 cursor-pointer rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
@@ -2181,8 +2248,8 @@ export function ComposerPanel({
                   onPermissionChange?.("plan")
                 } else if (action === "goal") {
                   const goalCmd = suggestions.find((s) => s.id === "cmd-plan")
-                  if (goalCmd && !references.some((r) => r.id === goalCmd.id)) {
-                    setReferences((prev) => [...prev, goalCmd])
+                  if (goalCmd && !references.some((item) => item.id === goalCmd.id)) {
+                    updateReferences([...references, goalCmd])
                   }
                 }
               }}
@@ -2227,7 +2294,7 @@ export function ComposerPanel({
 
             {showMic ? <ComposerMicButton /> : null}
 
-            {isStreaming ? (
+            {isStreaming && !allowSubmitWhileStreaming ? (
               <Button
                 type="button"
                 variant="destructive"
@@ -2239,16 +2306,30 @@ export function ComposerPanel({
                 <SquareIcon className="size-3.5 fill-current" />
               </Button>
             ) : (
-              <Button
-                type="button"
-                size="icon-sm"
-                disabled={!canSend}
-                aria-label="发送消息"
-                onClick={handleSend}
-                className="rounded-full"
-              >
-                <ArrowUpIcon className="size-4" />
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  disabled={!canSend}
+                  aria-label="发送消息"
+                  onClick={handleSend}
+                  className="rounded-full"
+                >
+                  <ArrowUpIcon className="size-4" />
+                </Button>
+                {isStreaming ? (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon-sm"
+                    aria-label="停止生成"
+                    onClick={onStop}
+                    className="rounded-full"
+                  >
+                    <SquareIcon className="size-3.5 fill-current" />
+                  </Button>
+                ) : null}
+              </>
             )}
           </div>
         </div>

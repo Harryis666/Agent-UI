@@ -22,6 +22,8 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { cn } from "@/registry/lib/utils"
+import { MarkdownView } from "@/registry/ui/markdown-view"
+import type { CitationAnchorItem } from "@/registry/ui/citation-badge"
 import { Button } from "@/registry/ui/button"
 import {
   ContextMenu,
@@ -326,8 +328,10 @@ function WorkspaceFiles({
 
 function anchorStateMeta(state: ResearchSourceAnchor["state"]) {
   switch (state) {
+    case "located":
+      return { label: "原文已定位", cls: "bg-info/12 text-info" }
     case "verified":
-      return { label: "已核实原文", cls: "bg-success/12 text-success" }
+      return { label: "结论已核实", cls: "bg-success/12 text-success" }
     case "stale":
       return { label: "版次已更新", cls: "bg-info/12 text-info" }
     case "abstract_only":
@@ -348,6 +352,14 @@ function ReadingBody({
 }) {
   const [copied, setCopied] = React.useState(false)
   const [subview, setSubview] = React.useState<"prose" | "evidence">("prose")
+  const citations = React.useMemo(() => Object.fromEntries(
+    (tab.anchors ?? []).map((anchor, i) => [anchor.id, {
+      ...anchor,
+      index: i + 1,
+      paperTitle: anchor.paperTitle ?? anchor.label,
+      state: anchor.state ?? "unverified",
+    } satisfies CitationAnchorItem])
+  ), [tab.anchors])
   const citation = tab.citation
   const hasComparison = (tab.comparisons?.length ?? 0) > 0
 
@@ -519,11 +531,20 @@ function ReadingBody({
               </ul>
             </nav>
           ) : null}
-          <div className="flex flex-col gap-3 text-sm/relaxed break-words">
+          {tab.markdown !== undefined ? (
+            <MarkdownView
+              source={tab.markdown}
+              citations={citations}
+              {...(onOpenAddress ? {
+                onActivateLink: onOpenAddress,
+                onOpenCitation: (item: CitationAnchorItem) => onOpenAddress(`werden:anchor/${item.id}`),
+              } : {})}
+            />
+          ) : <div className="flex flex-col gap-3 text-sm/relaxed break-words">
             {(tab.paragraphs ?? []).map((paragraph, index) => (
               <p key={`${tab.id}-${index}`}>{paragraph}</p>
             ))}
-          </div>
+          </div>}
           {tab.anchors && tab.anchors.length > 0 ? (
             <section
               data-slot="research-detail-anchors"
