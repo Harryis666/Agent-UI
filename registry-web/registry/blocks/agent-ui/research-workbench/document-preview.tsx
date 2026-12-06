@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { CheckIcon, CopyIcon, RefreshCwIcon, TriangleAlertIcon, WrapTextIcon } from "lucide-react"
+import { CopyIcon, RefreshCwIcon, TriangleAlertIcon, WrapTextIcon } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
@@ -30,6 +30,26 @@ import {
 } from "./document-source"
 
 const LINE_FLASH_MS = 2000
+
+const paneTool =
+  "inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+
+/** 路径尾部保留，目录弱化，左侧被裁切时渐隐。 */
+export function DetailPathLabel({ path }: { path: string }) {
+  const parts = path.split("/").filter((part) => part.length > 0)
+  const name = parts.pop() ?? path
+  const directory = parts.length > 0 ? `${parts.join("/")}/` : ""
+  return (
+    <p
+      data-slot="detail-path"
+      title={path}
+      className="min-w-0 flex-1 overflow-hidden text-right text-xs whitespace-nowrap [mask-image:linear-gradient(90deg,transparent,black_18px)]"
+    >
+      {directory.length > 0 ? <span className="text-muted-foreground">{directory}</span> : null}
+      <span className="text-foreground">{name}</span>
+    </p>
+  )
+}
 
 export function DocumentPreview({
   address,
@@ -166,66 +186,76 @@ export function DocumentPreview({
 
   return (
     <div data-slot="document-preview" className="flex min-h-0 flex-1 flex-col">
-      <header data-slot="document-preview-header" className="flex h-12 shrink-0 items-center gap-1.5 border-b px-2.5">
-        <p title={path} className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          <span className="text-foreground">{name}</span>
-          <span className="ml-2">{path}</span>
-        </p>
-        {bytes?.missingFonts !== undefined && bytes.missingFonts.length > 0 ? (
-          <div className="relative">
-            <Button
+      <header data-slot="document-preview-header" className="flex h-9.5 shrink-0 items-center gap-1 border-b border-border/70 pr-1.5 pl-4">
+        <DetailPathLabel path={path} />
+        <div className="flex shrink-0 items-center">
+          {bytes?.missingFonts !== undefined && bytes.missingFonts.length > 0 ? (
+            <div className="relative">
+              <button
+                type="button"
+                aria-label={`缺少 ${bytes.missingFonts.length} 种字体`}
+                title={`缺少 ${bytes.missingFonts.length} 种字体`}
+                onClick={() => setFontsOpen((open) => !open)}
+                className={paneTool}
+              >
+                <TriangleAlertIcon className="size-3.5 text-warning" aria-hidden />
+              </button>
+              {fontsOpen ? (
+                <ul className="absolute top-8 right-0 z-20 w-48 rounded-md border bg-popover p-2 text-xs text-popover-foreground shadow-md">
+                  {bytes.missingFonts.map((font) => <li key={font}>{font}</li>)}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+          {active === "code" || active === "text" ? (
+            <button
               type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`缺少 ${bytes.missingFonts.length} 种字体`}
-              title={`缺少 ${bytes.missingFonts.length} 种字体`}
-              onClick={() => setFontsOpen((open) => !open)}
+              aria-label="复制"
+              title="复制"
+              onClick={() => void navigator.clipboard?.writeText(text)}
+              className={paneTool}
             >
-              <TriangleAlertIcon className="text-warning" />
-            </Button>
-            {fontsOpen ? (
-              <ul className="absolute top-9 right-0 z-20 w-48 rounded-md border bg-popover p-2 text-xs text-popover-foreground shadow-md">
-                {bytes.missingFonts.map((font) => <li key={font}>{font}</li>)}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
-        {active !== undefined && rendererSupportsWrap(active) ? (
-          <Button
+              <CopyIcon className="size-3.5" aria-hidden />
+            </button>
+          ) : null}
+          {active !== undefined && rendererSupportsWrap(active) ? (
+            <button
+              type="button"
+              aria-pressed={wrap}
+              aria-label={wrap ? "关闭换行" : "打开换行"}
+              title={wrap ? "关闭换行" : "打开换行"}
+              onClick={() => setWrap((value) => !value)}
+              className={cn(paneTool, wrap && "bg-accent text-foreground")}
+            >
+              <WrapTextIcon className="size-3.5" aria-hidden />
+            </button>
+          ) : null}
+          <button
             type="button"
-            variant={wrap ? "secondary" : "ghost"}
-            size="icon-sm"
-            aria-pressed={wrap}
-            aria-label={wrap ? "关闭换行" : "打开换行"}
-            onClick={() => setWrap((value) => !value)}
+            aria-label="重新载入"
+            title="重新载入"
+            onClick={() => setReloadKey((value) => value + 1)}
+            className={paneTool}
           >
-            <WrapTextIcon />
-          </Button>
-        ) : null}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="重新载入"
-          onClick={() => setReloadKey((value) => value + 1)}
-        >
-          <RefreshCwIcon />
-        </Button>
-        {options.length > 1 && active !== undefined ? (
-          <label className="sr-only" htmlFor={`${address}-renderer`}>渲染器</label>
-        ) : null}
-        {options.length > 1 && active !== undefined ? (
-          <select
-            id={`${address}-renderer`}
-            value={active}
-            onChange={(event) => setRenderer(event.target.value as DocumentRendererId)}
-            className="h-7 rounded-md border bg-background px-2 text-xs"
-          >
-            {options.map((id) => (
-              <option key={id} value={id}>{rendererLabel(id)}</option>
-            ))}
-          </select>
-        ) : null}
+            <RefreshCwIcon className="size-3.5" aria-hidden />
+          </button>
+          {options.length > 1 && active !== undefined ? (
+            <label className="sr-only" htmlFor={`${address}-renderer`}>渲染器</label>
+          ) : null}
+          {options.length > 1 && active !== undefined ? (
+            <select
+              id={`${address}-renderer`}
+              value={active}
+              aria-label="渲染器"
+              onChange={(event) => setRenderer(event.target.value as DocumentRendererId)}
+              className="h-7 max-w-40 bg-transparent px-1.5 text-xs text-muted-foreground outline-none hover:text-foreground"
+            >
+              {options.map((id) => (
+                <option key={id} value={id}>{rendererLabel(id)}</option>
+              ))}
+            </select>
+          ) : null}
+        </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {loading && text.length === 0 && bytes === undefined ? (
@@ -235,7 +265,6 @@ export function DocumentPreview({
         {active === "code" || active === "text" ? (
           <CodeBody
             source={text}
-            name={name}
             wrap={wrap}
             line={line}
             nav={nav}
@@ -327,7 +356,6 @@ function MarkdownBody({ source, wrap, line, nav }: { source: string; wrap: boole
 
 function CodeBody({
   source,
-  name,
   wrap,
   line,
   nav,
@@ -337,7 +365,6 @@ function CodeBody({
   onLoadMore,
 }: {
   source: string
-  name: string
   wrap: boolean
   line?: number
   nav: number
@@ -348,7 +375,6 @@ function CodeBody({
 }) {
   const lines = source.split("\n")
   const scroller = React.useRef<HTMLDivElement>(null)
-  const [copied, setCopied] = React.useState(false)
   const [flash, setFlash] = React.useState<number | undefined>(undefined)
   React.useEffect(() => {
     if (line === undefined) return
@@ -358,21 +384,8 @@ function CodeBody({
     const timer = window.setTimeout(() => setFlash(undefined), LINE_FLASH_MS)
     return () => window.clearTimeout(timer)
   }, [line, nav])
-  const copy = () => {
-    void navigator.clipboard?.writeText(source).then(() => {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1200)
-    })
-  }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between border-b px-2 py-1">
-        <span className="text-xs text-muted-foreground">{name}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={copy}>
-          {copied ? <CheckIcon /> : <CopyIcon />}
-          {copied ? "已复制" : "复制"}
-        </Button>
-      </div>
       <div
         ref={scroller}
         className="min-h-0 flex-1 overflow-auto"
@@ -487,18 +500,10 @@ function ZoomBody({ children }: { children: React.ReactNode | ((scale: number | 
     setScale(next)
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-end gap-1 border-b px-2 py-1">
-        <Button type="button" variant={scale === "fit" ? "secondary" : "ghost"} size="sm" onClick={() => setScale("fit")}>
-          适应宽度
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => step(-1)} aria-label="缩小">−</Button>
-        <span className="w-16 text-center text-xs tabular-nums">{percent}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={() => step(1)} aria-label="放大">+</Button>
-      </div>
+    <div className="relative min-h-0 flex-1">
       <div
         ref={scroller}
-        className="min-h-0 flex-1 overflow-auto p-3"
+        className="absolute inset-0 overflow-auto p-3"
         onPointerDown={(event) => {
           if (event.button !== 0) return
           const node = event.currentTarget
@@ -521,6 +526,14 @@ function ZoomBody({ children }: { children: React.ReactNode | ((scale: number | 
         {typeof children === "function" ? children(scale) : (
           <div style={scale === "fit" ? undefined : { width: `${scale * 100}%` }}>{children}</div>
         )}
+      </div>
+      <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border bg-background/95 px-1 py-0.5 shadow-sm">
+        <button type="button" onClick={() => setScale("fit")} className={cn(paneTool, "w-auto px-2 text-xs", scale === "fit" && "bg-accent text-foreground")}>
+          适应宽度
+        </button>
+        <button type="button" aria-label="缩小" onClick={() => step(-1)} className={paneTool}>−</button>
+        <span className="w-12 text-center text-xs tabular-nums text-muted-foreground">{percent}</span>
+        <button type="button" aria-label="放大" onClick={() => step(1)} className={paneTool}>+</button>
       </div>
     </div>
   )

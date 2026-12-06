@@ -35,7 +35,7 @@ import {
   EmptyTitle,
 } from "@/registry/ui/empty"
 
-import { DocumentPreview } from "./document-preview"
+import { DetailPathLabel, DocumentPreview } from "./document-preview"
 import type {
   ResearchDetailGuide,
   ResearchDetailProps,
@@ -45,8 +45,7 @@ import type {
   ResearchWorkspaceEntry,
 } from "./research-types"
 
-const MIN_WIDTH = 320
-const MAX_WIDTH = 640
+const MIN_WIDTH = 280
 const KEY_STEP = 24
 
 /** 引导胶囊可用的图标。插件只能从这里挑，避免任意组件进入块。 */
@@ -64,9 +63,15 @@ function guideIcon(name: string | undefined): LucideIcon {
   return (name !== undefined ? GUIDE_ICONS[name] : undefined) ?? CompassIcon
 }
 
-function clampWidth(width: number) {
-  if (!Number.isFinite(width)) return MIN_WIDTH
-  return Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(width)))
+function widthLimits(parentWidth: number) {
+  const max = Math.max(MIN_WIDTH, parentWidth - MIN_WIDTH)
+  return { min: MIN_WIDTH, max }
+}
+
+function clampWidth(width: number, parentWidth: number) {
+  const { min, max } = widthLimits(parentWidth)
+  if (!Number.isFinite(width)) return min
+  return Math.min(max, Math.max(min, Math.round(width)))
 }
 
 function tabKindLabel(kind: ResearchDetailTab["kind"]): string {
@@ -215,44 +220,44 @@ function WorkspaceFiles({
         ].filter((group) => group.items.length > 0)
 
   return (
-    <div data-slot="research-detail-files" className="flex min-w-0 flex-col gap-3 p-4">
+    <div data-slot="research-detail-files" className="flex min-h-0 min-w-0 flex-1 flex-col">
       {degraded ? (
         <p
           role="status"
           data-slot="research-detail-files-degraded"
-          className="rounded-md border border-warning/40 bg-warning/15 px-3 py-2 text-xs/relaxed text-foreground"
+          className="border-b border-warning/40 bg-warning/15 px-4 py-1.5 text-xs text-foreground"
         >
           {degraded}
         </p>
       ) : null}
-      <div
-        role="radiogroup"
-        aria-label="文件分组方式"
-        className="inline-flex w-fit items-center rounded-full bg-muted p-0.5"
-      >
-        {(
-          [
-            { key: "root", label: "按目录" },
-            { key: "topic", label: "按课题" },
-          ] as const
-        ).map((option) => (
-          <button
-            key={option.key}
-            type="button"
-            role="radio"
-            aria-checked={grouping === option.key}
-            onClick={() => setGrouping(option.key)}
-            className={cn(
-              "inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-              grouping === option.key
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className="flex h-9.5 shrink-0 items-center gap-1 border-b border-border/70 pr-1.5 pl-4">
+        <DetailPathLabel path="<UserScienceRoot>" />
+        <div role="radiogroup" aria-label="文件分组方式" className="flex shrink-0 items-center">
+          {(
+            [
+              { key: "root", label: "按目录" },
+              { key: "topic", label: "按课题" },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              role="radio"
+              aria-checked={grouping === option.key}
+              onClick={() => setGrouping(option.key)}
+              className={cn(
+                "inline-flex h-7 cursor-pointer items-center rounded-md px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                grouping === option.key
+                  ? "bg-accent text-foreground"
+                  : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
       {entries.length === 0 ? (
         <Empty>
           <EmptyHeader>
@@ -314,6 +319,7 @@ function WorkspaceFiles({
           {selected.preview ?? "这个文件没有可预览的文本。"}
         </pre>
       ) : null}
+      </div>
     </div>
   )
 }
@@ -616,6 +622,7 @@ export function ResearchDetail({
   onOpenWorkspacePath,
   className,
 }: ResearchDetailProps) {
+  const rootRef = React.useRef<HTMLElement>(null)
   const tabListRef = React.useRef<HTMLDivElement>(null)
   const dragRef = React.useRef<DragState | null>(null)
   const baseId = React.useId()
@@ -632,14 +639,14 @@ export function ResearchDetail({
 
   if (!open) return null
 
-  const sideWidth = clampWidth(width)
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0]
   const isFull = mode === "full" || forceOverlay
   const hasGuide = tabs.some((tab) => tab.kind === "guide")
+  const parentWidth = () => rootRef.current?.parentElement?.clientWidth ?? MIN_WIDTH * 2
+  const currentWidth = () => rootRef.current?.getBoundingClientRect().width ?? width ?? MIN_WIDTH
 
   const emitWidth = (next: number) => {
-    const clamped = clampWidth(next)
-    if (clamped !== sideWidth) onWidthChange(clamped)
+    onWidthChange(clampWidth(next, parentWidth()))
   }
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -648,7 +655,7 @@ export function ResearchDetail({
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
-      startWidth: sideWidth,
+      startWidth: currentWidth(),
     }
   }
 
@@ -670,10 +677,10 @@ export function ResearchDetail({
   const handleHandleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowLeft") {
       event.preventDefault()
-      emitWidth(sideWidth + KEY_STEP)
+      emitWidth(currentWidth() + KEY_STEP)
     } else if (event.key === "ArrowRight") {
       event.preventDefault()
-      emitWidth(sideWidth - KEY_STEP)
+      emitWidth(currentWidth() - KEY_STEP)
     }
   }
 
@@ -779,11 +786,12 @@ export function ResearchDetail({
 
   return (
     <section
+      ref={rootRef}
       data-slot="research-detail"
-      data-mode={mode}
+      data-mode={isFull ? "full" : "side"}
       data-flash={flash ? "on" : "off"}
       aria-label="详情栏"
-      style={isFull ? { paddingBottom: bottomInset } : { width: sideWidth }}
+      style={isFull ? { paddingBottom: bottomInset } : width === undefined ? { width: "50%" } : { width }}
       className={cn(
         "flex min-h-0 min-w-0 flex-col bg-background text-foreground",
         isFull
@@ -800,8 +808,8 @@ export function ResearchDetail({
           aria-orientation="vertical"
           aria-label="调整详情栏宽度"
           aria-valuemin={MIN_WIDTH}
-          aria-valuemax={MAX_WIDTH}
-          aria-valuenow={sideWidth}
+          aria-valuemax={widthLimits(parentWidth()).max}
+          aria-valuenow={Math.round(currentWidth())}
           tabIndex={0}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
@@ -814,7 +822,7 @@ export function ResearchDetail({
 
       <header
         data-slot="research-detail-header"
-        className="flex h-12 min-w-0 shrink-0 items-center gap-1 border-b border-border/60 px-2.5"
+        className="flex h-9.5 min-w-0 shrink-0 items-center gap-1 border-b border-border/70 px-1.5"
       >
         <div
           ref={tabListRef}
@@ -845,10 +853,10 @@ export function ResearchDetail({
                     closeTabs([tab.id])
                   }}
                   className={cn(
-                    "flex h-8 max-w-48 min-w-0 shrink-0 items-center rounded-md text-sm transition-colors motion-reduce:transition-none",
+                    "group relative flex h-7 max-w-48 min-w-20 shrink-0 items-center rounded-full text-xs transition-colors motion-reduce:transition-none",
                     selected
                       ? "bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                   )}
                 >
                   <button
@@ -861,19 +869,25 @@ export function ResearchDetail({
                     title={tab.title}
                     onClick={() => onActiveTabChange(tab.id)}
                     onKeyDown={(event) => handleTabKeyDown(event, index)}
-                    className="flex h-full min-w-0 flex-1 items-center gap-1.5 truncate rounded-md pr-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className={cn(
+                      "flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-full pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                      soleGuide ? "pr-2.5" : "pr-6",
+                    )}
                   >
                     {tab.kind === "guide" ? (
                       <CompassIcon aria-hidden className="size-3.5 shrink-0" />
                     ) : null}
-                    <span className="min-w-0 truncate">{tab.title}</span>
+                    <span className="min-w-0 truncate [mask-image:linear-gradient(to_left,transparent,black_12px)]">{tab.title}</span>
                   </button>
                   {soleGuide ? null : (
                     <button
                       type="button"
                       aria-label={`关闭页签 ${tab.title}`}
                       onClick={() => closeTabs([tab.id])}
-                      className="mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                      className={cn(
+                        "absolute top-1 right-1 inline-flex size-5 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-background/80 hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50",
+                        selected ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                      )}
                     >
                       <XIcon className="size-3" aria-hidden />
                     </button>
@@ -891,39 +905,40 @@ export function ResearchDetail({
               </ContextMenuTrigger>
             )
           })}
+        </div>
+        <div className="flex shrink-0 items-center">
           {hasGuide ? null : (
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="icon-sm"
               aria-label="新页签"
               title="新页签"
               data-slot="research-detail-add"
               onClick={onOpenGuide}
+              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
             >
-              <PlusIcon />
-            </Button>
+              <PlusIcon className="size-4" aria-hidden />
+            </button>
           )}
+          <button
+            type="button"
+            aria-label={mode === "full" ? "恢复一半宽度" : "占满舞台"}
+            title={mode === "full" ? "恢复一半宽度" : "占满舞台"}
+            onClick={() => onModeChange(mode === "full" ? "side" : "full")}
+            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            {mode === "full" ? <Minimize2Icon className="size-4" aria-hidden /> : <Maximize2Icon className="size-4" aria-hidden />}
+          </button>
+          <button
+            type="button"
+            aria-label="收起详情栏"
+            title="收起详情栏"
+            data-slot="research-detail-collapse"
+            onClick={onClose}
+            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          >
+            <PanelRightCloseIcon className="size-4" aria-hidden />
+          </button>
         </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={mode === "full" ? "切换为并排" : "切换为全宽"}
-          title={mode === "full" ? "切换为并排" : "切换为全宽"}
-          onClick={() => onModeChange(mode === "full" ? "side" : "full")}
-        >
-          {mode === "full" ? <Minimize2Icon /> : <Maximize2Icon />}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="收起详情栏"
-          title="收起详情栏"
-          data-slot="research-detail-collapse"
-          onClick={onClose}
-        >
-          <PanelRightCloseIcon />
-        </Button>
       </header>
 
       <div

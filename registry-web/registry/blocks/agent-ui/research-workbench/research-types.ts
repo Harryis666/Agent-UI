@@ -515,7 +515,8 @@ export interface ResearchDockProps {
 export interface ResearchDetailProps {
   open: boolean
   mode: "side" | "full"
-  width: number
+  /** 缺省时占所在舞台（左侧栏以外）的一半。 */
+  width?: number
   tabs: ResearchDetailTab[]
   activeTabId?: string
   guides: ResearchDetailGuide[]
@@ -638,6 +639,7 @@ export interface ResearchWorkbenchProps {
   pendingFile?: { nonce: number; address: string; line?: number }
   detailOpen?: boolean
   detailMode?: "side" | "full"
+  /** 拖过之后的像素宽度。缺省时详情栏占左侧栏以外区域的一半。 */
   detailWidth?: number
   detailTabs?: ResearchDetailTab[]
   activeDetailTabId?: string

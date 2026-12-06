@@ -227,7 +227,7 @@ export function ResearchWorkbench({
   const [topicId, setTopicState] = useHeld<string | undefined>(topicProp, topics[0]?.id)
   const [detailOpen, setDetailOpenState] = useHeld(detailOpenProp, false)
   const [detailMode, setDetailModeState] = useHeld(detailModeProp, "side" as const)
-  const [detailWidth, setDetailWidthState] = useHeld(detailWidthProp, 400)
+  const [detailWidth, setDetailWidthState] = useHeld<number | undefined>(detailWidthProp, undefined)
   const [detailTabs, setDetailTabsState] = useHeld<ResearchDetailTab[]>(detailTabsProp, [])
   const [activeDetailTabId, setActiveDetailTabState] = useHeld<string | undefined>(activeDetailTabProp, undefined)
   const [canvasScope, setCanvasScopeState] = useHeld(canvasScopeProp, "topic" as const)
@@ -942,7 +942,7 @@ export function ResearchWorkbench({
       <ResearchDetail
         open={detailVisible}
         mode={detailMode}
-        width={detailWidth}
+        {...(detailWidth !== undefined ? { width: detailWidth } : {})}
         tabs={detailTabs}
         {...(activeDetailTabId !== undefined ? { activeTabId: activeDetailTabId } : {})}
         guides={guides}
