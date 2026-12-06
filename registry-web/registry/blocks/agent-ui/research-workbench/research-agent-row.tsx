@@ -306,9 +306,9 @@ function ResearchAgentRow({
               role="status"
               data-slot="research-topbar-demo"
               title="演示数据 · 对话尚未接通 DSH 会话"
-              className="truncate rounded-md border border-border/60 bg-muted/70 px-2 py-0.5 text-xs text-muted-foreground"
+              className="max-w-60 truncate rounded-md border border-border/60 bg-muted/70 px-2 py-0.5 text-xs text-muted-foreground"
             >
-              <span className="hidden @xl/agents:inline">演示预览</span>
+              <span className="hidden @xl/agents:inline">演示数据 · 对话尚未接通 DSH 会话</span>
               <span className="@xl/agents:hidden">演示</span>
             </span>
           ) : null}

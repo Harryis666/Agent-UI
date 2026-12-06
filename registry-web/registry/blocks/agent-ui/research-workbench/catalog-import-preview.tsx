@@ -37,6 +37,7 @@ export interface CatalogImportLicenseReview {
   license: string
   evidence: string
   reviewed: boolean
+  licenseLocked?: boolean
 }
 
 export type CatalogImportPreviewProps = {
@@ -181,7 +182,7 @@ export function CatalogImportPreview({
         {repoFields && onRepoFieldChange ? (
           <div className="grid gap-3 rounded-xl border border-border/60 bg-muted/30 p-3.5 @lg/import:grid-cols-2">
             <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">
-              已配置本地仓库根目录
+              已配置的本地仓库目录
               <Input
                 value={repoFields.root}
                 disabled={pending}
@@ -190,7 +191,7 @@ export function CatalogImportPreview({
               />
             </label>
             <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">
-              锁定 Git Commit（40 位哈希）
+              完整 Git 提交号（40 位哈希）
               <Input
                 value={repoFields.revision}
                 disabled={pending}
@@ -199,7 +200,7 @@ export function CatalogImportPreview({
               />
             </label>
             <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground @lg/import:col-span-2">
-              待转化相对文件路径（每行一个，最多 32 项）
+              相对文件路径（每行一个）
               <Textarea
                 rows={3}
                 value={repoFields.paths}
@@ -213,7 +214,7 @@ export function CatalogImportPreview({
 
         <div className="flex flex-wrap items-end gap-2.5">
           <label className="grid min-w-0 flex-1 gap-1 text-xs font-medium text-muted-foreground">
-            来源标识 / 仓库名称
+            导入来源 / 仓库标识
             <Input
               placeholder="如：openscience-official 或本地快照名称"
               value={source}
@@ -227,7 +228,7 @@ export function CatalogImportPreview({
             disabled={!source.trim() || pending}
           >
             <SparklesIcon aria-hidden="true" />
-            生成收编预览清单
+            生成预览清单
           </Button>
         </div>
       </form>
@@ -365,7 +366,9 @@ export function CatalogImportPreview({
                           许可证标识（SPDX）
                           <Input
                             value={review?.license ?? ""}
+                            readOnly={review?.licenseLocked}
                             disabled={pending}
+                            maxLength={1024}
                             placeholder="如：MIT / Apache-2.0"
                             onChange={(e) =>
                               onReviewChange(item.id, { license: e.target.value })
@@ -373,10 +376,11 @@ export function CatalogImportPreview({
                           />
                         </label>
                         <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-                          授权文件位置或核验依据
+                          授权依据（授权文件位置或说明）
                           <Input
                             value={review?.evidence ?? ""}
                             disabled={pending}
+                            maxLength={65536}
                             placeholder="如：仓库根目录 LICENSE 文件"
                             onChange={(e) =>
                               onReviewChange(item.id, { evidence: e.target.value })
@@ -399,7 +403,7 @@ export function CatalogImportPreview({
                             }
                             className="size-4 rounded border-border accent-primary"
                           />
-                          <span>我已核对此条目的开源许可证、依赖要求与权限边界</span>
+                          <span>已核对此项许可与依据（含依赖与权限边界）</span>
                         </label>
                       </div>
                     ) : null}
@@ -416,10 +420,11 @@ export function CatalogImportPreview({
                 className="size-4 shrink-0 text-success"
               />
               <label className="flex min-w-0 flex-1 items-center gap-2 text-xs font-medium text-muted-foreground">
-                <span className="shrink-0">复核署名：</span>
+                <span className="shrink-0">复核人：</span>
                 <Input
                   value={reviewer ?? ""}
                   disabled={pending}
+                  maxLength={512}
                   placeholder="填写复核人姓名或标识以记录审计账本"
                   onChange={(e) => onReviewerChange(e.target.value)}
                 />
@@ -434,7 +439,7 @@ export function CatalogImportPreview({
               onClick={() => onConfirm(current.id, selected)}
             >
               <CheckCircle2Icon aria-hidden="true" />
-              确认转化并入库 <span className="tabular-nums">{selected.length}</span>{" "}
+              确认导入 <span className="tabular-nums">{selected.length}</span>{" "}
               项
             </Button>
           </div>
