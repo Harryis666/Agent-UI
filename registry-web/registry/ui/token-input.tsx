@@ -391,13 +391,13 @@ function createTokenEngine({
   function undo(event?: Event) {
     const entry = history.undo();
     if (!entry) return false;
-    return commit(entry.value, { reason: "undo", record: false, ...(event === undefined ? {} : { event }), ...(entry.selection === undefined ? {} : { selection: entry.selection }) });
+    return commit(entry.value, { reason: "undo", record: false, ...(event === undefined ? {} : { event }), ...(entry.selection == null ? {} : { selection: entry.selection }) });
   }
 
   function redo(event?: Event) {
     const entry = history.redo();
     if (!entry) return false;
-    return commit(entry.value, { reason: "redo", record: false, ...(event === undefined ? {} : { event }), ...(entry.selection === undefined ? {} : { selection: entry.selection }) });
+    return commit(entry.value, { reason: "redo", record: false, ...(event === undefined ? {} : { event }), ...(entry.selection == null ? {} : { selection: entry.selection }) });
   }
 
   /* ---------------------------------------------- the match and its menu */
@@ -657,11 +657,11 @@ export function TokenInput({
       query={menu?.match.query ?? null}
       empty={empty}
       {...(placeholder === undefined ? {} : { placeholder })}
-      ariaLabel={ariaLabel}
-      ariaLabelledby={ariaLabelledby}
+      {...(ariaLabel === undefined ? {} : { ariaLabel })}
+      {...(ariaLabelledby === undefined ? {} : { ariaLabelledby })}
       isDisabled={isDisabled}
       isReadOnly={isReadOnly}
-      autoFocus={autoFocus}
+      {...(autoFocus === undefined ? {} : { autoFocus })}
       {...(className === undefined ? {} : { className })}
     />
   );
