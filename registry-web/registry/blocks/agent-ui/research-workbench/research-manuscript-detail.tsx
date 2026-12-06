@@ -1,10 +1,14 @@
 "use client"
 
 import * as React from "react"
+import { ImageOffIcon } from "lucide-react"
+
 import { Button } from "@/registry/ui/button"
+import { Card, CardContent, CardHeader } from "@/registry/ui/card"
 import { Input } from "@/registry/ui/input"
 import { cn } from "@/registry/lib/utils"
 import { ProseBlock, RichText, StageTabs } from "./research-reading"
+import { RecordBar, RecordBody } from "./research-surface"
 import type { ResearchDetailTab, ResearchVenueCandidate } from "./research-types"
 
 const STAGES = [
@@ -29,42 +33,47 @@ function VenueCard({
   onPick: () => void
 }) {
   return (
-    <article
+    <Card
       data-selected={selected ? "true" : "false"}
-      className={cn(
-        "flex flex-col gap-2 rounded-xl border bg-card p-3",
-        selected && "ring-1 ring-primary/50"
-      )}
+      className={cn("gap-0 py-0 shadow-none", selected && "ring-1 ring-primary")}
     >
-      <button type="button" className="flex items-start gap-3 text-left" onClick={onPick}>
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted px-1 text-center text-xs text-muted-foreground">
-          封面待补充
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-sm font-medium break-words">{candidate.name}</span>
-          <span className="text-xs text-muted-foreground">
-            {selected ? "已选择" : "候选期刊"}
-            {candidate.matchScore !== undefined ? ` · 匹配 ${candidate.matchScore}` : ""}
+      <CardHeader className="px-4 py-4">
+        <button type="button" className="flex items-start gap-3 text-left" onClick={onPick}>
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+            <ImageOffIcon className="size-4" aria-hidden />
           </span>
-        </span>
-      </button>
-      {candidate.publisher !== undefined || candidate.issn !== undefined ? (
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-base font-semibold">{candidate.name}</span>
+            <span className="text-xs text-muted-foreground">封面待补充</span>
+            <span className="text-xs text-muted-foreground">
+              {selected ? "已选择" : "候选期刊"}
+              {candidate.matchScore !== undefined ? ` · 匹配 ${candidate.matchScore}` : ""}
+            </span>
+            {candidate.matchScore !== undefined ? (
+              <span className="text-2xl font-semibold tabular-nums">{candidate.matchScore}</span>
+            ) : null}
+          </span>
+        </button>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2 border-t px-4 py-3">
+        {candidate.publisher !== undefined || candidate.issn !== undefined ? (
+          <p className="text-xs text-muted-foreground">
+            {[candidate.issn, candidate.publisher].filter((item) => item !== undefined).join(" · ")}
+          </p>
+        ) : null}
+        {candidate.reasons.length > 0 ? (
+          <ul className="flex flex-col gap-1 text-sm">
+            {candidate.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        ) : null}
         <p className="text-xs text-muted-foreground">
-          {[candidate.issn, candidate.publisher].filter((item) => item !== undefined).join(" · ")}
+          {condition("费用", candidate.fee)} · {condition("审稿周期", candidate.reviewCycle)} ·{" "}
+          {condition("分区", candidate.partition)}
         </p>
-      ) : null}
-      {candidate.reasons.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-xs">
-          {candidate.reasons.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      ) : null}
-      <p className="text-xs text-muted-foreground">
-        {condition("费用", candidate.fee)} · {condition("审稿周期", candidate.reviewCycle)} ·{" "}
-        {condition("分区", candidate.partition)}
-      </p>
-    </article>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -94,33 +103,36 @@ export function ManuscriptDetail({
 
   return (
     <article data-slot="research-manuscript-detail" className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+      <RecordBar
+        aside={
+          stage === "journal" ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => setStage("writer")}>
+              下一步：写作
+            </Button>
+          ) : null
+        }
+      >
         <StageTabs label="稿件工作阶段" value={stage} options={STAGES} onChange={setStage} />
-        {stage === "journal" ? (
-          <Button type="button" size="sm" variant="outline" onClick={() => setStage("writer")}>
-            下一步：写作
-          </Button>
-        ) : null}
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      </RecordBar>
+      <RecordBody reading={stage === "storyline"}>
         {stage === "storyline" ? (
           body.storyline.trim() === "" ? (
             <p className="text-sm text-muted-foreground">还没有故事线。</p>
           ) : (
-            <div className="mx-auto flex max-w-2xl flex-col gap-3 text-sm/relaxed">
-              <h2 className="text-base font-semibold">故事线</h2>
-              <p className="break-words">
+            <div className="flex flex-col gap-4 py-4">
+              <h2 className="text-2xl font-semibold tracking-tight">故事线</h2>
+              <p className="text-base/8 break-words">
                 <RichText text={body.storyline} cites={body.cites} onOpen={onOpen} />
               </p>
             </div>
           )
         ) : null}
         {stage === "journal" ? (
-          <section className="flex flex-col gap-3" aria-label="选择目标期刊">
+          <section className="flex flex-col gap-4" aria-label="选择目标期刊">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 className="text-base font-semibold">
+              <h2 className="text-xl font-semibold tracking-tight">
                 选择目标期刊
-                <span className="ml-2 text-xs font-normal text-muted-foreground">可跳过</span>
+                <span className="ml-2 text-sm font-normal text-muted-foreground">可跳过</span>
               </h2>
               <Button type="button" size="sm" variant="ghost" onClick={() => setStage("writer")}>
                 跳过选刊
@@ -157,9 +169,9 @@ export function ManuscriptDetail({
         ) : null}
         {stage === "writer" ? (
           <div className="flex flex-col gap-4 md:flex-row">
-            <nav aria-label="章节" className="flex shrink-0 flex-col gap-1 md:w-44">
+            <nav aria-label="章节" className="flex shrink-0 flex-col gap-1 rounded-lg border bg-card p-2 md:w-44">
               {body.sections.length === 0 ? (
-                <p className="text-sm text-muted-foreground">还没有章节。</p>
+                <p className="px-2 py-1 text-sm text-muted-foreground">还没有章节。</p>
               ) : (
                 body.sections.map((section) => (
                   <button
@@ -169,7 +181,7 @@ export function ManuscriptDetail({
                       document.getElementById(`ms-${section.id}`)?.scrollIntoView({ block: "start" })
                     }
                     className={cn(
-                      "truncate rounded-md px-2 py-1 text-left text-sm text-muted-foreground hover:bg-accent hover:text-foreground",
+                      "truncate rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-muted hover:text-foreground",
                       section.level === 2 && "pl-4 text-xs"
                     )}
                   >
@@ -178,13 +190,13 @@ export function ManuscriptDetail({
                 ))
               )}
             </nav>
-            <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex min-w-0 flex-1 flex-col gap-8 rounded-lg border bg-card px-5 py-6">
               {body.sections.length === 0 ? (
                 <p className="text-sm text-muted-foreground">还没有正文。</p>
               ) : (
                 body.sections.map((section) => (
-                  <section key={section.id} id={`ms-${section.id}`} className="flex flex-col gap-2">
-                    <h3 className="text-sm font-semibold">{section.title}</h3>
+                  <section key={section.id} id={`ms-${section.id}`} className="flex flex-col gap-3">
+                    <h3 className="text-lg font-semibold tracking-tight">{section.title}</h3>
                     <ProseBlock paragraphs={section.paragraphs} cites={body.cites} onOpen={onOpen} />
                   </section>
                 ))
@@ -192,7 +204,7 @@ export function ManuscriptDetail({
             </div>
           </div>
         ) : null}
-      </div>
+      </RecordBody>
     </article>
   )
 }

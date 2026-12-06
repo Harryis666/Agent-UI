@@ -1,7 +1,18 @@
 "use client"
 
 import * as React from "react"
+import { BarChart3Icon, DatabaseIcon, UnplugIcon } from "lucide-react"
+
+import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/registry/ui/item"
 import { RichText, StageTabs } from "./research-reading"
+import { Panel, RecordBar, RecordBody, RecordTitle } from "./research-surface"
 import type { ResearchDetailTab } from "./research-types"
 
 const TABS = [
@@ -23,71 +34,92 @@ export function ExperimentDetail({
     return <p className="p-4 text-sm text-muted-foreground">还没有实验。</p>
   }
   return (
-    <article data-slot="research-experiment-detail" className="flex flex-col gap-4 p-4">
-      <header className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold break-words">{tab.title}</h2>
+    <article data-slot="research-experiment-detail" className="flex h-full min-h-0 flex-col">
+      <RecordBar>
         <StageTabs label="实验阶段" value={view} options={TABS} onChange={setView} />
-      </header>
-      {view === "plan" ? (
-        <p className="text-sm/relaxed break-words">
-          <RichText text={body.plan} cites={body.cites} onOpen={onOpen} />
-        </p>
-      ) : null}
-      {view === "process" ? (
-        body.records.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {body.processNote ?? "还没有过程记录。"}
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {body.processNote !== undefined ? (
-              <p className="text-xs text-muted-foreground">{body.processNote}</p>
-            ) : null}
-            <ol className="flex flex-col gap-2">
-              {body.records.map((record) => (
-                <li key={record.id} className="rounded-lg border bg-card px-3 py-2">
-                  <p className="text-xs text-muted-foreground tabular-nums">{record.time}</p>
-                  <p className="text-sm font-medium">{record.title}</p>
-                  <p className="text-sm text-muted-foreground">{record.detail}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )
-      ) : null}
-      {view === "result" ? (
-        <div className="flex flex-col gap-4">
-          <p className="text-sm/relaxed break-words">
-            <RichText text={body.result} cites={body.cites} onOpen={onOpen} />
-          </p>
-          <section className="flex flex-col gap-2" aria-label="关联的图表和数据集">
-            <h3 className="text-sm font-medium">关联的图表和数据集</h3>
-            {body.links.length === 0 ? (
-              <p className="text-sm text-muted-foreground">还没有关联图表或数据集。</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {body.links.map((link) => (
-                  <li key={link.id}>
-                    <button
-                      type="button"
-                      onClick={() => onOpen(link.address)}
-                      className="flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-lg border bg-card px-3 py-2 text-left hover:bg-accent"
-                    >
-                      <span className="text-xs text-muted-foreground">
-                        {link.kind === "chart" ? "图表" : "数据集"}
-                      </span>
-                      <span className="truncate text-sm">{link.title}</span>
-                      {link.note !== undefined ? (
-                        <span className="text-xs text-muted-foreground">{link.note}</span>
+      </RecordBar>
+      <RecordBody reading>
+        <RecordTitle title={tab.title} eyebrow="实验" />
+        {view === "plan" ? (
+          <Panel title="方案">
+            <p className="text-sm/7 break-words">
+              <RichText text={body.plan} cites={body.cites} onOpen={onOpen} />
+            </p>
+          </Panel>
+        ) : null}
+        {view === "process" ? (
+          body.records.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{body.processNote ?? "还没有过程记录。"}</p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              {body.processNote !== undefined ? (
+                <Alert>
+                  <UnplugIcon />
+                  <AlertTitle>过程记录</AlertTitle>
+                  <AlertDescription>{body.processNote}</AlertDescription>
+                </Alert>
+              ) : null}
+              <ol className="flex flex-col">
+                {body.records.map((record, index) => (
+                  <li key={record.id} className="relative flex gap-4 pb-5 last:pb-0">
+                    <div className="flex w-4 shrink-0 flex-col items-center">
+                      <span className="mt-1 size-2.5 rounded-full bg-primary" />
+                      {index < body.records.length - 1 ? (
+                        <span className="mt-1 w-px flex-1 bg-border" />
                       ) : null}
-                    </button>
+                    </div>
+                    <div className="min-w-0 flex-1 rounded-lg border bg-card px-4 py-3">
+                      <p className="font-mono text-xs text-muted-foreground tabular-nums">{record.time}</p>
+                      <p className="text-sm font-medium">{record.title}</p>
+                      <p className="text-sm text-muted-foreground">{record.detail}</p>
+                    </div>
                   </li>
                 ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      ) : null}
+              </ol>
+            </div>
+          )
+        ) : null}
+        {view === "result" ? (
+          <div className="flex flex-col gap-4">
+            <Panel title="结果">
+              <p className="text-sm/7 break-words">
+                <RichText text={body.result} cites={body.cites} onOpen={onOpen} />
+              </p>
+            </Panel>
+            <section className="flex flex-col gap-2" aria-label="关联的图表和数据集">
+              <h3 className="text-sm font-medium">关联的图表和数据集</h3>
+              {body.links.length === 0 ? (
+                <p className="text-sm text-muted-foreground">还没有关联图表或数据集。</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {body.links.map((link) => (
+                    <li key={link.id}>
+                      <Item variant="outline" size="sm" asChild>
+                        <button
+                          type="button"
+                          onClick={() => onOpen(link.address)}
+                          className="w-full cursor-pointer text-left"
+                        >
+                          <ItemMedia variant="icon">
+                            {link.kind === "chart" ? <BarChart3Icon aria-hidden /> : <DatabaseIcon aria-hidden />}
+                          </ItemMedia>
+                          <ItemContent>
+                            <ItemTitle>{link.title}</ItemTitle>
+                            <ItemDescription>
+                              {link.kind === "chart" ? "图表" : "数据集"}
+                              {link.note !== undefined ? ` · ${link.note}` : ""}
+                            </ItemDescription>
+                          </ItemContent>
+                        </button>
+                      </Item>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </RecordBody>
     </article>
   )
 }

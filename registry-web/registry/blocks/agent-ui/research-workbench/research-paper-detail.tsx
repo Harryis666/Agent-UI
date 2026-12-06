@@ -1,19 +1,30 @@
 "use client"
 
 import * as React from "react"
-import { BookOpenTextIcon } from "lucide-react"
+import { BookOpenTextIcon, FileWarningIcon } from "lucide-react"
+
 import { Button } from "@/registry/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/registry/ui/collapsible"
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
+  EmptyMedia,
   EmptyTitle,
 } from "@/registry/ui/empty"
 import { Input } from "@/registry/ui/input"
 import { cn } from "@/registry/lib/utils"
 import { StageTabs } from "./research-reading"
-import type { ResearchDetailTab, ResearchPaperBody, ResearchPaperStepState } from "./research-types"
+import {
+  FieldRows,
+  MetricStrip,
+  Panel,
+  Pipeline,
+  RecordBar,
+  RecordBody,
+  RecordTitle,
+} from "./research-surface"
+import type { ResearchDetailTab, ResearchPaperBody } from "./research-types"
 
 const LEVELS = [
   { id: "full", label: "全文" },
@@ -25,21 +36,6 @@ const LEVELS = [
 type ReadLevel = (typeof LEVELS)[number]["id"]
 
 const WINDOW = 8
-
-function stepClass(state: ResearchPaperStepState): string {
-  switch (state) {
-    case "done":
-      return "bg-primary text-primary-foreground"
-    case "current":
-      return "bg-primary/15 text-foreground ring-1 ring-primary/40"
-    case "pending":
-      return "bg-muted text-muted-foreground"
-    default: {
-      const unreachable: never = state
-      return unreachable
-    }
-  }
-}
 
 function PaperCard({
   tab,
@@ -60,92 +56,78 @@ function PaperCard({
 }) {
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(title)
-  const year = body.year !== undefined ? ` (${body.year})` : ""
+  const year = body.year !== undefined ? String(body.year) : "—"
+  const lineCount = body.lines?.length
 
   return (
-    <div data-slot="research-paper-card" className="flex flex-col gap-4">
-      <header className="flex flex-col gap-2">
-        {editing ? (
-          <Input
-            aria-label="标题"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={() => {
-              const next = draft.trim()
-              if (next !== "") onTitle(next)
-              setEditing(false)
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur()
-            }}
-            autoFocus
-          />
-        ) : (
-          <button
-            type="button"
-            className="text-left text-lg/snug font-semibold break-words outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-            onClick={() => {
-              setDraft(title)
-              setEditing(true)
-            }}
-          >
-            {title}
-          </button>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {body.authors}
-          {year}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={onRead}>
-            <BookOpenTextIcon />
-            全文阅读
-          </Button>
-          {tab.citation !== undefined ? (
-            <Button type="button" size="sm" variant="outline" onClick={onCopy}>
-              {copied ? "已复制" : "复制引用"}
-            </Button>
-          ) : null}
-        </div>
-        <ol className="flex flex-wrap gap-2" aria-label="文献处理进度">
-          {body.steps.map((step) => (
-            <li
-              key={step.id}
-              data-state={step.state}
-              className={cn(
-                "inline-flex items-center rounded-full px-2 py-0.5 text-xs",
-                stepClass(step.state)
-              )}
+    <div data-slot="research-paper-card" className="flex flex-col gap-5">
+      <RecordTitle
+        eyebrow="论文资料卡"
+        title={
+          editing ? (
+            <Input
+              aria-label="标题"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onBlur={() => {
+                const next = draft.trim()
+                if (next !== "") onTitle(next)
+                setEditing(false)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur()
+              }}
+              autoFocus
+            />
+          ) : (
+            <button
+              type="button"
+              className="text-left text-xl font-semibold tracking-tight break-words outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              onClick={() => {
+                setDraft(title)
+                setEditing(true)
+              }}
             >
-              {step.label}
-            </li>
-          ))}
-        </ol>
-      </header>
-      <div className="flex flex-col gap-2">
-        {body.sections.map((section, index) => (
-          <Collapsible key={section.id} defaultOpen={index === 0}>
-            <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between rounded-lg border bg-card px-3 py-2 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-              {section.title}
-            </CollapsibleTrigger>
-            <CollapsibleContent className="px-3 py-2 text-sm/relaxed text-foreground">
-              {section.fields !== undefined && section.fields.length > 0 ? (
-                <dl className="flex flex-col gap-1.5">
-                  {section.fields.map((field) => (
-                    <div key={field.label} className="grid grid-cols-[5rem_1fr] gap-2">
-                      <dt className="text-muted-foreground">{field.label}</dt>
-                      <dd className="break-words">{field.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : null}
-              {section.text !== undefined ? <p className="break-words">{section.text}</p> : null}
-              {section.text === undefined &&
-              (section.fields === undefined || section.fields.length === 0) ? (
-                <p className="text-muted-foreground">{section.emptyText ?? "这一栏还没有内容。"}</p>
-              ) : null}
-            </CollapsibleContent>
-          </Collapsible>
+              {title}
+            </button>
+          )
+        }
+        meta={`${body.authors}${body.year !== undefined ? ` (${body.year})` : ""}`}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" onClick={onRead}>
+          <BookOpenTextIcon />
+          全文阅读
+        </Button>
+        {tab.citation !== undefined ? (
+          <Button type="button" size="sm" variant="outline" onClick={onCopy}>
+            {copied ? "已复制" : "复制引用"}
+          </Button>
+        ) : null}
+      </div>
+      <Pipeline steps={body.steps} />
+      <MetricStrip
+        items={[
+          { label: "年份", value: year },
+          { label: "解析行", value: lineCount !== undefined ? String(lineCount) : "无全文" },
+          { label: "栏目", value: String(body.sections.length) },
+          {
+            label: "进度",
+            value: body.steps.find((step) => step.state === "current")?.label ?? "完成",
+          },
+        ]}
+      />
+      <div className="grid gap-4">
+        {body.sections.map((section) => (
+          <Panel key={section.id} title={section.title}>
+            {section.fields !== undefined && section.fields.length > 0 ? (
+              <FieldRows rows={section.fields} />
+            ) : null}
+            {section.text !== undefined ? <p className="text-sm/7 break-words">{section.text}</p> : null}
+            {section.text === undefined && (section.fields === undefined || section.fields.length === 0) ? (
+              <p className="text-sm text-muted-foreground">{section.emptyText ?? "这一栏还没有内容。"}</p>
+            ) : null}
+          </Panel>
         ))}
       </div>
     </div>
@@ -182,129 +164,128 @@ function Reader({
   const windowLines = lines.slice(windowStart, windowStart + WINDOW)
 
   return (
-    <div data-slot="research-paper-reader" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button type="button" size="sm" variant="ghost" onClick={onBack}>
-          返回资料卡
-        </Button>
-        <StageTabs
-          label="阅读层级"
-          value={level}
-          options={LEVELS}
-          onChange={setLevel}
-        />
-      </div>
-      {missing ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>这篇论文还没有全文</EmptyTitle>
-            <EmptyDescription>
-              题录已经登记，解析稿里还没有可定位的行。
-              {focusLine !== undefined ? ` 定位不到第 ${focusLine} 行。` : ""}
-            </EmptyDescription>
-          </EmptyHeader>
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setNotice("演示数据，获取全文尚未接通。")}
-            >
-              获取全文
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setNotice("演示数据，关联本地 PDF 尚未接通。")}
-            >
-              关联本地 PDF
-            </Button>
-          </div>
-          {notice !== "" ? (
-            <p role="status" className="text-xs text-muted-foreground">
-              {notice}
-            </p>
-          ) : null}
-        </Empty>
-      ) : (
-        <>
-          {level === "excerpt" ? (
-            <p className="text-xs text-muted-foreground">以下为原文摘录，未经模型总结。</p>
-          ) : null}
-          {level === "outline" ? (
-            <ul className="flex flex-col gap-1">
-              {(body.outline ?? []).map((item) => (
-                <li key={item.title}>
-                  <button
-                    type="button"
-                    className="w-full cursor-pointer rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
-                    onClick={() => {
-                      setLocalLine(item.line)
-                      setLevel("full")
-                    }}
-                  >
-                    {item.title}
-                    <span className="ml-2 font-mono text-xs text-muted-foreground tabular-nums">
-                      L{item.line}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div aria-label="论文正文" className="flex flex-col gap-1 font-mono text-xs/relaxed">
-              {(level === "window" ? windowLines : level === "excerpt" ? body.excerpt ?? lines.slice(0, 4) : lines).map(
-                (line, index) => {
-                  const number =
-                    level === "window"
-                      ? windowStart + index + 1
-                      : level === "excerpt"
-                        ? index + 1
-                        : index + 1
-                  const active = level === "full" && number === localLine
-                  return (
-                    <p
-                      key={number}
-                      ref={active ? focusRef : undefined}
-                      data-line={number}
-                      data-active={active ? "true" : undefined}
-                      className={cn(
-                        "grid grid-cols-[2.5rem_1fr] gap-2 rounded-sm px-1 py-0.5",
-                        active && "bg-primary/15"
-                      )}
+    <div data-slot="research-paper-reader" className="flex flex-col gap-4">
+      <RecordBar
+        aside={
+          <Button type="button" size="sm" variant="outline" onClick={onBack}>
+            返回资料卡
+          </Button>
+        }
+      >
+        <StageTabs label="阅读层级" value={level} options={LEVELS} onChange={setLevel} />
+      </RecordBar>
+      <RecordBody reading>
+        {missing ? (
+          <Empty className="border border-dashed bg-card">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <FileWarningIcon />
+              </EmptyMedia>
+              <EmptyTitle>这篇论文还没有全文</EmptyTitle>
+              <EmptyDescription>
+                题录已经登记，解析稿里还没有可定位的行。
+                {focusLine !== undefined ? ` 定位不到第 ${focusLine} 行。` : ""}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button type="button" size="sm" onClick={() => setNotice("演示数据，获取全文尚未接通。")}>
+                  获取全文
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setNotice("演示数据，关联本地 PDF 尚未接通。")}
+                >
+                  关联本地 PDF
+                </Button>
+              </div>
+              {notice !== "" ? (
+                <p role="status" className="text-xs text-muted-foreground">
+                  {notice}
+                </p>
+              ) : null}
+            </EmptyContent>
+          </Empty>
+        ) : (
+          <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+            <div className="flex items-center justify-between border-b px-4 py-2 text-xs text-muted-foreground">
+              <span>解析稿</span>
+              <span className="tabular-nums">{lines.length} 行</span>
+            </div>
+            {level === "excerpt" ? (
+              <p className="border-b px-4 py-2 text-xs text-muted-foreground">以下为原文摘录，未经模型总结。</p>
+            ) : null}
+            {level === "outline" ? (
+              <ul className="flex flex-col py-2">
+                {(body.outline ?? []).map((item) => (
+                  <li key={item.title}>
+                    <button
+                      type="button"
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-2 text-left text-sm hover:bg-muted"
+                      onClick={() => {
+                        setLocalLine(item.line)
+                        setLevel("full")
+                      }}
                     >
-                      <span className="text-right text-muted-foreground tabular-nums">{number}</span>
-                      <span className="break-words whitespace-pre-wrap">{line}</span>
-                    </p>
-                  )
-                }
-              )}
-            </div>
-          )}
-          {level === "window" ? (
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={windowStart === 0}
-                onClick={() => setWindowStart((value) => Math.max(0, value - WINDOW))}
-              >
-                上一段
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={windowStart + WINDOW >= lines.length}
-                onClick={() => setWindowStart((value) => value + WINDOW)}
-              >
-                下一段
-              </Button>
-            </div>
-          ) : null}
-        </>
-      )}
+                      <span>{item.title}</span>
+                      <span className="font-mono text-xs text-muted-foreground tabular-nums">L{item.line}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div aria-label="论文正文" className="flex flex-col py-2 font-mono text-xs/6">
+                {(level === "window" ? windowLines : level === "excerpt" ? body.excerpt ?? lines.slice(0, 4) : lines).map(
+                  (line, index) => {
+                    const number =
+                      level === "window" ? windowStart + index + 1 : index + 1
+                    const active = level === "full" && number === localLine
+                    return (
+                      <p
+                        key={number}
+                        ref={active ? focusRef : undefined}
+                        data-line={number}
+                        data-active={active ? "true" : undefined}
+                        className={cn(
+                          "grid grid-cols-[3rem_1fr] gap-3 px-3 py-0.5",
+                          active && "bg-primary/15"
+                        )}
+                      >
+                        <span className="text-right text-muted-foreground tabular-nums">{number}</span>
+                        <span className="break-words whitespace-pre-wrap">{line}</span>
+                      </p>
+                    )
+                  }
+                )}
+              </div>
+            )}
+            {level === "window" ? (
+              <div className="flex gap-2 border-t px-4 py-3">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={windowStart === 0}
+                  onClick={() => setWindowStart((value) => Math.max(0, value - WINDOW))}
+                >
+                  上一段
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={windowStart + WINDOW >= lines.length}
+                  onClick={() => setWindowStart((value) => value + WINDOW)}
+                >
+                  下一段
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </RecordBody>
     </div>
   )
 }
@@ -342,11 +323,17 @@ export function PaperDetail({ tab }: { tab: ResearchDetailTab }) {
     )
   }
 
-  return (
-    <article className="flex flex-col gap-4 p-4" data-slot="research-paper-detail">
-      {view === "reader" ? (
+  if (view === "reader") {
+    return (
+      <article className="flex h-full min-h-0 flex-col" data-slot="research-paper-detail">
         <Reader body={body} focusLine={body.focusLine} onBack={() => setView("card")} />
-      ) : (
+      </article>
+    )
+  }
+
+  return (
+    <article className="flex h-full min-h-0 flex-col" data-slot="research-paper-detail">
+      <RecordBody>
         <PaperCard
           tab={tab}
           body={body}
@@ -356,7 +343,7 @@ export function PaperDetail({ tab }: { tab: ResearchDetailTab }) {
           onCopy={copy}
           copied={copied}
         />
-      )}
+      </RecordBody>
     </article>
   )
 }

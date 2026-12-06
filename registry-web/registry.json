@@ -3001,10 +3001,15 @@
       "name": "block-research-experiment-detail",
       "type": "registry:block",
       "title": "block-research-experiment-detail",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "alert",
         "block-research-reading",
-        "block-research-types"
+        "block-research-surface",
+        "block-research-types",
+        "item"
       ],
       "files": [
         {
@@ -3041,6 +3046,7 @@
       "dependencies": [],
       "registryDependencies": [
         "block-research-reading",
+        "block-research-surface",
         "block-research-types"
       ],
       "files": [
@@ -3077,11 +3083,15 @@
       "name": "block-research-manuscript-detail",
       "type": "registry:block",
       "title": "block-research-manuscript-detail",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "block-research-reading",
+        "block-research-surface",
         "block-research-types",
         "button",
+        "card",
         "input",
         "utils"
       ],
@@ -3162,9 +3172,9 @@
       ],
       "registryDependencies": [
         "block-research-reading",
+        "block-research-surface",
         "block-research-types",
         "button",
-        "collapsible",
         "empty",
         "input",
         "utils"
@@ -3215,9 +3225,14 @@
       "name": "block-research-record-detail",
       "type": "registry:block",
       "title": "block-research-record-detail",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "block-research-surface",
         "block-research-types",
+        "chart-card",
+        "empty",
         "utils"
       ],
       "files": [
@@ -3316,13 +3331,39 @@
       ]
     },
     {
+      "name": "block-research-surface",
+      "type": "registry:block",
+      "title": "block-research-surface",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "card",
+        "progress",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-surface.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-surface.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-survey-detail",
       "type": "registry:block",
       "title": "block-research-survey-detail",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "badge",
         "block-research-reading",
+        "block-research-surface",
         "block-research-types",
+        "item",
         "utils"
       ],
       "files": [

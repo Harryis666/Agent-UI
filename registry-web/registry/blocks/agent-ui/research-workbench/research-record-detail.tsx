@@ -1,6 +1,15 @@
-"use client"
+import { BarChart3Icon, CircleAlertIcon, TableIcon } from "lucide-react"
 
+import { ChartCard } from "@/registry/ui/chart-card"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/registry/ui/empty"
 import { cn } from "@/registry/lib/utils"
+import { ColumnChart, FieldRows, MetricStrip, Panel, RecordBody, RecordTitle } from "./research-surface"
 import type { ResearchChartBody, ResearchDatasetBody, ResearchDetailTab } from "./research-types"
 
 function statusLabel(status: ResearchChartBody["status"]): string {
@@ -23,97 +32,130 @@ export function ChartDetail({ tab }: { tab: ResearchDetailTab }) {
   if (body === undefined) {
     return <p className="p-4 text-sm text-muted-foreground">还没有图表。</p>
   }
-  const max = Math.max(...(body.series ?? []).map((item) => item.value), 1)
+  const ready = body.status === "ready" && body.series !== undefined && body.series.length > 0
   return (
-    <article data-slot="research-chart-detail" className="flex flex-col gap-3 p-4">
-      <header className="flex flex-col gap-1">
-        <p className="text-xs text-muted-foreground">{statusLabel(body.status)}</p>
-        <h2 className="text-base font-semibold break-words">{tab.title}</h2>
-      </header>
-      {body.status === "ready" && body.series !== undefined && body.series.length > 0 ? (
-        <div className="flex h-40 items-end gap-3 rounded-xl border bg-card p-4" aria-label="图表预览">
-          {body.series.map((item) => (
-            <div key={item.label} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1">
-              <div
-                className="rounded-t-sm bg-chart-2"
-                style={{ height: `${Math.max(8, (item.value / max) * 100)}%` }}
-              />
-              <span className="truncate text-center text-xs text-muted-foreground">{item.label}</span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-          {body.status === "failed" ? "渲染失败" : "尚未渲染"}
-        </p>
-      )}
-      <p className="text-sm/relaxed break-words">{body.caption}</p>
-      <p className="text-xs text-muted-foreground">{body.statusDetail}</p>
+    <article data-slot="research-chart-detail" className="flex h-full min-h-0 flex-col">
+      <RecordBody reading>
+        <RecordTitle
+          eyebrow="图表"
+          title={tab.title}
+          badge={statusLabel(body.status)}
+          meta={body.caption}
+        />
+        {ready && body.series !== undefined ? (
+          <ChartCard>
+            <p className="text-sm font-medium">预览</p>
+            <ColumnChart label="图表预览" series={body.series} />
+          </ChartCard>
+        ) : (
+          <Empty className="border border-dashed bg-card">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                {body.status === "failed" ? <CircleAlertIcon /> : <BarChart3Icon />}
+              </EmptyMedia>
+              <EmptyTitle>{body.status === "failed" ? "渲染失败" : "尚未渲染"}</EmptyTitle>
+              <EmptyDescription>{body.statusDetail}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )}
+        <p className="text-xs text-muted-foreground">{body.statusDetail}</p>
+        {ready && body.series !== undefined ? (
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2 font-medium">分组</th>
+                  <th className="px-3 py-2 text-right font-medium">数值</th>
+                </tr>
+              </thead>
+              <tbody>
+                {body.series.map((item) => (
+                  <tr key={item.label} className="border-b last:border-0">
+                    <td className="px-3 py-2">{item.label}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{item.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </RecordBody>
     </article>
   )
 }
 
 export function DatasetDetail({ tab }: { tab: ResearchDetailTab }) {
-  const body = tab.dataset
+  const body: ResearchDatasetBody | undefined = tab.dataset
   if (body === undefined) {
     return <p className="p-4 text-sm text-muted-foreground">还没有数据集。</p>
   }
   const [header, ...rows] = body.rows
   const preview = rows.slice(0, body.previewLimit)
   return (
-    <article data-slot="research-dataset-detail" className="flex flex-col gap-4 p-4">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold break-words">{tab.title}</h2>
-        <p className="text-xs text-muted-foreground tabular-nums">
-          预览前 {Math.min(body.previewLimit, preview.length)} 行，共 {body.totalRows} 行。数据集按内容摘要认身份，这里不能改。
-        </p>
-      </header>
-      {header === undefined || preview.length === 0 ? (
-        <p className="text-sm text-muted-foreground">还没有数据。</p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full min-w-80 text-left text-xs">
-            <thead className="bg-muted/60">
-              <tr>
-                {header.map((cell) => (
-                  <th key={cell} className="px-2 py-1.5 font-medium">
-                    {cell}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {preview.map((row, index) => (
-                <tr key={index} className={cn(index % 2 === 1 && "bg-muted/30")}>
-                  {row.map((cell, cellIndex) => (
-                    <td key={cellIndex} className="px-2 py-1.5 tabular-nums">
+    <article data-slot="research-dataset-detail" className="flex h-full min-h-0 flex-col">
+      <RecordBody>
+        <RecordTitle
+          eyebrow="数据集"
+          title={tab.title}
+          meta={`预览前 ${Math.min(body.previewLimit, preview.length)} 行，共 ${body.totalRows} 行。数据集按内容摘要认身份，这里不能改。`}
+        />
+        <MetricStrip
+          items={[
+            { label: "总行数", value: String(body.totalRows) },
+            { label: "预览", value: String(preview.length) },
+            { label: "字段", value: String(body.fields.length) },
+            { label: "身份", value: "摘要" },
+          ]}
+        />
+        {header === undefined || preview.length === 0 ? (
+          <Empty className="border border-dashed bg-card">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <TableIcon />
+              </EmptyMedia>
+              <EmptyTitle>还没有数据</EmptyTitle>
+              <EmptyDescription>预览表会在数据写入后出现。</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border bg-card">
+            <table className="w-full min-w-80 text-left text-sm">
+              <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                  {header.map((cell) => (
+                    <th key={cell} className="px-3 py-2 font-medium">
                       {cell}
-                    </td>
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <section aria-label="字段">
-        <h3 className="mb-2 text-sm font-medium">字段</h3>
-        {body.fields.length === 0 ? (
-          <p className="text-sm text-muted-foreground">还没有字段说明。</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {body.fields.map((field) => (
-              <li key={field.name} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="font-mono text-xs">{field.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {field.type}
-                  {field.note !== undefined ? ` · ${field.note}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
+              </thead>
+              <tbody>
+                {preview.map((row, index) => (
+                  <tr key={index} className={cn("border-b last:border-0", index % 2 === 1 && "bg-muted/30")}>
+                    {row.map((cell, cellIndex) => (
+                      <td key={cellIndex} className="px-3 py-2 tabular-nums">
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </section>
+        <Panel title="字段">
+          {body.fields.length === 0 ? (
+            <p className="text-sm text-muted-foreground">还没有字段说明。</p>
+          ) : (
+            <FieldRows
+              rows={body.fields.map((field) => ({
+                label: field.name,
+                value: field.note !== undefined ? `${field.type} · ${field.note}` : field.type,
+              }))}
+            />
+          )}
+        </Panel>
+      </RecordBody>
     </article>
   )
 }

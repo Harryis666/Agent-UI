@@ -82,7 +82,7 @@ export function StageTabs<T extends string>({
       role="tablist"
       aria-label={label}
       data-slot="research-stage-tabs"
-      className="flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full bg-muted p-0.5"
+      className="flex max-w-full items-center gap-5 overflow-x-auto"
     >
       {options.map((option) => {
         const selected = option.id === value
@@ -95,10 +95,10 @@ export function StageTabs<T extends string>({
             data-state={selected ? "active" : "inactive"}
             onClick={() => onChange(option.id)}
             className={cn(
-              "inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+              "-mb-px inline-flex h-11 shrink-0 cursor-pointer items-center border-b-2 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
               selected
-                ? "bg-card text-card-foreground shadow-2xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-foreground text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             )}
           >
             {option.label}
@@ -122,7 +122,7 @@ export function ProseBlock({
     return <p className="text-sm text-muted-foreground">还没有正文。</p>
   }
   return (
-    <div className="flex flex-col gap-3 text-sm/relaxed break-words">
+    <div className="flex flex-col gap-4 text-sm/7 break-words">
       {paragraphs.map((paragraph, index) => (
         <p key={index}>
           <RichText text={paragraph} cites={cites} onOpen={onOpen} />
