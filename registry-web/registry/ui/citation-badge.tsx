@@ -43,8 +43,13 @@ export interface CitationAnchorItem {
   parseEngine?: "mineru" | "pdfjs" | "abstract"
   /** 定位精度 */
   precision?: "block" | "page" | "text-only"
-  /** 点击跳转详情栏的资源地址 */
+  /** 点击跳转详情栏的资源地址。带行号时写成 `werden:paper/<id>#L86`。 */
   address?: string
+  /** 胶囊上的短名，如「Zhang 2021」。有行号时替代 `[n · P.x]`。 */
+  shortName?: string
+  /** 解析稿行号，从 1 起。 */
+  line?: number
+  lineEnd?: number
 }
 
 export interface CitationBadgeProps {
@@ -111,26 +116,53 @@ function CitationBadge({
   const [open, setOpen] = React.useState(false)
   const meta = STATE_META[citation.state]
   const StatusIcon = meta.Icon
+  const lineLabel =
+    citation.line !== undefined
+      ? citation.lineEnd !== undefined && citation.lineEnd !== citation.line
+        ? `L${citation.line}–L${citation.lineEnd}`
+        : `L${citation.line}`
+      : undefined
+  const located =
+    citation.shortName !== undefined && lineLabel !== undefined
+      ? `${citation.shortName} · ${lineLabel}`
+      : undefined
   const badgeText =
-    citation.page !== undefined
+    located ??
+    (citation.page !== undefined
       ? `${citation.index} · P.${citation.page}`
-      : String(citation.index)
+      : String(citation.index))
+  const visible = located ?? `[${badgeText}]`
+  const place =
+    citation.line !== undefined && citation.page !== undefined
+      ? `第 ${citation.page} 页 · 第 ${citation.line} 行`
+      : citation.line !== undefined
+        ? `第 ${citation.line} 行`
+        : citation.page !== undefined
+          ? `第 ${citation.page} 页`
+          : "无页码"
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open}>
       <PopoverTrigger asChild>
         <button
           type="button"
           data-slot="citation-badge"
           data-state-verification={citation.state}
-          aria-label={`文献引用 ${badgeText}：${citation.paperTitle}（${meta.label}）`}
+          data-line={citation.line}
+          aria-label={`文献引用 ${visible}：${citation.paperTitle}（${meta.label}）`}
+          onMouseEnter={() => setOpen(true)}
+          onMouseLeave={() => setOpen(false)}
+          onClick={() => {
+            setOpen(false)
+            onOpenDetail?.(citation)
+          }}
           className={cn(
             "mx-0.5 inline-flex h-5 cursor-pointer items-center gap-1 rounded-md border px-1.5 align-baseline font-mono text-xs font-medium tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
             meta.pillClass,
             className
           )}
         >
-          <span>[{badgeText}]</span>
+          <span>{visible}</span>
         </button>
       </PopoverTrigger>
 
@@ -139,6 +171,9 @@ function CitationBadge({
         align="start"
         sideOffset={6}
         data-slot="citation-popover"
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onOpenAutoFocus={(event) => event.preventDefault()}
         className="pointer-events-auto flex w-80 flex-col gap-2.5 rounded-xl border border-border/80 bg-popover p-3.5 text-popover-foreground shadow-lg"
       >
         <div className="flex items-start justify-between gap-2">
@@ -152,7 +187,7 @@ function CitationBadge({
             {meta.label}
           </span>
           <span className="font-mono text-xs tabular-nums text-muted-foreground">
-            {citation.page !== undefined ? `第 ${citation.page} 页` : "无页码"}
+            {place}
           </span>
         </div>
 

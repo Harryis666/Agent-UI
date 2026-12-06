@@ -110,6 +110,10 @@ export type ResearchBuiltinTabKind =
   | "paper"
   | "material"
   | "idea"
+  | "manuscript"
+  | "experiment"
+  | "chart"
+  | "dataset"
 export type ResearchDetailTabKind = ResearchBuiltinTabKind | (string & {})
 
 /** 出处锚点四态核验结果（对齐 SourceAnchor 状态机）。 */
@@ -144,6 +148,183 @@ export interface ResearchEvidenceComparisonRow {
   quote: string
 }
 
+/** 正文里的行级引用。点胶囊打开 `address`，并滚到解析稿的 `line`。 */
+export interface ResearchCite {
+  id: string
+  shortName: string
+  line?: number
+  lineEnd?: number
+  page?: number
+  state?: ResearchAnchorVerificationState
+  quote?: string
+  address: string
+}
+
+export type ResearchPaperStepState = "done" | "current" | "pending"
+
+export interface ResearchPaperStep {
+  id: string
+  label: string
+  state: ResearchPaperStepState
+}
+
+export interface ResearchPaperField {
+  label: string
+  value: string
+}
+
+export interface ResearchPaperSection {
+  id: string
+  title: string
+  text?: string
+  fields?: ResearchPaperField[]
+  emptyText?: string
+}
+
+export interface ResearchPaperOutlineItem {
+  title: string
+  line: number
+}
+
+/** 论文资料卡 + 全文阅读。行号对应 `lines` 的 1 起始下标。 */
+export interface ResearchPaperBody {
+  authors: string
+  year?: number
+  steps: ResearchPaperStep[]
+  sections: ResearchPaperSection[]
+  lines?: string[]
+  excerpt?: string[]
+  outline?: ResearchPaperOutlineItem[]
+  initialView?: "card" | "reader"
+  focusLine?: number
+}
+
+export interface ResearchSurveySection {
+  id: string
+  title: string
+  level: 1 | 2
+  paragraphs: string[]
+}
+
+export interface ResearchSurveyReference {
+  id: string
+  title: string
+  meta?: string
+  state: "in-library" | "missing" | "unresolved"
+  note?: string
+  address?: string
+}
+
+export interface ResearchSurveyBody {
+  statusLabel: string
+  updatedLabel?: string
+  sections: ResearchSurveySection[]
+  cites: Record<string, ResearchCite>
+  references: ResearchSurveyReference[]
+}
+
+export interface ResearchVenueCandidate {
+  id: string
+  name: string
+  publisher?: string
+  issn?: string
+  matchScore?: number
+  reasons: string[]
+  fee?: string
+  reviewCycle?: string
+  partition?: string
+  /** 没有可加载的封面时为 missing，界面写「封面待补充」。 */
+  cover: "ready" | "missing"
+}
+
+export interface ResearchManuscriptSection {
+  id: string
+  title: string
+  level: 1 | 2
+  paragraphs: string[]
+}
+
+export interface ResearchManuscriptBody {
+  storyline: string
+  cites: Record<string, ResearchCite>
+  venueName?: string
+  candidates: ResearchVenueCandidate[]
+  sections: ResearchManuscriptSection[]
+}
+
+export type ResearchIdeaScoreKey =
+  | "importance"
+  | "originality"
+  | "difficulty"
+  | "evidence"
+
+export interface ResearchIdeaDimension {
+  key: ResearchIdeaScoreKey
+  label: string
+  hint: string
+  value: number | null
+}
+
+export interface ResearchIdeaBody {
+  scores: ResearchIdeaDimension[]
+  /** 四维等权均值。一个都没评时为 null。 */
+  overall: number | null
+  reason?: string
+  content: string
+  cites: Record<string, ResearchCite>
+}
+
+export interface ResearchExperimentLink {
+  id: string
+  title: string
+  kind: "chart" | "dataset"
+  address: string
+  note?: string
+}
+
+export interface ResearchProcessRecord {
+  id: string
+  time: string
+  title: string
+  detail: string
+}
+
+export interface ResearchExperimentBody {
+  plan: string
+  records: ResearchProcessRecord[]
+  processNote?: string
+  result: string
+  links: ResearchExperimentLink[]
+  cites: Record<string, ResearchCite>
+}
+
+export interface ResearchChartSeries {
+  label: string
+  value: number
+}
+
+export interface ResearchChartBody {
+  status: "planning" | "ready" | "failed"
+  caption: string
+  statusDetail: string
+  series?: ResearchChartSeries[]
+}
+
+export interface ResearchDatasetField {
+  name: string
+  type: string
+  note?: string
+}
+
+export interface ResearchDatasetBody {
+  totalRows: number
+  /** 预览行数上限。文献仓固定为前 100 行。 */
+  previewLimit: number
+  fields: ResearchDatasetField[]
+  /** 表头在第 0 行。 */
+  rows: string[][]
+}
+
 export interface ResearchDetailTab {
   id: string
   kind: ResearchDetailTabKind
@@ -168,6 +349,57 @@ export interface ResearchDetailTab {
   nav?: number
   /** 文件页要标出的目录。 */
   focusPath?: string
+  survey?: ResearchSurveyBody
+  paper?: ResearchPaperBody
+  manuscript?: ResearchManuscriptBody
+  idea?: ResearchIdeaBody
+  experiment?: ResearchExperimentBody
+  chart?: ResearchChartBody
+  dataset?: ResearchDatasetBody
+}
+
+function mergePaper(
+  existing: ResearchPaperBody | undefined,
+  incoming: ResearchPaperBody | undefined
+): ResearchPaperBody | undefined {
+  if (incoming === undefined) return existing
+  const merged = { ...(existing ?? {}), ...incoming }
+  if (incoming.focusLine !== undefined) return merged
+  const { focusLine: _cleared, ...rest } = merged
+  return rest
+}
+
+/** 同一 `(kind, address)` 已开时聚焦，并让后一次打开带上的论文阅读位置生效。 */
+export function upsertDetailTab(
+  tabs: ResearchDetailTab[],
+  incoming: ResearchDetailTab
+): { tabs: ResearchDetailTab[]; activeId: string } {
+  const index = tabs.findIndex((item) =>
+    item.address !== undefined && incoming.address !== undefined
+      ? item.kind === incoming.kind && item.address === incoming.address
+      : item.id === incoming.id
+  )
+  if (index === -1) return { tabs: [...tabs, incoming], activeId: incoming.id }
+  const existing = tabs[index]
+  if (existing === undefined) return { tabs, activeId: incoming.id }
+  const paper = mergePaper(existing.paper, incoming.paper)
+  const merged: ResearchDetailTab =
+    paper !== undefined ? { ...existing, paper } : existing
+  return {
+    tabs: tabs.map((item, itemIndex) => (itemIndex === index ? merged : item)),
+    activeId: existing.id,
+  }
+}
+
+export function focusPaperTab(
+  tab: ResearchDetailTab,
+  line: number
+): ResearchDetailTab {
+  if (tab.paper === undefined) return tab
+  return {
+    ...tab,
+    paper: { ...tab.paper, initialView: "reader", focusLine: line },
+  }
 }
 
 /** 「开始」引导页上的一枚入口胶囊。 */
