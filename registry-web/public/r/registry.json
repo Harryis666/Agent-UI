@@ -1287,9 +1287,11 @@
       "type": "registry:ui",
       "title": "markdown-view",
       "dependencies": [
+        "lucide-react",
         "marked"
       ],
       "registryDependencies": [
+        "button",
         "citation-badge",
         "code-block",
         "markdown-source",
