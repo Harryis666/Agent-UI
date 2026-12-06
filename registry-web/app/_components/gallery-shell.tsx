@@ -59,7 +59,7 @@ export class ComponentErrorBoundary extends React.Component<
     return { hasError: true, message: error.message }
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       return (
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">

@@ -37,7 +37,7 @@ import {
  * 支持学术引用角标 `[[cite:anchorId]]`、`[[paper:id|label]]` 与 `werden:` 协议链接。
  */
 
-const INLINE_REF = /\[\[cite:([A-Za-z0-9_.,-]+)\]\]|\[\[paper:([^\]|]+)\|([^\]]*)\]\]/gu
+const INLINE_REF = /\[\[cite:(\s*(?:werden:anchor\/)?[A-Za-z0-9_.-]+(?:\s*,\s*(?:werden:anchor\/)?[A-Za-z0-9_.-]+)*\s*)\]\]|\[\[paper:([^\]|]+)\|([^\]]*)\]\]/gu
 const WERDEN_PROTO = /^werden:(?:paper|anchor|survey|material|node|files?)\//i
 
 type MarkdownViewProps = {
@@ -113,12 +113,12 @@ function renderCitationText(
     if (citeIds !== undefined) {
       const ids = citeIds
         .split(",")
-        .map((item) => item.trim())
+        .map((item) => item.trim().replace(/^werden:anchor\//u, ""))
         .filter(Boolean)
       parts.push(
         <React.Fragment key={`${keyPrefix}:cite:${match.index}`}>
           {ids.map((id, subIdx) => {
-            const found = options.citations?.[id]
+            const found = options.citations && Object.hasOwn(options.citations, id) ? options.citations[id] : undefined
             if (found) {
               return (
                 <CitationBadge

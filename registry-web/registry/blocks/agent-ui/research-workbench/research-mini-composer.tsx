@@ -5,7 +5,6 @@ import {
   ArrowUpIcon,
   LayoutGridIcon,
   Maximize2Icon,
-  MicIcon,
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
@@ -14,7 +13,7 @@ import type { ResearchMiniComposerProps } from "./research-types"
 
 /**
  * 极简悬浮迷你输入框：画布与全宽详情态下的轻量输入胶囊。
- * 严格控宽、剥离模型/分支/上下文等重型控件，只留四点展开键、单行输入与语音/发送键。
+ * 严格控宽、剥离模型/分支/上下文等重型控件，只留四点展开键、单行输入与发送键。
  */
 function ResearchMiniComposer({
   placeholder = "Ask anything",
@@ -25,7 +24,6 @@ function ResearchMiniComposer({
   className,
 }: ResearchMiniComposerProps) {
   const [value, setValue] = React.useState("")
-  const [voiceActive, setVoiceActive] = React.useState(false)
   const canSend = value.trim().length > 0
 
   function submit() {
@@ -99,24 +97,7 @@ function ResearchMiniComposer({
           >
             <ArrowUpIcon aria-hidden className="size-3.5" />
           </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={voiceActive ? "停止语音输入（演示）" : "语音输入（演示）"}
-            title={voiceActive ? "语音输入（演示）" : "语音输入（演示）"}
-            aria-pressed={voiceActive}
-            data-slot="research-mini-mic"
-            onClick={() => setVoiceActive((current) => !current)}
-            className={cn(
-              "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-              voiceActive
-                ? "bg-primary/15 text-primary"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground"
-            )}
-          >
-            <MicIcon aria-hidden className="size-3.5" />
-          </button>
-        )}
+        ) : null}
       </div>
     </div>
   )

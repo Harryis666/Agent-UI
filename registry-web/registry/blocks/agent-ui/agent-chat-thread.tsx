@@ -541,7 +541,7 @@ type HistoryBoundaryProps = {
 // Capture immediately before React mutates the DOM, not when the request starts:
 // a reader may continue scrolling while a history page is in flight.
 class HistoryBoundary extends React.Component<HistoryBoundaryProps> {
-  getSnapshotBeforeUpdate(previous: HistoryBoundaryProps) {
+  override getSnapshotBeforeUpdate(previous: HistoryBoundaryProps) {
     const viewport = this.props.viewportRef.current
     const first = previous.messages[0]?.id
     if (!viewport || !first || this.props.messages[0]?.id === first ||
@@ -552,7 +552,7 @@ class HistoryBoundary extends React.Component<HistoryBoundaryProps> {
     return node ? { node, offset: node.getBoundingClientRect().top - top } : null
   }
 
-  componentDidUpdate(_props: HistoryBoundaryProps, _state: unknown, saved: ReturnType<HistoryBoundary["getSnapshotBeforeUpdate"]>) {
+  override componentDidUpdate(_props: HistoryBoundaryProps, _state: unknown, saved: ReturnType<HistoryBoundary["getSnapshotBeforeUpdate"]>) {
     const viewport = this.props.viewportRef.current
     if (!saved || !viewport?.contains(saved.node)) return
     viewport.scrollTop += saved.node.getBoundingClientRect().top - viewport.getBoundingClientRect().top - saved.offset
@@ -560,7 +560,7 @@ class HistoryBoundary extends React.Component<HistoryBoundaryProps> {
     viewport.dispatchEvent(new Event("scroll"))
   }
 
-  render() { return this.props.children }
+  override render() { return this.props.children }
 }
 
 export function AgentChatThread({

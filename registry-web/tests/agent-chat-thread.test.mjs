@@ -106,3 +106,17 @@ test('history control appears only when the host can load, and disables while lo
   assert.match(render({ ...props, onLoadBefore() {} }), /加载更早的消息/)
   assert.match(render({ ...props, onLoadBefore() {}, loadingBefore: true }), /<button[^>]*disabled[^>]*>正在加载历史消息/)
 })
+
+test('markdown accepts mixed qualified and bare anchor ids without inherited dictionary keys', () => {
+  const { MarkdownView } = require('../registry/ui/markdown-view.tsx')
+  const citations = Object.fromEntries(['a','b'].map((id,i) => [id, { id, index: i+1, paperTitle: id, state: 'located' }]))
+  const html = renderToStaticMarkup(React.createElement(MarkdownView, { source: '[[cite:werden:anchor/a, b, constructor]]', citations }))
+  assert.equal(html.match(/data-state-verification="located"/g)?.length, 2)
+  assert.match(html, /citation-badge-pending/)
+})
+
+test('empty dock has no pretend voice control', () => {
+  const { ResearchMiniComposer } = require('../registry/blocks/agent-ui/research-workbench/research-mini-composer.tsx')
+  const html = renderToStaticMarkup(React.createElement(ResearchMiniComposer, {threadOpen:false, onToggleThread() {}}))
+  assert.doesNotMatch(html, /research-mini-mic|语音输入/)
+})
