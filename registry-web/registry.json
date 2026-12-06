@@ -752,6 +752,149 @@
       ]
     },
     {
+      "name": "canvas-advisor-popover",
+      "type": "registry:ui",
+      "title": "canvas-advisor-popover",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/canvas-advisor-popover.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "canvas-artifact-node",
+      "type": "registry:ui",
+      "title": "canvas-artifact-node",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/canvas-artifact-node.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "canvas-context-wing",
+      "type": "registry:ui",
+      "title": "canvas-context-wing",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/canvas-context-wing.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "canvas-proposal-card",
+      "type": "registry:ui",
+      "title": "canvas-proposal-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/canvas-proposal-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "canvas-question-node",
+      "type": "registry:ui",
+      "title": "canvas-question-node",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/canvas-question-node.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "canvas-selection-bar",
+      "type": "registry:ui",
+      "title": "canvas-selection-bar",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/canvas-selection-bar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "canvas-version-pill",
+      "type": "registry:ui",
+      "title": "canvas-version-pill",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/canvas-version-pill.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "canvas-viewport-hud",
+      "type": "registry:ui",
+      "title": "canvas-viewport-hud",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/canvas-viewport-hud.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "card",
       "type": "registry:ui",
       "title": "card",
@@ -2792,6 +2935,7 @@
         "popover",
         "scroll-area",
         "separator",
+        "slider",
         "switch",
         "tooltip",
         "use-motion-config",
@@ -2802,6 +2946,139 @@
           "path": "registry/blocks/agent-ui/composer-panel.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/composer-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-canvas-data",
+      "type": "registry:block",
+      "title": "block-research-canvas-data",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-canvas-types",
+        "canvas-advisor-popover"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-canvas/research-canvas-data.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-canvas/research-canvas-data.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-research-canvas-drawer",
+      "type": "registry:block",
+      "title": "block-research-canvas-drawer",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-canvas-types",
+        "button",
+        "empty",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-canvas/research-canvas-drawer.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-canvas/research-canvas-drawer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-canvas-ephemeral-chat",
+      "type": "registry:block",
+      "title": "block-research-canvas-ephemeral-chat",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-canvas-types",
+        "button",
+        "canvas-proposal-card",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-canvas/research-canvas-ephemeral-chat.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-canvas/research-canvas-ephemeral-chat.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-canvas-track",
+      "type": "registry:block",
+      "title": "block-research-canvas-track",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-canvas-types",
+        "button",
+        "canvas-version-pill",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-canvas/research-canvas-track.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-canvas/research-canvas-track.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-canvas-types",
+      "type": "registry:block",
+      "title": "block-research-canvas-types",
+      "dependencies": [],
+      "registryDependencies": [
+        "canvas-advisor-popover",
+        "canvas-artifact-node",
+        "canvas-context-wing",
+        "canvas-proposal-card",
+        "canvas-question-node",
+        "canvas-viewport-hud"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-canvas/research-canvas-types.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-canvas/research-canvas-types.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-research-question-canvas",
+      "type": "registry:block",
+      "title": "科学问题演进画布 (Research Question Canvas)",
+      "description": "面向科研智能体的科学问题演进画布复合块：支持完全展开/问题骨架双档、三栏纵向版本演进轨道、课题规矩左翼、虚线框选合成与产物溯源光环、刷新上下文临时对话、幽灵态半自动采纳与零顶栏抽屉工作台。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-canvas-data",
+        "block-research-canvas-drawer",
+        "block-research-canvas-ephemeral-chat",
+        "block-research-canvas-track",
+        "block-research-canvas-types",
+        "button",
+        "canvas-advisor-popover",
+        "canvas-artifact-node",
+        "canvas-context-wing",
+        "canvas-question-node",
+        "canvas-selection-bar",
+        "canvas-viewport-hud",
+        "portal-container",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-canvas/research-question-canvas.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-canvas/research-question-canvas.tsx"
         }
       ]
     },

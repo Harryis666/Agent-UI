@@ -16,6 +16,7 @@ import {
   type AuthLayout,
   type AuthMode,
 } from "@/registry/blocks/agent-ui/auth-card"
+import { ResearchQuestionCanvas } from "@/registry/blocks/agent-ui/research-canvas/research-question-canvas"
 import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
 import { ImportDemo } from "@/app/research-workbench/import-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
@@ -813,6 +814,24 @@ function AuthCardInteractive() {
 }
 
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-research-question-canvas",
+    group: "L2 · 智能体复合块",
+    navTitle: "科学问题演进画布",
+    title: "科学问题演进画布 (Research Question Canvas)",
+    badge: "科研画布",
+    sourceOrigin: "custom-block",
+    registryName: "block-research-question-canvas",
+    sourcePath: "registry-web/registry/blocks/agent-ui/research-canvas/",
+    description:
+      "双视图胶囊（对话无顶岛 / 画布有小准总秘书）、完全展开与问题骨架双档、三栏纵向版本演进轨道、课题规矩左翼、虚线框选合成与产物溯源光环、刷新上下文临时对话及零顶栏工作台抽屉。",
+    keywords:
+      "research canvas question evolution track skeleton marquee ephemeral chat 科研画布 科学问题 演进轨道 框选 临时对话",
+    usageSnippet: `import { ResearchQuestionCanvas } from "@/components/blocks/agent-ui/research-canvas/research-question-canvas"
+
+<ResearchQuestionCanvas defaultDisplayMode="expanded" className="h-[720px]" />`,
+    render: () => <ResearchQuestionCanvas className="h-[720px]" />,
+  },
   {
     id: "block-research-agent-hub", group: "L2 · 智能体复合块", navTitle: "我的团队", title: "科研团队配置", sourceOrigin: "custom-block",
     registryName: "block-research-agent-hub", sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-agent-hub.tsx",
