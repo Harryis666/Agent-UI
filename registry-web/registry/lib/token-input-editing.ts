@@ -234,9 +234,7 @@ export function bindTokenEditing(el: HTMLElement, view: TokenView, host: Editing
     if (text) afterSpace = /\s$/.test(text);
     edit(next, selection, {
       reason: "input-change",
-      event,
-      inputType: event?.inputType,
-      group: event ? "insert" : undefined,
+      ...(event ? { event, inputType: event.inputType, group: "insert" } : {}),
       at: selection.end - text.length,
     });
   }
@@ -300,7 +298,8 @@ export function bindTokenEditing(el: HTMLElement, view: TokenView, host: Editing
   function readClipboard(data: DataTransfer | null) {
     if (!data) return [];
     const tokens = /data-boardui-tokens="([^"]*)"/.exec(data.getData("text/html"));
-    return fromText(tokens ? unescapeHtml(tokens[1]) : data.getData("text/plain"), host.codec());
+    const captured = tokens?.[1];
+    return fromText(captured === undefined ? data.getData("text/plain") : unescapeHtml(captured), host.codec());
   }
 
   function onCopy(event: ClipboardEvent) {

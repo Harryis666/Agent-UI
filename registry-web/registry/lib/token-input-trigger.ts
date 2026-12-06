@@ -58,7 +58,7 @@ const fullWidth: Record<string, string> = { "＠": "@", "＃": "#", "／": "/", 
 const fullWidthPattern = /[＠＃／＋：［]/g;
 
 export function normalizeTriggerText(text: string) {
-  return text.replace(fullWidthPattern, (char) => fullWidth[char]);
+  return text.replace(fullWidthPattern, (char) => fullWidth[char] ?? char);
 }
 
 // Characters after which a "word" trigger may start: brackets and quotes that
@@ -105,6 +105,7 @@ export function isAtBoundary(text: string, index: number, offset: number, bounda
   // The character before is outside the text: callers read one extra, so this means unknown.
   if (index === 0) return false;
   const before = text[index - 1];
+  if (before === undefined) return false;
   if (boundary === "line") return before === "\n";
   return /\s/.test(before) || openers.has(before);
 }
@@ -128,14 +129,17 @@ export function findTriggerMatch(text: string, offset: number, rules: readonly T
   const limit = lookBehind(rules);
   for (let index = caret - 1; index >= 0 && caret - index <= limit; index--) {
     for (let rule = 0; rule < rules.length; rule++) {
-      const { char, boundary = "word" } = rules[rule];
+      const config = rules[rule];
+      if (!config) continue;
+      const { char, boundary = "word" } = config;
       if (!char || !source.startsWith(char, index)) continue;
       const query = text.slice(index + char.length);
-      if (isValidQuery(normalizeTriggerText(query), rules[rule]) && isAtBoundary(source, index, offset, boundary)) {
+      if (isValidQuery(normalizeTriggerText(query), config) && isAtBoundary(source, index, offset, boundary)) {
         return { rule, match: { trigger: char, start: offset + index, end: offset + caret, query } };
       }
     }
     const char = source[index];
+    if (char === undefined) break;
     const continues = rules.some(
       (rule) =>
         rule.char.includes(char) ||

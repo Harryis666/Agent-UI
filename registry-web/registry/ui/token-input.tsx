@@ -236,9 +236,9 @@ type EngineProps = {
   tokenDeletion: "whole" | "select" | "revert";
   copy: "codec" | "label";
   codec: TokenCodec;
-  triggers?: TokenTrigger[];
-  getTokenDescription?: (token: Token) => string;
-  historyOptions?: UndoStackOptions;
+  triggers: TokenTrigger[] | undefined;
+  getTokenDescription: ((token: Token) => string) | undefined;
+  historyOptions: UndoStackOptions | undefined;
   isDisabled: boolean;
   isReadOnly: boolean;
 };
@@ -356,9 +356,9 @@ function createTokenEngine({
     committed = value;
     if (after) selection = after;
     render(after);
-    if (record) history.record({ value, selection: after ?? null }, { group });
+    if (record) history.record({ value, selection: after ?? null }, group === undefined ? {} : { group });
     setEmpty(valueLength(value) === 0);
-    props.current.onValueChange?.(value, { reason, removed, event });
+    props.current.onValueChange?.(value, event === undefined ? { reason, removed } : { reason, removed, event });
     const diff = textDiff(offsetText(before), offsetText(value));
     onInput(diff.range, diff.inserted.length, userReasons.has(reason));
     for (const token of removed) say(`Removed ${describe(token)} ${token.label}`);
@@ -390,12 +390,14 @@ function createTokenEngine({
 
   function undo(event?: Event) {
     const entry = history.undo();
-    return !!entry && commit(entry.value, { reason: "undo", event, selection: entry.selection ?? undefined, record: false });
+    if (!entry) return false;
+    return commit(entry.value, { reason: "undo", record: false, ...(event === undefined ? {} : { event }), ...(entry.selection === undefined ? {} : { selection: entry.selection }) });
   }
 
   function redo(event?: Event) {
     const entry = history.redo();
-    return !!entry && commit(entry.value, { reason: "redo", event, selection: entry.selection ?? undefined, record: false });
+    if (!entry) return false;
+    return commit(entry.value, { reason: "redo", record: false, ...(event === undefined ? {} : { event }), ...(entry.selection === undefined ? {} : { selection: entry.selection }) });
   }
 
   /* ---------------------------------------------- the match and its menu */
@@ -577,7 +579,7 @@ export function TokenInput({
   ref,
 }: TokenInputProps) {
   // Props read from long-lived callbacks.
-  const props = useRef({ tokensOnly, dedupe, onValueChange, onSubmit, submitShortcut, multiline, tokenDeletion, copy, codec, triggers, getTokenDescription, historyOptions, isDisabled, isReadOnly });
+  const props = useRef<EngineProps>({ tokensOnly, dedupe, onValueChange, onSubmit, submitShortcut, multiline, tokenDeletion, copy, codec, triggers, getTokenDescription, historyOptions, isDisabled, isReadOnly });
   props.current = { tokensOnly, dedupe, onValueChange, onSubmit, submitShortcut, multiline, tokenDeletion, copy, codec, triggers, getTokenDescription, historyOptions, isDisabled, isReadOnly };
 
   const elementRef = useRef<HTMLDivElement | null>(null);
@@ -654,13 +656,13 @@ export function TokenInput({
       hasTriggers={!!triggers?.length}
       query={menu?.match.query ?? null}
       empty={empty}
-      placeholder={placeholder}
+      {...(placeholder === undefined ? {} : { placeholder })}
       ariaLabel={ariaLabel}
       ariaLabelledby={ariaLabelledby}
       isDisabled={isDisabled}
       isReadOnly={isReadOnly}
       autoFocus={autoFocus}
-      className={className}
+      {...(className === undefined ? {} : { className })}
     />
   );
 
@@ -679,7 +681,7 @@ export function TokenInput({
             isOpen={visible}
             onChoose={engine.choose}
             onDismiss={() => engine.end()}
-            className={menuClassName}
+            {...(menuClassName === undefined ? {} : { className: menuClassName })}
           />
         </AriaAutocomplete>
       ) : (
@@ -989,11 +991,13 @@ function SuggestionMenu({
   }, [start, anchorRef, viewRef]);
 
   const items = loaded.items;
+  // The portal container is optional; omit the prop rather than pass `undefined`.
+  const portalContainer = elementRef.current?.closest<HTMLElement>("[data-werden-ui]") ?? null;
   return (
     <AriaPopover
       ref={popoverRef as RefObject<HTMLElement>}
       triggerRef={anchorRef}
-      UNSTABLE_portalContainer={elementRef.current?.closest<HTMLElement>("[data-werden-ui]") ?? undefined}
+      {...(portalContainer ? { UNSTABLE_portalContainer: portalContainer } : {})}
       isOpen={isOpen}
       isNonModal
       placement="bottom start"

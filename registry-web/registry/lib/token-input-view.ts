@@ -202,7 +202,7 @@ export function createTokenView(
     if (host) return startOf(host) + (after || (host === node && offset > 0) ? 1 : 0);
     if (node.nodeType === Node.TEXT_NODE) return startOf(node) + realLength((node as Text).data.slice(0, offset));
     let total = node === el ? 0 : startOf(node);
-    for (let index = 0; index < offset && index < node.childNodes.length; index++) total += lengthOf(node.childNodes[index]);
+    for (let index = 0; index < offset && index < node.childNodes.length; index++) total += lengthOf(node.childNodes[index]!);
     return total;
   }
 

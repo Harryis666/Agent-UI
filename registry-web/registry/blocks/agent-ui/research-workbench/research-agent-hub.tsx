@@ -216,11 +216,12 @@ function CreateForm({
         const name = String(fd.get("name")).trim()
         const role = String(fd.get("role")).trim()
         if (!runtime || !name || !role) return
+        const templateId = String(fd.get("template"))
         p.onCreate?.({
           name,
           role,
           runtime,
-          templateId: String(fd.get("template")) || undefined,
+          ...(templateId ? { templateId } : {}),
         })
         close()
       }}
@@ -529,9 +530,10 @@ function Editor({
   const skillRows = p.skills.map((s) => ({
     ...s,
     meta: s.category,
-    dot: ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"][
-      categories.indexOf(s.category) % 5
-    ],
+    dot:
+      ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"][
+        categories.indexOf(s.category) % 5
+      ] ?? "bg-muted-foreground",
     keywords: [s.description, s.category, s.id, ...(s.tags ?? [])],
   }))
   const pluginRows = p.plugins.map((s) => ({
@@ -747,14 +749,14 @@ function Editor({
                   change({ permissions: { ...a.permissions, [id]: mode } })
                 }
                 hint={plugin ? health[plugin.status] : "不在当前目录"}
-                onConfigure={
-                  plugin?.status === "missing-key" && p.onConfigure
-                    ? () => {
+                {...(plugin?.status === "missing-key" && p.onConfigure
+                  ? {
+                      onConfigure: () => {
                         close()
                         p.onConfigure?.(id)
-                      }
-                    : undefined
-                }
+                      },
+                    }
+                  : {})}
               />
             )
           }}

@@ -81,10 +81,9 @@ export function withPlugins(
   return {
     plugins,
     permissions: Object.fromEntries(
-      plugins.map((id) => [
-        id,
-        Object.hasOwn(draft.permissions, id) ? draft.permissions[id] : "ask",
-      ]),
+      plugins.map(
+        (id) => [id, Object.hasOwn(draft.permissions, id) ? draft.permissions[id] ?? "ask" : "ask"] as const,
+      ),
     ),
   }
 }

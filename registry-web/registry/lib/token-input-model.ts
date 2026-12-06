@@ -170,7 +170,7 @@ export function sameValue(a: TokenInputValue, b: TokenInputValue) {
 export function wordBoundary(value: TokenInputValue, offset: number, direction: -1 | 1) {
   const text = offsetText(value);
   let at = offset;
-  const charAt = (index: number) => text[direction < 0 ? index - 1 : index];
+  const charAt = (index: number) => text[direction < 0 ? index - 1 : index] ?? "";
   const inside = (index: number) => (direction < 0 ? index > 0 : index < text.length);
   if (charAt(at) === TOKEN_CHAR) return at + direction;
   while (inside(at) && /\s/.test(charAt(at)) && charAt(at) !== "\n") at += direction;
@@ -232,7 +232,13 @@ export const defaultCodec: TokenCodec = {
         index = bracket + 2;
         continue;
       }
-      value.push(plain, { type: link[2], value: unescape(link[3]), label: unescape(link[1]) });
+      const [, label, type, target] = link;
+      if (label === undefined || type === undefined || target === undefined) {
+        plain += "[@";
+        index = bracket + 2;
+        continue;
+      }
+      value.push(plain, { type, value: unescape(target), label: unescape(label) });
       plain = "";
       index = linkPattern.lastIndex;
     }
