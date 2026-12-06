@@ -58,9 +58,9 @@ function surveyText(): string {
 }
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420">
-  <rect width="960" height="420" fill="transparent"/>
-  <path d="M40 300 C 240 80, 520 80, 920 220" fill="none" stroke="currentColor" stroke-width="8"/>
-  <text x="48" y="48" font-size="28" fill="currentColor">前缘示意图</text>
+  <rect width="960" height="420" fill="#f5f5f4"/>
+  <path d="M40 300 C 240 80, 520 80, 920 220" fill="none" stroke="#1c1917" stroke-width="8"/>
+  <text x="48" y="64" font-size="28" fill="#1c1917" font-family="sans-serif">前缘示意图</text>
 </svg>`
 
 const html = `<!doctype html><html><head><link rel="stylesheet" href="heating.css"></head>

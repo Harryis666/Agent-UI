@@ -439,12 +439,16 @@ function ImageBody({
   mediaType: string
   onTransfer?: () => void
 }) {
-  const url = React.useMemo(() => URL.createObjectURL(new Blob([bytes.slice()], { type: mediaType })), [bytes, mediaType])
+  const [url, setUrl] = React.useState<string | undefined>(undefined)
   const [natural, setNatural] = React.useState(0)
-  React.useEffect(() => () => URL.revokeObjectURL(url), [url])
+  React.useEffect(() => {
+    const next = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: mediaType }))
+    setUrl(next)
+    return () => URL.revokeObjectURL(next)
+  }, [bytes, mediaType])
   return (
     <ZoomBody>
-      {(scale) => (
+      {(scale) => url === undefined ? null : (
         <img
           src={url}
           alt={name}
@@ -534,6 +538,7 @@ function HtmlBody({
   interactive: boolean
 }) {
   const [html, setHtml] = React.useState<string>("")
+  const [url, setUrl] = React.useState<string | undefined>(undefined)
   React.useEffect(() => {
     const source = new TextDecoder().decode(bytes)
     const controller = new AbortController()
@@ -546,8 +551,13 @@ function HtmlBody({
     })
     return () => controller.abort()
   }, [address, bytes, interactive, reader])
-  const url = React.useMemo(() => URL.createObjectURL(new Blob([html], { type: "text/html" })), [html])
-  React.useEffect(() => () => URL.revokeObjectURL(url), [url])
+  React.useEffect(() => {
+    const document = `<!doctype html><html><head><meta charset="utf-8"></head><body>${html}</body></html>`
+    const next = URL.createObjectURL(new Blob([document], { type: "text/html;charset=utf-8" }))
+    setUrl(next)
+    return () => URL.revokeObjectURL(next)
+  }, [html])
+  if (url === undefined) return null
   return (
     <iframe
       title="HTML 预览"
