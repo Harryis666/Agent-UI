@@ -112,6 +112,7 @@ function ResearchAgentRow({
   onExit,
   demo = false,
   showPresets = true,
+  presetsOnly = false,
   detailOpen,
   detailAvailable,
   onActiveAgentChange,
@@ -157,6 +158,10 @@ function ResearchAgentRow({
   const displayTitle = pageTitle ?? topicTitle ?? "对话"
   const hasRightChrome = Boolean(demo || (detailAvailable && !detailOpen))
 
+  if (presetsOnly && !showPresets) {
+    return null
+  }
+
   return (
     <header
       data-slot="research-agent-row"
@@ -165,7 +170,8 @@ function ResearchAgentRow({
         className
       )}
     >
-      {/* Row 1: 统一 h-11 (44px) 壳层顶栏，所有页面共享同一三段对齐基线 */}
+      {/* Row 1: 独立使用或未挂载外框顶栏时保留的页面头；L 形外壳模式下由 ResearchTopbar 统一接管 */}
+      {!presetsOnly ? (
       <div
         data-slot="research-agent-header"
         className="grid h-11 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 px-3"
@@ -328,12 +334,16 @@ function ResearchAgentRow({
           ) : null}
         </div>
       </div>
+      ) : null}
 
-      {/* Row 2: 对齐 Accordee AgentsView 的 h-11 智能体页签工具条 */}
+      {/* Row 2: 内嵌主舞台顶部的精简智能体 Preset 直选条 */}
       {showPresets ? (
         <div
           data-slot="research-agent-toolbar"
-          className="flex h-11 w-full min-w-0 items-center justify-between gap-2 border-b border-border/60 px-3"
+          className={cn(
+            "flex w-full min-w-0 items-center justify-between gap-2 border-b border-border/50 px-3.5",
+            presetsOnly ? "h-10" : "h-11"
+          )}
         >
           <div className="relative min-w-0 flex-1">
             <div

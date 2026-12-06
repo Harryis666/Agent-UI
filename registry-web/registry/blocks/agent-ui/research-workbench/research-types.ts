@@ -292,13 +292,27 @@ export interface ResearchSidebarProps {
   className?: string
 }
 
-/** 极简一体化外框顶部条：与左栏同底色（`--sidebar`），只放左栏折叠键与最基础全局动作。 */
+/**
+ * Kimi 式一体化 L 形外框顶部条：与左栏同底色（`--sidebar`）、无分隔线，和左栏无缝拼成 L 形外框。
+ * 左段承载折叠/窄屏导航键与当前课题/页面上下文，中段承载沉槽式分段视图切换药丸，右段承载轻量动作、演示标记与详情栏开关。
+ */
 export interface ResearchTopbarProps {
   demo: boolean
   sidebarCollapsed: boolean
+  showSidebarToggle?: boolean
   detailOpen: boolean
-  /** 仅在无自建顶行的非主工作屏需要从外框顶部条展开详情栏时为真。 */
   showDetailToggle: boolean
+  screen?: ResearchScreen
+  topicTitle?: string
+  pageTitle?: string
+  pageCount?: number
+  lineage?: ResearchSessionLineage
+  onReturnToParent?: (parentSessionId: string) => void
+  viewOptions?: ResearchHeaderViewOption[]
+  activeViewId?: string
+  onViewChange?: (viewId: string) => void
+  viewPillLabel?: string
+  headerActions?: ReactNode
   onToggleSidebar?: () => void
   onDetailOpenChange: (open: boolean) => void
   onExit: () => void
@@ -386,6 +400,8 @@ export interface ResearchAgentRowProps {
   onExit?: () => void
   demo?: boolean
   showPresets?: boolean
+  /** 外框顶栏已接管标题与视图药丸时，舞台内仅渲染单行智能体 Preset 直选条。 */
+  presetsOnly?: boolean
   detailOpen: boolean
   detailAvailable: boolean
   onActiveAgentChange: (agent: ResearchAgent) => void
