@@ -64,10 +64,19 @@ function statusMeta(status: Readiness): { label: string; dot: string } {
 function ResearchSkillHub({
   skills,
   catalogImport,
+  view: controlledView,
+  onViewChange,
+  hideHeader = false,
   onToggleSkill,
   onOpenCapabilities,
   className,
 }: ResearchSkillHubProps) {
+  const [internalView, setInternalView] = React.useState<"catalog" | "import">("catalog")
+  const view = controlledView ?? internalView
+  const setView = (next: "catalog" | "import") => {
+    if (controlledView === undefined) setInternalView(next)
+    onViewChange?.(next)
+  }
   const [category, setCategory] = React.useState<(typeof CATEGORIES)[number]>("全部")
   const [query, setQuery] = React.useState("")
   const [localEnabled, setLocalEnabled] = React.useState<Record<string, boolean>>({})
@@ -82,6 +91,9 @@ function ResearchSkillHub({
     return matchCategory && matchQuery
   })
 
+  const categoryCount = (cat: (typeof CATEGORIES)[number]) =>
+    cat === "全部" ? skills.length : skills.filter((item) => item.category === cat).length
+
   function isEnabled(item: ResearchSkillEntry) {
     return localEnabled[item.id] ?? item.enabled
   }
@@ -94,138 +106,189 @@ function ResearchSkillHub({
   return (
     <div
       data-slot="research-skill-hub"
+      data-view={view}
       className={cn(
         "@container/skills flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground",
         className
       )}
     >
-      <div className="flex min-w-0 flex-col gap-3 border-b border-border/60 px-5 pt-4 pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold tracking-tight">
-              科研能力库
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              管理可供各专业智能体挂载的 Skill、MCP 服务与外部学术连接器。
-            </p>
+      {!hideHeader ? (
+        <div className="grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 px-3">
+          <h2 className="truncate text-sm font-medium tracking-tight text-foreground">
+            科研能力库
+          </h2>
+          <div className="flex justify-center">
+            {catalogImport ? (
+              <div
+                role="tablist"
+                aria-label="能力库视图"
+                className="inline-flex h-8 items-center rounded-full border border-border/60 bg-muted/85 p-0.5 text-xs"
+              >
+                {(
+                  [
+                    { id: "catalog", label: "能力目录" },
+                    { id: "import", label: "外部收编" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === opt.id}
+                    onClick={() => setView(opt.id)}
+                    className={cn(
+                      "inline-flex h-7 cursor-pointer items-center rounded-full px-3.5 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                      view === opt.id
+                        ? "bg-card text-card-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
-          {onOpenCapabilities ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onOpenCapabilities}
+          <div className="flex justify-end">
+            {onOpenCapabilities ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={onOpenCapabilities}
+              >
+                前往智能体装配
+                <ArrowUpRightIcon aria-hidden />
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {view === "catalog" ? (
+        <>
+          {/* 对齐 Accordee AppLibrary h-11 工具条：左为带计数分类 ToolbarTabs，右为紧凑搜索框 */}
+          <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-3">
+            <div
+              role="tablist"
+              aria-label="能力分类"
+              className="flex min-w-0 items-center gap-1 overflow-x-auto"
             >
-              前往智能体装配
-              <ArrowUpRightIcon aria-hidden />
-            </Button>
-          ) : null}
-        </div>
+              {CATEGORIES.map((item) => {
+                const selected = category === item
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setCategory(item)}
+                    className={cn(
+                      "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                      selected
+                        ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
+                        : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                    )}
+                  >
+                    <span>{item}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {categoryCount(item)}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex h-9 min-w-52 flex-1 items-center gap-2 rounded-full border bg-card px-3.5 text-sm focus-within:ring-2 focus-within:ring-ring/40">
-            <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            <span className="sr-only">搜索科研能力</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索 Skill、MCP 或学术工具..."
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-            />
-          </label>
-          <div
-            role="radiogroup"
-            aria-label="能力分类"
-            className="flex flex-wrap items-center gap-1"
-          >
-            {CATEGORIES.map((item) => {
-              const selected = category === item
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setCategory(item)}
-                  className={cn(
-                    "inline-flex h-7 cursor-pointer items-center rounded-full border px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                    selected
-                      ? "border-primary/40 bg-primary/15 font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                  )}
-                >
-                  {item}
-                </button>
-              )
-            })}
+            <label className="flex h-8 w-44 shrink-0 items-center gap-2 rounded-md border border-border/80 bg-card px-2.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40 @lg/skills:w-64">
+              <SearchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="sr-only">搜索科研能力</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="搜索 Skill、MCP 或连接器…"
+                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+              />
+            </label>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            {visible.length === 0 ? (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>没有匹配的科研能力</EmptyTitle>
+                  <EmptyDescription>换个关键词，或者切回「全部」分类查看。</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <ul className="grid grid-cols-1 gap-3 @xl/skills:grid-cols-2 @4xl/skills:grid-cols-3">
+                {visible.map((item) => {
+                  const enabled = isEnabled(item)
+                  const meta = statusMeta(item.status)
+                  return (
+                    <li
+                      key={item.id}
+                      data-slot="research-skill-card"
+                      className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 text-card-foreground shadow-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-semibold",
+                              TONE_SOFT[item.tone]
+                            )}
+                          >
+                            {item.name.slice(0, 1)}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">{item.name}</p>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <span className="rounded-sm bg-secondary px-1.5 py-0.5 text-secondary-foreground">
+                                {kindBadge(item.kind)}
+                              </span>
+                              <span className="truncate">{item.category}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <Switch
+                          checked={enabled}
+                          onCheckedChange={(checked) => toggle(item, checked)}
+                          aria-label={`启用或停用 ${item.name}`}
+                        />
+                      </div>
+                      <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">
+                        {item.summary}
+                      </p>
+                      <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className={cn("size-1.5 rounded-full", meta.dot)} />
+                          {meta.label}
+                        </span>
+                        <span>{enabled ? "已装配" : "未启用"}</span>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        </>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <div className="mx-auto w-full max-w-4xl">
+            {catalogImport ?? (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>未挂载外部能力收编面板</EmptyTitle>
+                  <EmptyDescription>可在数据仓配置开源技能仓库快照以启用安全导入。</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            )}
           </div>
         </div>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto p-5">
-        {catalogImport && <div className="mb-4">{catalogImport}</div>}
-        {visible.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>没有匹配的科研能力</EmptyTitle>
-              <EmptyDescription>换个关键词，或者切回「全部」分类查看。</EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <ul className="grid grid-cols-1 gap-3 @xl/skills:grid-cols-2 @4xl/skills:grid-cols-3">
-            {visible.map((item) => {
-              const enabled = isEnabled(item)
-              const meta = statusMeta(item.status)
-              return (
-                <li
-                  key={item.id}
-                  data-slot="research-skill-card"
-                  className="flex min-w-0 flex-col gap-3 rounded-2xl border bg-card p-4 text-card-foreground shadow-xs"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-semibold",
-                          TONE_SOFT[item.tone]
-                        )}
-                      >
-                        {item.name.slice(0, 1)}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{item.name}</p>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <span className="rounded-sm bg-secondary px-1.5 py-0.5 text-secondary-foreground">
-                            {kindBadge(item.kind)}
-                          </span>
-                          <span className="truncate">{item.category}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <Switch
-                      checked={enabled}
-                      onCheckedChange={(checked) => toggle(item, checked)}
-                      aria-label={`启用或停用 ${item.name}`}
-                    />
-                  </div>
-                  <p className="line-clamp-2 text-xs/relaxed text-muted-foreground">
-                    {item.summary}
-                  </p>
-                  <div className="mt-auto flex items-center justify-between border-t border-border/50 pt-2.5 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className={cn("size-1.5 rounded-full", meta.dot)} />
-                      {meta.label}
-                    </span>
-                    <span>{enabled ? "已装配" : "未启用"}</span>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
+      )}
     </div>
   )
 }

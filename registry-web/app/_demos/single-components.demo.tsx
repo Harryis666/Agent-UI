@@ -70,6 +70,10 @@ import {
   ToolCallCard,
   type ToolCallStatus,
 } from "@/registry/ui/tool-call-card"
+import { CitationBadge } from "@/registry/ui/citation-badge"
+import { TurnDeliverableCard } from "@/registry/ui/deliverable-card"
+import { LiteratureToolCard } from "@/registry/ui/literature-tool-card"
+import { SubagentDispatchCard } from "@/registry/ui/subagent-dispatch-card"
 import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import {
   Attachment,
@@ -1008,6 +1012,142 @@ function TokenInputMicro() {
 }
 
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  {
+    id: "single-citation-badge",
+    title: "四态证据引文角标",
+    registryName: "citation-badge",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/citation-badge.tsx",
+    description: "内联原文页码与四态核验角标（已核实 / 版次更新 / 仅摘要 / 待核实），点击浮层预览原文摘录并跳转详情栏。",
+    keywords: "citation badge provenance anchor quote 引文 角标 证据 出处 核验",
+    usageSnippet: `import { CitationBadge } from "@/components/ui/citation-badge"
+
+<CitationBadge citation={anchor} onOpenDetail={openDetail} />`,
+    render: () => (
+      <div className="flex flex-wrap items-center gap-2 text-xs leading-relaxed">
+        <span>热流下降 41%</span>
+        <CitationBadge
+          citation={{
+            id: "demo-c1",
+            index: 1,
+            paperTitle: "Waverider leading-edge heating and L/D trade-off",
+            authorsYear: "Anderson et al., 2024",
+            page: 4,
+            quote:
+              "Increasing leading-edge radius from 0.5 mm to 2.0 mm reduces peak stagnation heat flux by 41%.",
+            state: "verified",
+            parseEngine: "mineru",
+            precision: "block",
+          }}
+        />
+        <span>发汗冷却预算</span>
+        <CitationBadge
+          citation={{
+            id: "demo-c2",
+            index: 2,
+            paperTitle: "Active transpiration cooling on blunted intakes",
+            authorsYear: "Santos et al., 2025",
+            quote: "Abstract only: Full-text table required.",
+            state: "abstract_only",
+            parseEngine: "abstract",
+            precision: "text-only",
+          }}
+        />
+      </div>
+    ),
+  },
+  {
+    id: "single-deliverable-card",
+    title: "回合末尾交付物卡",
+    registryName: "deliverable-card",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/deliverable-card.tsx",
+    description: "对话回合末尾的科研产物卡片：展示综述/文献类型、修订版次、已核验锚点数与降级提示，点击打开右侧详情栏。",
+    keywords: "deliverable artifact card survey paper 交付物 产物 综述 卡片",
+    usageSnippet: `import { TurnDeliverableCard } from "@/components/ui/deliverable-card"
+
+<TurnDeliverableCard item={deliverable} onOpen={openDetail} />`,
+    render: () => (
+      <div className="w-full max-w-[300px]">
+        <TurnDeliverableCard
+          item={{
+            id: "demo-deliv",
+            kind: "survey",
+            title: "乘波体前缘热流与升阻比权衡综述",
+            summary: "已对齐 3 篇文献无量纲基准，附原文对照表",
+            version: 2,
+            verifiedCount: 3,
+          }}
+          onOpen={() => undefined}
+        />
+      </div>
+    ),
+  },
+  {
+    id: "single-subagent-dispatch-card",
+    title: "专业分身派活卡",
+    registryName: "subagent-dispatch-card",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/subagent-dispatch-card.tsx",
+    description: "总控派发专业分身会话的双向桥接卡片：呈现星芒身份、目标节点、核验锚点数，点击直接将主舞台切入子会话。",
+    keywords: "subagent dispatch specialist session 分身 派活 子会话 总控",
+    usageSnippet: `import { SubagentDispatchCard } from "@/components/ui/subagent-dispatch-card"
+
+<SubagentDispatchCard item={dispatch} onOpenChildSession={switchSession} />`,
+    render: () => (
+      <div className="w-full max-w-[310px]">
+        <SubagentDispatchCard
+          item={{
+            dispatchId: "demo-disp",
+            parentSessionId: "sess-sup",
+            childSessionId: "sess-lit",
+            agentName: "文献情报",
+            nodeTitle: "前缘热流文献调研",
+            task: "检索 Ma 6 乘波体前缘钝化定量数据并核验页码锚点。",
+            summary: "已精读 2 篇全文并锁定第 4、7 页锚点。",
+            status: "completed",
+            tone: 2,
+            duration: "14.2s",
+            verifiedCitations: 2,
+          }}
+          onOpenChildSession={() => undefined}
+        />
+      </div>
+    ),
+  },
+  {
+    id: "single-literature-tool-card",
+    title: "文献工具调用卡",
+    registryName: "literature-tool-card",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/literature-tool-card.tsx",
+    description: "专为学术检索、MinerU/PDF.js 版面解析与出处审计打造的结构化工具卡，显式披露外部检索源限流降级。",
+    keywords: "literature tool search mineru audit 文献 检索 解析 审计 降级",
+    usageSnippet: `import { LiteratureToolCard } from "@/components/ui/literature-tool-card"
+
+<LiteratureToolCard meta={toolMeta} />`,
+    render: () => (
+      <div className="w-full max-w-[310px]">
+        <LiteratureToolCard
+          meta={{
+            variant: "search",
+            toolName: "werden_lit_search",
+            title: "检索乘波体前缘气动热文献",
+            status: "completed",
+            duration: "2.1s",
+            totalHits: 12,
+            sourcesChecked: ["OpenAlex", "arXiv"],
+            degraded: true,
+            degradedReason: "Semantic Scholar 429 限流，已降级联合去重。",
+          }}
+        />
+      </div>
+    ),
+  },
   {
     id: "single-token-input",
     title: "Token Input",

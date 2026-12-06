@@ -2,8 +2,10 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
+import { ArrowUpRightIcon } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
+import { Button } from "@/registry/ui/button"
 import { PortalContainerProvider } from "@/registry/ui/portal-container"
 
 import {
@@ -39,7 +41,6 @@ import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
-import { ResearchTopbar } from "./research-topbar"
 import type {
   ResearchAgent,
   ResearchDetailGuide,
@@ -56,7 +57,7 @@ const BUILTIN_GUIDES: ResearchDetailGuide[] = [
     id: "builtin:files",
     kind: "files",
     label: "工作区文件",
-    description: "浏览 objects/ 与 library/ 下的文件",
+    description: "浏览 topics/ 与 library/ 下的文件",
     iconName: "files",
     order: 10,
   },
@@ -152,6 +153,10 @@ export function ResearchWorkbench({
   workspaceEntries = DEMO_WORKSPACE_ENTRIES,
   workspaceDegraded = DEMO_WORKSPACE_DEGRADED,
   agentHub,
+  renderAgentHub,
+  agentHubView: agentHubViewProp,
+  onAgentHubViewChange,
+  agentHubCount,
   catalogImport,
   runningAgentIds = [],
   detailGuides = [],
@@ -199,6 +204,15 @@ export function ResearchWorkbench({
   resolveGuide,
   sidebarHost,
   stageHost,
+  overlayHost,
+  lineage,
+  onReturnToParent,
+  preferences,
+  onPreferencesChange,
+  storageRoot,
+  researcherProfile,
+  onSaveResearcherProfile,
+  dossierMetrics,
 }: ResearchWorkbenchProps) {
   const defaultAgentId = agents.find((agent) => agent.kind === "auto")?.id ?? agents[0]?.id ?? ""
   const [screen, setScreenState] = useHeld(screenProp, "home" as ResearchScreen)
@@ -214,6 +228,9 @@ export function ResearchWorkbench({
   const [colorMode, setColorModeState] = useHeld(colorModeProp, "light" as const)
   const [density, setDensityState] = useHeld(densityProp, "default" as const)
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | undefined>(undefined)
+  const [agentHubView, setAgentHubViewState] = useHeld(agentHubViewProp, "team" as const)
+  const [libraryView, setLibraryView] = React.useState<"materials" | "papers">("materials")
+  const [skillView, setSkillView] = React.useState<"catalog" | "import">("catalog")
   const [navOpen, setNavOpen] = React.useState(false)
   const [dockOpen, setDockOpen] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
@@ -450,7 +467,7 @@ export function ResearchWorkbench({
       onColorModeChange={handleColorModeChange}
       onExit={() => onExit?.()}
       onToggleSidebar={toggleSidebar}
-      showHeaderToggle={split && !narrow}
+      showHeaderToggle={!narrow}
       {...(onCreateTopic ? { onCreateTopic } : {})}
     />
   )
@@ -518,6 +535,9 @@ export function ResearchWorkbench({
             materials={materials}
             papers={papers}
             retrieval={retrieval}
+            view={libraryView}
+            onViewChange={setLibraryView}
+            hideViewSwitch
             detailOpen={detailVisible}
             onOpenDetail={() => handleDetailToggle(true)}
             onOpenMaterial={openMaterial}
@@ -553,6 +573,7 @@ export function ResearchWorkbench({
           />
         )
       case "capabilities":
+        if (renderAgentHub !== undefined) return renderAgentHub(agentHubView)
         if (agentHub !== undefined) return agentHub
         return (
           <ResearchCapabilities
@@ -570,6 +591,9 @@ export function ResearchWorkbench({
           <ResearchSkillHub
             skills={skillItems}
             catalogImport={catalogImport}
+            view={catalogImport ? skillView : "catalog"}
+            onViewChange={setSkillView}
+            hideHeader
             onOpenCapabilities={() => setScreen("capabilities")}
             className="h-full"
           />
@@ -582,6 +606,13 @@ export function ResearchWorkbench({
             skin={skin}
             colorMode={colorMode}
             density={density}
+            {...(preferences !== undefined ? { preferences } : {})}
+            {...(onPreferencesChange ? { onPreferencesChange } : {})}
+            {...(storageRoot !== undefined ? { storageRoot } : {})}
+            checks={checks}
+            {...(researcherProfile !== undefined ? { profile: researcherProfile } : {})}
+            {...(onSaveResearcherProfile ? { onSaveProfile: onSaveResearcherProfile } : {})}
+            {...(dossierMetrics !== undefined ? { dossierMetrics } : {})}
             userName={userName}
             userRole={userRole}
             dossierHeadline={dossierHeadline}
@@ -602,6 +633,13 @@ export function ResearchWorkbench({
             skin={skin}
             colorMode={colorMode}
             density={density}
+            {...(preferences !== undefined ? { preferences } : {})}
+            {...(onPreferencesChange ? { onPreferencesChange } : {})}
+            {...(storageRoot !== undefined ? { storageRoot } : {})}
+            checks={checks}
+            {...(researcherProfile !== undefined ? { profile: researcherProfile } : {})}
+            {...(onSaveResearcherProfile ? { onSaveProfile: onSaveResearcherProfile } : {})}
+            {...(dossierMetrics !== undefined ? { dossierMetrics } : {})}
             userName={userName}
             userRole={userRole}
             dossierHeadline={dossierHeadline}
@@ -643,21 +681,99 @@ export function ResearchWorkbench({
       extraClass
     )
 
-  const topbar = (
-    <ResearchTopbar
-      demo={demo}
-      sidebarCollapsed={sidebarCollapsed}
-      detailOpen={detailVisible}
-      showDetailToggle={false}
-      {...(narrow && !split
-        ? { onOpenNavigation: () => setNavOpen(true) }
-        : !split
-          ? { onToggleSidebar: toggleSidebar }
-          : {})}
-      onDetailOpenChange={handleDetailToggle}
-      onExit={() => onExit?.()}
-    />
-  )
+  const secondaryTitle =
+    screen === "capabilities"
+      ? "智能体"
+      : screen === "library"
+        ? "素材库"
+        : screen === "skills"
+          ? "科研能力库"
+          : screen === "onboarding"
+            ? "环境就绪引导"
+            : undefined
+
+  const secondaryCount =
+    screen === "capabilities"
+      ? (agentHubCount ?? agents.length)
+      : screen === "skills"
+        ? skillItems.length
+        : undefined
+
+  const retrievalModeText =
+    retrieval.mode === "semantic"
+      ? "语义检索"
+      : retrieval.mode === "image"
+        ? "图像检索"
+        : "关键词检索"
+
+  const headerPillConfig = (() => {
+    if (isMainScreen) {
+      return {
+        options: [
+          { id: "stream", label: "对话" },
+          { id: "canvas", label: "画布" },
+        ],
+        activeId: screen === "canvas" ? "canvas" : "stream",
+        label: "切换对话与研究画布",
+        onChange: (id: string) => setScreen(id as ResearchScreen),
+      }
+    }
+    if (screen === "capabilities" && (renderAgentHub !== undefined || onAgentHubViewChange !== undefined)) {
+      return {
+        options: [
+          { id: "team", label: "团队配置" },
+          { id: "office", label: "科研办公室" },
+        ],
+        activeId: agentHubView,
+        label: "切换团队配置与科研办公室",
+        onChange: (id: string) => {
+          const next = id as "team" | "office"
+          setAgentHubViewState(next)
+          onAgentHubViewChange?.(next)
+        },
+      }
+    }
+    if (screen === "library") {
+      return {
+        options: [
+          { id: "materials", label: "素材瀑布流" },
+          { id: "papers", label: "论文库" },
+        ],
+        activeId: libraryView,
+        label: "切换素材瀑布流与论文库",
+        onChange: (id: string) => setLibraryView(id as "materials" | "papers"),
+      }
+    }
+    if (screen === "skills" && catalogImport !== undefined) {
+      return {
+        options: [
+          { id: "catalog", label: "能力目录" },
+          { id: "import", label: "外部收编" },
+        ],
+        activeId: skillView,
+        label: "切换能力目录与外部收编",
+        onChange: (id: string) => setSkillView(id as "catalog" | "import"),
+      }
+    }
+    return undefined
+  })()
+
+  const headerActions =
+    screen === "library" ? (
+      <span className="hidden shrink-0 text-xs text-muted-foreground @lg/agents:inline">
+        {retrievalModeText}
+      </span>
+    ) : screen === "skills" ? (
+      <Button
+        type="button"
+        variant="outline"
+        size="xs"
+        onClick={() => setScreen("capabilities")}
+      >
+        前往智能体装配
+        <ArrowUpRightIcon aria-hidden />
+      </Button>
+    ) : undefined
 
   const dockNode = (
     <ResearchDock
@@ -676,39 +792,63 @@ export function ResearchWorkbench({
   )
 
   /**
-   * Kimi 式左右独立分栏：
-   * 左侧主舞台列自带 ResearchAgentRow（含居中 对话|画布 药丸与 Preset 条）和局域沉浸坞；
-   * 右侧详情栏直接平级紧贴顶部外框条，不与主舞台共用多智能体头部。
+   * 统一单层顶栏 + 三级表面阶梯：
+   * 外框为 `--sidebar` 深框层，主舞台 `stageSurface` 为 `--background` 浅灰抬升抽屉层，
+   * 彻底取消冗余外框顶部黑条；左栏收起（含桌面端 0px）时顶栏左侧自动接管展开与返回。
    */
   const stageSurface = (
     <div
       data-slot="research-stage-surface"
       className={cn(
         "relative flex min-h-0 flex-1 flex-row overflow-hidden bg-background",
-        !narrow && !sidebarCollapsed ? "rounded-tl-2xl" : ""
+        split
+          ? !narrow && !sidebarCollapsed
+            ? "mt-1.5 rounded-tl-2xl border-t border-l border-border/70 shadow-xs"
+            : "border-t border-border/60"
+          : !narrow && !sidebarCollapsed
+            ? "m-2 ml-0 rounded-2xl border border-border/70 shadow-xs"
+            : "m-1.5 rounded-xl border border-border/70 shadow-xs"
       )}
     >
       <div
         data-slot="research-main-column"
         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
-        {isMainScreen ? (
-          <ResearchAgentRow
-            agents={agents}
-            activeAgentId={agent?.id ?? defaultAgentId}
-            runningAgentIds={runningAgentIds}
-            {...(activeTopic !== undefined ? { topicTitle: activeTopic.title } : {})}
-            detailOpen={detailVisible}
-            detailAvailable={detailAvailable}
-            onActiveAgentChange={setAgent}
-            onAddAgent={() => setScreen("capabilities")}
-            onDetailOpenChange={handleDetailToggle}
-            screen={screen}
-            showViewPill
-            onScreenChange={setScreen}
-            {...(onNewSession ? { onNewSession } : {})}
-          />
-        ) : null}
+        <ResearchAgentRow
+          agents={agents}
+          activeAgentId={agent?.id ?? defaultAgentId}
+          runningAgentIds={runningAgentIds}
+          {...(activeTopic !== undefined ? { topicTitle: activeTopic.title } : {})}
+          {...(secondaryTitle !== undefined ? { pageTitle: secondaryTitle } : {})}
+          {...(secondaryCount !== undefined ? { pageCount: secondaryCount } : {})}
+          {...(lineage !== undefined ? { lineage } : {})}
+          {...(onReturnToParent ? { onReturnToParent } : {})}
+          sidebarCollapsed={sidebarCollapsed}
+          showSidebarToggle={sidebarCollapsed && !narrow}
+          onToggleSidebar={toggleSidebar}
+          {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
+          {...(onExit ? { onExit: () => onExit() } : {})}
+          demo={demo}
+          showPresets={isMainScreen}
+          detailOpen={detailVisible}
+          detailAvailable={detailAvailable}
+          onActiveAgentChange={setAgent}
+          onAddAgent={() => setScreen("capabilities")}
+          onDetailOpenChange={handleDetailToggle}
+          screen={screen}
+          showViewPill={isMainScreen}
+          {...(headerPillConfig !== undefined
+            ? {
+                viewOptions: headerPillConfig.options,
+                activeViewId: headerPillConfig.activeId,
+                onViewChange: headerPillConfig.onChange,
+                viewPillLabel: headerPillConfig.label,
+              }
+            : {})}
+          {...(headerActions !== undefined ? { headerActions } : {})}
+          onScreenChange={setScreen}
+          {...(onNewSession ? { onNewSession } : {})}
+        />
         <div className="min-h-0 min-w-0 flex-1">{stageBody}</div>
         {showSideDock ? dockNode : null}
       </div>
@@ -753,6 +893,13 @@ export function ResearchWorkbench({
       skin={skin}
       colorMode={colorMode}
       density={density}
+      {...(preferences !== undefined ? { preferences } : {})}
+      {...(onPreferencesChange ? { onPreferencesChange } : {})}
+      {...(storageRoot !== undefined ? { storageRoot } : {})}
+      checks={checks}
+      {...(researcherProfile !== undefined ? { profile: researcherProfile } : {})}
+      {...(onSaveResearcherProfile ? { onSaveProfile: onSaveResearcherProfile } : {})}
+      {...(dossierMetrics !== undefined ? { dossierMetrics } : {})}
       userName={userName}
       userRole={userRole}
       dossierHeadline={dossierHeadline}
@@ -766,7 +913,9 @@ export function ResearchWorkbench({
     />
   )
 
-  // 真宿主双 Portal 模式：左栏与舞台顶部的 h-10 bg-sidebar 无缝拼接成 L 形外框。
+  const hasFullOverlay = overlayHost !== undefined && overlayHost !== null
+
+  // 真宿主分栏模式：有 overlayHost（shell.overlay）时模态窗跨整窗居中；无 overlayHost 时左栏同步渲染变暗遮罩并锁定交互。
   const splitStage = (
     <div
       ref={setStageEl}
@@ -777,10 +926,11 @@ export function ResearchWorkbench({
       className={frame("relative flex h-full min-h-0 min-w-0 flex-1 flex-col")}
       style={{ containerType: "size", containerName: "stage", colorScheme: colorMode }}
     >
-      {topbar}
       {stageSurface}
-      {settingsModal}
-      <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
+      {!hasFullOverlay ? settingsModal : null}
+      {!hasFullOverlay ? (
+        <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
+      ) : null}
     </div>
   )
 
@@ -790,22 +940,53 @@ export function ResearchWorkbench({
       data-theme={skin}
       data-density={density}
       style={{ colorScheme: colorMode }}
-      className={frame("h-full")}
+      className={frame("relative h-full")}
     >
-      {sidebar}
+      <div className="h-full" {...(settingsOpen && !hasFullOverlay ? { inert: true } : {})}>
+        {sidebar}
+      </div>
+      {settingsOpen && !hasFullOverlay ? (
+        <button
+          type="button"
+          aria-label="关闭设置窗"
+          data-slot="research-sidebar-modal-mask"
+          onClick={() => setSettingsOpen(false)}
+          className="pointer-events-auto absolute inset-0 z-40 cursor-pointer bg-foreground/35 backdrop-blur-xs"
+        />
+      ) : null}
     </div>
   )
+
+  const themedOverlay = hasFullOverlay ? (
+    <div
+      data-werden-ui=""
+      data-theme={skin}
+      data-density={density}
+      data-slot="research-overlay-root"
+      style={{ colorScheme: colorMode }}
+      className={cn(
+        "pointer-events-none relative h-full w-full text-foreground",
+        colorMode === "dark" && "dark"
+      )}
+    >
+      {settingsModal}
+      <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
+    </div>
+  ) : null
 
   if (split && sidebarHost && stageHost) {
     return (
       <PortalContainerProvider container={portalEl}>
         {createPortal(themedSidebar, sidebarHost)}
         {createPortal(splitStage, stageHost)}
+        {hasFullOverlay && overlayHost && themedOverlay
+          ? createPortal(themedOverlay, overlayHost)
+          : null}
       </PortalContainerProvider>
     )
   }
 
-  // 独立预览：顶部外框条贯通全宽，下方左栏、主舞台与右侧栏无缝嵌入（折叠后左栏宽度归零）。
+  // 独立预览：左栏与浅灰主舞台抽屉同置于 bg-sidebar 外框内，模态窗天然覆盖整窗（含左栏）。
   return (
     <div
       data-slot="research-workbench"
@@ -813,27 +994,24 @@ export function ResearchWorkbench({
       data-theme={skin}
       data-density={density}
       style={{ colorScheme: colorMode }}
-      className={frame(cn("relative flex h-[820px] w-full flex-col overflow-hidden rounded-2xl border", className))}
+      className={frame(cn("relative flex h-[820px] w-full flex-row overflow-hidden rounded-2xl border", className))}
     >
       <PortalContainerProvider container={portalEl}>
-        {topbar}
-        <div className="relative flex min-h-0 flex-1">
-          {narrow || sidebarCollapsed ? null : <div className="w-56 shrink-0">{sidebar}</div>}
-          <div
-            ref={setStageEl}
-            data-slot="research-stage"
-            className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
-            style={{ containerType: "size", containerName: "stage" }}
-          >
-            {stageSurface}
-          </div>
-          {navOpen && narrow ? (
-            <div className="absolute inset-0 z-30 flex bg-background/80 backdrop-blur-xs">
-              <div className="h-full w-64 max-w-[80%] border-r bg-sidebar">{sidebar}</div>
-              <button type="button" className="min-w-0 flex-1" aria-label="关闭导航" onClick={() => setNavOpen(false)} />
-            </div>
-          ) : null}
+        {narrow || sidebarCollapsed ? null : <div className="w-56 shrink-0">{sidebar}</div>}
+        <div
+          ref={setStageEl}
+          data-slot="research-stage"
+          className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
+          style={{ containerType: "size", containerName: "stage" }}
+        >
+          {stageSurface}
         </div>
+        {navOpen && narrow ? (
+          <div className="absolute inset-0 z-30 flex bg-foreground/30 backdrop-blur-xs">
+            <div className="h-full w-64 max-w-[80%] border-r bg-sidebar">{sidebar}</div>
+            <button type="button" className="min-w-0 flex-1" aria-label="关闭导航" onClick={() => setNavOpen(false)} />
+          </div>
+        ) : null}
         {settingsModal}
         <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
       </PortalContainerProvider>

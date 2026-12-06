@@ -41,6 +41,7 @@ import {
   CollapsibleTrigger,
 } from "@/registry/ui/collapsible"
 import { Marker, MarkerContent, MarkerIcon } from "@/registry/ui/marker"
+import { MathTex } from "@/registry/ui/math-tex"
 import {
   Message,
   MessageAvatar,
@@ -60,6 +61,32 @@ import {
   type ToolCallDiffLine,
   type ToolCallStatus,
 } from "@/registry/ui/tool-call-card"
+import {
+  CitationBadge,
+  type CitationAnchorItem,
+} from "@/registry/ui/citation-badge"
+import {
+  TurnDeliverableCard,
+  TurnDeliverableList,
+  type DeliverableKind,
+  type TurnDeliverableItem,
+} from "@/registry/ui/deliverable-card"
+import {
+  LiteratureToolCard,
+  type LiteratureToolMeta,
+} from "@/registry/ui/literature-tool-card"
+import {
+  SubagentDispatchCard,
+  type SubagentDispatchItem,
+} from "@/registry/ui/subagent-dispatch-card"
+
+export type {
+  CitationAnchorItem,
+  DeliverableKind,
+  LiteratureToolMeta,
+  SubagentDispatchItem,
+  TurnDeliverableItem,
+}
 
 /* ============================================================================
  * 1. 多态消息分片协议 (Message Parts —— 对齐 Vercel AI SDK UIMessage.parts 理念)
@@ -116,14 +143,20 @@ export interface AgentToolCallPart {
 export interface AgentTextPart {
   type: "text"
   text: string
+  /** 正文内 `[[cite:anchorId]]` 关联的四态原文锚点字典 */
+  citations?: Record<string, CitationAnchorItem>
 }
 
 export interface AgentArtifactRef {
   id: string
   kind: string
+  deliverableKind?: DeliverableKind
   title: string
   summary: string
   tabId: string
+  version?: number
+  verifiedCount?: number
+  degradedReason?: string
   /** 资源地址，如 `werden:survey/<id>`。宿主据此在详情栏打开。 */
   address?: string
 }
@@ -133,13 +166,35 @@ export interface AgentArtifactPart {
   artifact: AgentArtifactRef
 }
 
+export interface AgentDeliverablesPart {
+  type: "deliverables"
+  id: string
+  items: TurnDeliverableItem[]
+}
+
+export interface AgentSubagentDispatchPart {
+  type: "subagent-dispatch"
+  id: string
+  item: SubagentDispatchItem
+}
+
+export interface AgentLiteratureToolPart {
+  type: "literature-tool"
+  id: string
+  meta: LiteratureToolMeta
+  defaultOpen?: boolean
+}
+
 export type AgentMessagePart =
   | AgentAttachmentPart
   | AgentReasoningPart
   | AgentTaskListPart
   | AgentToolCallPart
+  | AgentLiteratureToolPart
+  | AgentSubagentDispatchPart
   | AgentTextPart
   | AgentArtifactPart
+  | AgentDeliverablesPart
 
 export interface AgentThreadMessage {
   id: string
@@ -152,6 +207,8 @@ export interface AgentThreadMessage {
   streaming?: boolean
   /** 底部统计文案，如 "耗时 3.2s · 1,240 Tokens" */
   metricsLabel?: string
+  /** 整条消息共享的 `[[cite:anchorId]]` 原文锚点字典 */
+  citations?: Record<string, CitationAnchorItem>
   parts: AgentMessagePart[]
 }
 
@@ -169,6 +226,14 @@ export interface AgentChatThreadProps {
   onRegenerate?: (messageId: string) => void
   /** 点击产物卡片 */
   onOpenArtifact?: (artifact: AgentArtifactRef) => void
+  /** 点击回合末尾交付物卡片 */
+  onOpenDeliverable?: (item: TurnDeliverableItem) => void
+  /** 点击分身派活卡「进入分身会话」切换主舞台 */
+  onOpenSubagentSession?: (item: SubagentDispatchItem) => void
+  /** 点击引用角标「对照原文」打开详情栏 */
+  onOpenCitation?: (citation: CitationAnchorItem) => void
+  /** 点击文献工具卡中的论文标题 */
+  onSelectPaper?: (paperId: string) => void
   /** 点击正文中 [标题](werden:...) 形式的链接 */
   onActivateLink?: (href: string) => void
   className?: string
@@ -181,15 +246,56 @@ export interface AgentChatThreadProps {
  * ============================================================================ */
 
 const WERDEN_LINK_PATTERN = /^\[([^\]]+)\]\((werden:[^)\s]*)\)$/
+const CITE_TOKEN_PATTERN = /^\[\[cite:([A-Za-z0-9_.,-]+)\]\]$/
 
 function renderInlineCodeAndBold(
   line: string,
-  onActivateLink?: (href: string) => void
+  onActivateLink?: (href: string) => void,
+  citations?: Record<string, CitationAnchorItem>,
+  onOpenCitation?: (citation: CitationAnchorItem) => void
 ): React.ReactNode[] {
   const tokens = line.split(
-    /(`[^`]+`|\*\*[^*]+\*\*|\[[^\]]+\]\(werden:[^)\s]*\))/g
+    /(`[^`]+`|\*\*[^*]+\*\*|\$\$[\s\S]+?\$\$|\$(?!\s)(?:\\.|[^$\\\n])+?(?<!\s)\$|\[\[cite:[A-Za-z0-9_.,-]+\]\]|\[[^\]]+\]\(werden:[^)\s]*\))/g
   )
   return tokens.map((tok, idx) => {
+    if (tok.startsWith("$$") && tok.endsWith("$$") && tok.length > 4) {
+      return <MathTex key={idx} tex={tok.slice(2, -2).trim()} display />
+    }
+    if (tok.startsWith("$") && tok.endsWith("$") && tok.length > 2) {
+      return <MathTex key={idx} tex={tok.slice(1, -1)} />
+    }
+    const cite = CITE_TOKEN_PATTERN.exec(tok)
+    if (cite && cite[1]) {
+      const ids = cite[1]
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean)
+      return (
+        <React.Fragment key={idx}>
+          {ids.map((id, subIdx) => {
+            const found = citations?.[id]
+            if (found) {
+              return (
+                <CitationBadge
+                  key={`${id}-${subIdx}`}
+                  citation={found}
+                  {...(onOpenCitation ? { onOpenDetail: onOpenCitation } : {})}
+                />
+              )
+            }
+            return (
+              <span
+                key={`${id}-${subIdx}`}
+                data-slot="citation-badge-pending"
+                className="mx-0.5 inline-flex h-5 items-center rounded-md border border-border/80 bg-muted px-1.5 font-mono text-xs text-muted-foreground"
+              >
+                [{id}]
+              </span>
+            )
+          })}
+        </React.Fragment>
+      )
+    }
     const link = WERDEN_LINK_PATTERN.exec(tok)
     if (link) {
       const label = link[1]
@@ -240,10 +346,14 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
   block,
   animate,
   onActivateLink,
+  citations,
+  onOpenCitation,
 }: {
   block: string
   animate: boolean
   onActivateLink?: (href: string) => void
+  citations?: Record<string, CitationAnchorItem>
+  onOpenCitation?: (citation: CitationAnchorItem) => void
 }) {
   const lines = block.split("\n")
   const isBulletList = lines.every((l) => /^\s*[-*]\s+/.test(l))
@@ -260,7 +370,9 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
           <li key={idx}>
             {renderInlineCodeAndBold(
               item.replace(/^\s*[-*]\s+/, ""),
-              onActivateLink
+              onActivateLink,
+              citations,
+              onOpenCitation
             )}
           </li>
         ))}
@@ -275,7 +387,7 @@ const StreamedParagraph = React.memo(function StreamedParagraph({
       transition={PARAGRAPH_TRANSITION}
       className="prose-cjk whitespace-pre-wrap text-sm text-foreground/95"
     >
-      {renderInlineCodeAndBold(block, onActivateLink)}
+      {renderInlineCodeAndBold(block, onActivateLink, citations, onOpenCitation)}
     </motion.p>
   )
 })
@@ -284,10 +396,14 @@ function StreamedParagraphs({
   text,
   animate,
   onActivateLink,
+  citations,
+  onOpenCitation,
 }: {
   text: string
   animate: boolean
   onActivateLink?: (href: string) => void
+  citations?: Record<string, CitationAnchorItem>
+  onOpenCitation?: (citation: CitationAnchorItem) => void
 }) {
   const paragraphs = React.useMemo(
     () =>
@@ -307,6 +423,8 @@ function StreamedParagraphs({
           block={para}
           animate={animate}
           {...(onActivateLink ? { onActivateLink } : {})}
+          {...(citations ? { citations } : {})}
+          {...(onOpenCitation ? { onOpenCitation } : {})}
         />
       ))}
     </div>
@@ -371,6 +489,14 @@ function ReasoningBlock({
   )
 }
 
+function inferDeliverableKind(kindText: string): DeliverableKind {
+  if (kindText.includes("调研") || kindText.includes("报告")) return "survey"
+  if (kindText.includes("论文") || kindText.includes("文献")) return "paper"
+  if (kindText.includes("素材") || kindText.includes("图")) return "material"
+  if (kindText.includes("笔记")) return "note"
+  return "file"
+}
+
 function ThreadArtifactCard({
   artifact,
   onOpen,
@@ -379,22 +505,26 @@ function ThreadArtifactCard({
   onOpen?: (artifact: AgentArtifactRef) => void
 }) {
   return (
-    <button
-      type="button"
-      data-slot="thread-artifact"
-      onClick={() => onOpen?.(artifact)}
-      className="flex w-full cursor-pointer flex-col gap-1 rounded-xl border bg-card px-3.5 py-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <span className="text-xs font-medium text-muted-foreground">
-        {artifact.kind}
-      </span>
-      <span className="text-sm font-medium text-foreground">
-        {artifact.title}
-      </span>
-      <span className="truncate text-xs text-muted-foreground">
-        {artifact.summary}
-      </span>
-    </button>
+    <div data-slot="thread-artifact" className="w-full">
+      <TurnDeliverableCard
+        item={{
+          id: artifact.id,
+          kind: artifact.deliverableKind ?? inferDeliverableKind(artifact.kind),
+          title: artifact.title,
+          summary: artifact.summary,
+          tabId: artifact.tabId,
+          ...(artifact.version !== undefined ? { version: artifact.version } : {}),
+          ...(artifact.verifiedCount !== undefined
+            ? { verifiedCount: artifact.verifiedCount }
+            : {}),
+          ...(artifact.degradedReason !== undefined
+            ? { degradedReason: artifact.degradedReason }
+            : {}),
+          ...(artifact.address !== undefined ? { address: artifact.address } : {}),
+        }}
+        {...(onOpen ? { onOpen: () => onOpen(artifact) } : {})}
+      />
+    </div>
   )
 }
 
@@ -519,6 +649,10 @@ export function AgentChatThread({
   onToolDecision,
   onRegenerate,
   onOpenArtifact,
+  onOpenDeliverable,
+  onOpenSubagentSession,
+  onOpenCitation,
+  onSelectPaper,
   onActivateLink,
   className,
   viewportClassName,
@@ -693,21 +827,59 @@ export function AgentChatThread({
                                   : {})}
                               />
                             )
-                          case "text":
+                          case "literature-tool":
+                            return (
+                              <LiteratureToolCard
+                                key={part.id}
+                                meta={part.meta}
+                                {...(part.defaultOpen !== undefined
+                                  ? { defaultOpen: part.defaultOpen }
+                                  : {})}
+                                {...(onSelectPaper ? { onSelectPaper } : {})}
+                              />
+                            )
+                          case "subagent-dispatch":
+                            return (
+                              <SubagentDispatchCard
+                                key={part.id}
+                                item={part.item}
+                                {...(onOpenSubagentSession
+                                  ? { onOpenChildSession: onOpenSubagentSession }
+                                  : {})}
+                              />
+                            )
+                          case "text": {
+                            const mergedCitations =
+                              part.citations || msg.citations
+                                ? { ...(msg.citations ?? {}), ...(part.citations ?? {}) }
+                                : undefined
                             return (
                               <StreamedParagraphs
                                 key={`txt-${idx}`}
                                 text={part.text}
                                 animate={shouldAnimate}
                                 {...(onActivateLink ? { onActivateLink } : {})}
+                                {...(mergedCitations ? { citations: mergedCitations } : {})}
+                                {...(onOpenCitation ? { onOpenCitation } : {})}
                               />
                             )
+                          }
                           case "artifact":
                             return (
                               <ThreadArtifactCard
                                 key={`artifact-${part.artifact.id}`}
                                 artifact={part.artifact}
                                 {...(onOpenArtifact ? { onOpen: onOpenArtifact } : {})}
+                              />
+                            )
+                          case "deliverables":
+                            return (
+                              <TurnDeliverableList
+                                key={part.id}
+                                items={part.items}
+                                {...(onOpenDeliverable
+                                  ? { onOpen: onOpenDeliverable }
+                                  : {})}
                               />
                             )
                           case "attachment":

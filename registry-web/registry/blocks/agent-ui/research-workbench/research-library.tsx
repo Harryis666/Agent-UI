@@ -263,6 +263,9 @@ export function ResearchLibrary({
   materials,
   papers = [],
   retrieval,
+  view: controlledView,
+  onViewChange,
+  hideViewSwitch = false,
   detailOpen = false,
   onOpenDetail,
   onOpenMaterial,
@@ -272,9 +275,15 @@ export function ResearchLibrary({
   onImport,
   className,
 }: ResearchLibraryProps) {
-  const [view, setView] = React.useState<"materials" | "papers">("materials")
+  const [internalView, setInternalView] = React.useState<"materials" | "papers">("materials")
+  const view = controlledView ?? internalView
+  const setView = (next: "materials" | "papers") => {
+    if (controlledView === undefined) setInternalView(next)
+    onViewChange?.(next)
+  }
   const [query, setQuery] = React.useState("")
   const [filter, setFilter] = React.useState<MaterialFilter>("all")
+  const [paperFilter, setPaperFilter] = React.useState<"all" | ResearchPaperStage>("all")
 
   const needle = query.trim().toLowerCase()
   const shownMaterials = materials.filter(
@@ -286,10 +295,16 @@ export function ResearchLibrary({
   )
   const shownPapers = papers.filter(
     (paper) =>
-      needle === "" ||
-      paper.title.toLowerCase().includes(needle) ||
-      paper.authors.toLowerCase().includes(needle)
+      (paperFilter === "all" || paper.stage === paperFilter) &&
+      (needle === "" ||
+        paper.title.toLowerCase().includes(needle) ||
+        paper.authors.toLowerCase().includes(needle))
   )
+
+  const materialCount = (key: MaterialFilter) =>
+    key === "all" ? materials.length : materials.filter((m) => m.kind === key).length
+  const paperCount = (key: "all" | ResearchPaperStage) =>
+    key === "all" ? papers.length : papers.filter((p) => p.stage === key).length
 
   return (
     <div
@@ -300,39 +315,42 @@ export function ResearchLibrary({
         className
       )}
     >
-      <div className="flex min-w-0 flex-col gap-3 border-b border-border/60 px-5 pt-4 pb-3">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-          <div
-            role="radiogroup"
-            aria-label="素材瀑布流或论文库"
-            data-slot="research-library-switch"
-            className="inline-flex items-center rounded-full bg-muted p-0.5"
-          >
-            {(
-              [
-                { key: "materials", label: "素材瀑布流" },
-                { key: "papers", label: "论文库" },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                role="radio"
-                aria-checked={view === option.key}
-                onClick={() => setView(option.key)}
-                className={cn(
-                  "inline-flex h-7 cursor-pointer items-center rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                  view === option.key
-                    ? "bg-background text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
+      {!hideViewSwitch ? (
+        <div className="grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 px-3">
+          <span className="truncate text-sm font-medium text-foreground">素材库</span>
+          <div className="flex justify-center">
+            <div
+              role="radiogroup"
+              aria-label="素材瀑布流或论文库"
+              data-slot="research-library-switch"
+              className="inline-flex h-8 items-center rounded-full border border-border/60 bg-muted/85 p-0.5"
+            >
+              {(
+                [
+                  { key: "materials", label: "素材瀑布流" },
+                  { key: "papers", label: "论文库" },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={view === option.key}
+                  onClick={() => setView(option.key)}
+                  className={cn(
+                    "inline-flex h-7 cursor-pointer items-center rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                    view === option.key
+                      ? "bg-card text-card-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2">
             <span className="shrink-0 text-xs text-muted-foreground">
               {retrievalModeLabel(retrieval.mode)}
             </span>
@@ -351,62 +369,122 @@ export function ResearchLibrary({
             ) : null}
           </div>
         </div>
+      ) : null}
 
-        <label
-          data-slot="research-library-search"
-          className="flex h-9 min-w-0 items-center gap-2 rounded-full border bg-card px-3.5 text-sm focus-within:ring-2 focus-within:ring-ring/40"
-        >
-          <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <span className="sr-only">搜索</span>
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={
-              view === "materials"
-                ? "用一句话找图、表或方法，例如：钝化半径和热流的关系"
-                : "按标题或作者找论文"
-            }
-            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-          />
-        </label>
-
+      {/* 对齐 Accordee h-11 二级工具条：左为带计数 ToolbarTabs，右为紧凑搜索框与动作 */}
+      <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border/60 px-3">
         {view === "materials" ? (
           <div
-            role="radiogroup"
+            role="tablist"
             aria-label="素材类型"
-            className="flex min-w-0 flex-wrap gap-1.5"
+            className="flex min-w-0 items-center gap-1 overflow-x-auto"
           >
-            {FILTERS.map((option) => (
-              <button
-                key={option.key}
-                type="button"
-                role="radio"
-                aria-checked={filter === option.key}
-                onClick={() => setFilter(option.key)}
-                className={cn(
-                  "inline-flex h-7 cursor-pointer items-center rounded-full border px-3 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                  filter === option.key
-                    ? "border-primary/40 bg-primary/15 font-medium text-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
+            {FILTERS.map((option) => {
+              const active = filter === option.key
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setFilter(option.key)}
+                  className={cn(
+                    "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                    active
+                      ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
+                      : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                  )}
+                >
+                  <span>{option.label}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {materialCount(option.key)}
+                  </span>
+                </button>
+              )
+            })}
           </div>
-        ) : null}
-
-        {retrieval.degraded ? (
+        ) : (
           <div
-            role="status"
-            data-slot="research-library-degraded"
-            className="rounded-lg border border-warning/40 bg-warning/15 px-3 py-2 text-xs/relaxed text-foreground"
+            role="tablist"
+            aria-label="论文状态"
+            className="flex min-w-0 items-center gap-1 overflow-x-auto"
           >
-            {retrieval.reason ?? "检索已降级，当前结果可能不完整"}
+            {(
+              [
+                { key: "all", label: "全部" },
+                { key: "ready", label: "已就绪" },
+                { key: "needs-fulltext", label: "待补全文" },
+                { key: "needs-parse", label: "待转换" },
+              ] as const
+            ).map((option) => {
+              const active = paperFilter === option.key
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setPaperFilter(option.key)}
+                  className={cn(
+                    "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                    active
+                      ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
+                      : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                  )}
+                >
+                  <span>{option.label}</span>
+                  <span className="text-muted-foreground tabular-nums">
+                    {paperCount(option.key)}
+                  </span>
+                </button>
+              )
+            })}
           </div>
-        ) : null}
+        )}
+
+        <div className="flex shrink-0 items-center gap-2">
+          <label
+            data-slot="research-library-search"
+            className="flex h-8 w-44 items-center gap-2 rounded-md border border-border/80 bg-card px-2.5 text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/40 @lg/library:w-64"
+          >
+            <SearchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="sr-only">搜索</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={
+                view === "materials"
+                  ? "检索图、表或方法…"
+                  : "按标题或作者找论文…"
+              }
+              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+            />
+          </label>
+          {view === "papers" && onImport ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-slot="research-library-import"
+              onClick={onImport}
+            >
+              <UploadIcon aria-hidden />
+              导入文献
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      {retrieval.degraded ? (
+        <div
+          role="status"
+          data-slot="research-library-degraded"
+          className="border-b border-warning/35 bg-warning/10 px-4 py-2 text-xs/relaxed text-foreground"
+        >
+          {retrieval.reason ?? "检索已降级，当前结果可能不完整"}
+        </div>
+      ) : null}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         {view === "materials" ? (

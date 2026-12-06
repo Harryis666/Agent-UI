@@ -5,6 +5,8 @@ import {
   BlocksIcon,
   BotIcon,
   CompassIcon,
+  CornerUpLeftIcon,
+  FlaskConicalIcon,
   ImagesIcon,
   LogOutIcon,
   MessageSquareIcon,
@@ -94,7 +96,7 @@ function ResearchSidebar({
     }
   }
 
-  // 折叠态仅在宿主窄轨模式下保留展开键，其余所有图标完全隐藏。
+  // 折叠态（宿主 56px 窄轨）：顶部保留展开键，底部左下角常驻「返回 DSH 对话」快捷出口。
   if (collapsed) {
     return (
       <nav
@@ -102,22 +104,34 @@ function ResearchSidebar({
         data-collapsed=""
         aria-label="科研工作台导航（已收起）"
         className={cn(
-          "flex h-full min-h-0 w-full min-w-0 flex-col items-center bg-sidebar pt-1 text-sidebar-foreground",
+          "flex h-full min-h-0 w-full min-w-0 flex-col items-center justify-between bg-sidebar py-2 text-sidebar-foreground",
           className
         )}
       >
-        {onToggleSidebar ? (
-          <button
-            type="button"
-            aria-label="展开左栏"
-            title="展开左栏"
-            data-slot="research-sidebar-expand"
-            onClick={onToggleSidebar}
-            className="flex size-8 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
-          >
-            <PanelLeftOpenIcon aria-hidden className="size-4" />
-          </button>
-        ) : null}
+        <div>
+          {onToggleSidebar ? (
+            <button
+              type="button"
+              aria-label="展开左栏"
+              title="展开左栏"
+              data-slot="research-sidebar-expand"
+              onClick={onToggleSidebar}
+              className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+            >
+              <PanelLeftOpenIcon aria-hidden className="size-4" />
+            </button>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          aria-label="返回 DSH 对话"
+          title="返回 DSH 对话"
+          data-slot="research-sidebar-exit"
+          onClick={onExit}
+          className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+        >
+          <CornerUpLeftIcon aria-hidden className="size-4" />
+        </button>
       </nav>
     )
   }
@@ -131,18 +145,29 @@ function ResearchSidebar({
         className
       )}
     >
-      {showHeaderToggle && onToggleSidebar ? (
-        <div className="flex h-10 shrink-0 items-center px-2.5">
-          <button
-            type="button"
-            aria-label="收起左栏"
-            title="收起左栏"
-            data-slot="research-sidebar-collapse"
-            onClick={onToggleSidebar}
-            className="flex size-8 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
-          >
-            <PanelLeftCloseIcon aria-hidden className="size-4" />
-          </button>
+      {showHeaderToggle ? (
+        <div className="flex h-11 shrink-0 items-center justify-between gap-2 px-3 pt-1">
+          <span className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-sidebar-foreground">
+            <span
+              aria-hidden
+              className="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground"
+            >
+              <FlaskConicalIcon className="size-3.5" />
+            </span>
+            <span className="truncate">科研工作台</span>
+          </span>
+          {onToggleSidebar ? (
+            <button
+              type="button"
+              aria-label="收起左栏"
+              title="收起左栏"
+              data-slot="research-sidebar-collapse"
+              onClick={onToggleSidebar}
+              className="flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+            >
+              <PanelLeftCloseIcon aria-hidden className="size-4" />
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -176,8 +201,18 @@ function ResearchSidebar({
 
       <div
         data-slot="research-sidebar-footer"
-        className="shrink-0 p-2"
+        className="flex shrink-0 flex-col gap-1 p-2"
       >
+        <button
+          type="button"
+          data-slot="research-sidebar-exit"
+          onClick={onExit}
+          className="flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+        >
+          <CornerUpLeftIcon aria-hidden className="size-3.5 shrink-0" />
+          <span className="truncate">返回 DSH 对话</span>
+        </button>
+
         <Popover open={menuOpen} onOpenChange={setMenuOpen}>
           <PopoverTrigger asChild>
             <button
@@ -328,7 +363,7 @@ function ResearchSidebar({
 
             <button
               type="button"
-              data-slot="research-sidebar-exit"
+              data-slot="research-user-menu-exit"
               onClick={() => {
                 setMenuOpen(false)
                 onExit()
@@ -336,7 +371,7 @@ function ResearchSidebar({
               className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-destructive outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
             >
               <LogOutIcon className="size-4" />
-              <span>返回 DSH</span>
+              <span>返回 DSH 对话</span>
             </button>
           </PopoverContent>
         </Popover>

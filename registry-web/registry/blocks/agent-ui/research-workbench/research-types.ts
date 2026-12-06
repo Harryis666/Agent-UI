@@ -109,13 +109,35 @@ export type ResearchBuiltinTabKind =
   | "idea"
 export type ResearchDetailTabKind = ResearchBuiltinTabKind | (string & {})
 
-/** 出处锚点：页码与可回溯精度。 */
+/** 出处锚点四态核验结果（对齐 SourceAnchor 状态机）。 */
+export type ResearchAnchorVerificationState =
+  | "verified"
+  | "stale"
+  | "abstract_only"
+  | "unverified"
+
+/** 出处锚点：页码、可回溯精度与四态核验状态。 */
 export interface ResearchSourceAnchor {
   id: string
   label: string
+  paperTitle?: string
   page?: number
   precision: "block" | "page" | "text-only"
+  state?: ResearchAnchorVerificationState
+  parseEngine?: "mineru" | "pdfjs" | "abstract"
   quote?: string
+}
+
+/** 右栏「结论 ↔ 原文摘录对照表」单行记录。 */
+export interface ResearchEvidenceComparisonRow {
+  id: string
+  claim: string
+  anchorId: string
+  paperTitle: string
+  page?: number
+  precision: "block" | "page" | "text-only"
+  state: ResearchAnchorVerificationState
+  quote: string
 }
 
 export interface ResearchDetailTab {
@@ -125,10 +147,13 @@ export interface ResearchDetailTab {
   /** 资源地址，如 `werden:survey/<id>`。同一 `(kind, address)` 只开一个页签。 */
   address?: string
   sourceLabel?: string
+  version?: number
   paragraphs?: string[]
   /** 大纲标签，按顺序显示在正文上方。 */
   outline?: string[]
   anchors?: ResearchSourceAnchor[]
+  /** 结构化「结论 ↔ 原文摘录」核验对照行。 */
+  comparisons?: ResearchEvidenceComparisonRow[]
   /** 复制引用时写入剪贴板的文本。 */
   citation?: string
 }
@@ -281,12 +306,86 @@ export interface ResearchTopbarProps {
   className?: string
 }
 
-/** 主舞台头部：Row 1 居中大圆角「对话 | 画布」药丸 + 折叠态右栏展开键；Row 2 多智能体 Preset 直选条。 */
+/** 分身子会话的父子回溯信息（用于顶栏面包屑一键返回小准总控）。 */
+export interface ResearchSessionLineage {
+  parentSessionId: string
+  parentLabel: string
+  currentLabel: string
+  nodeTitle?: string
+}
+
+/** 真实持久化的工作台偏好（对应 `.werden/preferences.json`）。 */
+export interface ResearchPreferences {
+  auditBeforeReportWrite: boolean
+  defaultPageCitations: boolean
+  autoBindCanvasNode: boolean
+}
+
+/** 可编辑的研究者跨课题画像（对应 `.werden/dossier/profile.json`）。 */
+export interface ResearcherProfileData {
+  userName: string
+  academicStage: "本科生" | "硕士研究生" | "博士研究生" | "青年学者"
+  institution?: string
+  headline: string
+  interests: string[]
+  revision?: number
+}
+
+/** 真实聚合的科研贡献与证据核验账本（`null` 表示宿主未统计，绝不伪造 0 或随机数）。 */
+export interface ResearchDossierMetrics {
+  isDemoSample?: boolean
+  papersCount: number
+  parsedPapersCount: number
+  deliverablesCount: number
+  anchors: {
+    verified: number
+    stale: number
+    abstractOnly: number
+    unverified: number
+  }
+  totalTokens: number | null
+  totalSessions: number | null
+  activityDays?: Array<{
+    date: string
+    runs: number
+    verifiedCitations?: number
+  }>
+  agentUsage?: Array<{
+    agentId: string
+    name: string
+    runs: number
+    tokens: number | null
+    tone?: ResearchAgentTone
+  }>
+}
+
+/** 统一居中分段药丸的单个选项（供对话/画布、团队/办公室、素材/论文、目录/收编复用）。 */
+export interface ResearchHeaderViewOption {
+  id: string
+  label: string
+  disabled?: boolean
+}
+
+/** 主舞台统一头部（对齐 Accordee Agent 模板双行语法）：
+ * Row 1 (h-11)：左侧图标 + 页面/课题名（或子会话回总控面包屑） | 正中统一模式药丸 | 右侧页面动作 + 演示标记 + 右栏展开；
+ * Row 2 (h-11，主工作屏)：多智能体 Preset 页签条 + 分隔线 + 添加 + 新会话。
+ */
 export interface ResearchAgentRowProps {
   agents: ResearchAgent[]
   activeAgentId: string
   runningAgentIds: string[]
   topicTitle?: string
+  pageTitle?: string
+  pageCount?: number
+  lineage?: ResearchSessionLineage
+  onReturnToParent?: (parentSessionId: string) => void
+  sidebarCollapsed?: boolean
+  showSidebarToggle?: boolean
+  onToggleSidebar?: () => void
+  onOpenNavigation?: () => void
+  onExit?: () => void
+  demo?: boolean
+  showPresets?: boolean
   detailOpen: boolean
   detailAvailable: boolean
   onActiveAgentChange: (agent: ResearchAgent) => void
@@ -295,6 +394,13 @@ export interface ResearchAgentRowProps {
   onDetailOpenChange: (open: boolean) => void
   screen: ResearchScreen
   showViewPill: boolean
+  /** 若传入则覆盖默认的「对话 | 画布」药丸，用于在所有顶级屏保持居中同一位置。 */
+  viewOptions?: ResearchHeaderViewOption[]
+  activeViewId?: string
+  onViewChange?: (viewId: string) => void
+  viewPillLabel?: string
+  /** 屏幕专属右侧轻量动作（如检索模式指示、前往智能体装配）。 */
+  headerActions?: ReactNode
   onScreenChange: (screen: ResearchScreen) => void
   onNewSession?: (agentId: string) => void
   className?: string
@@ -324,6 +430,13 @@ export interface ResearchSettingsProps {
   onSkinChange: (skin: ResearchSkin) => void
   onColorModeChange: (mode: ResearchColorMode) => void
   onDensityChange: (density: ResearchDensity) => void
+  preferences?: ResearchPreferences
+  onPreferencesChange?: (patch: Partial<ResearchPreferences>) => void
+  storageRoot?: string
+  checks?: ReadinessCheck[]
+  profile?: ResearcherProfileData
+  onSaveProfile?: (profile: ResearcherProfileData) => void
+  dossierMetrics?: ResearchDossierMetrics | null
   /** 模态窗开关；缺省或 `embedded` 时内联渲染。 */
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -422,6 +535,11 @@ export interface ResearchLibraryProps {
   materials: ResearchMaterial[]
   papers?: ResearchPaper[]
   retrieval: ResearchRetrieval
+  /** 受控子视图；由工作台统一抬升至顶部居中胶囊时传入。 */
+  view?: "materials" | "papers"
+  onViewChange?: (view: "materials" | "papers") => void
+  /** 为 true 时隐藏内部重复的模式胶囊与详情展开键，只保留统一 h-11 筛选工具条。 */
+  hideViewSwitch?: boolean
   detailOpen?: boolean
   onOpenDetail?: () => void
   onOpenMaterial: (materialId: string) => void
@@ -445,6 +563,11 @@ export interface ResearchCapabilitiesProps {
 export interface ResearchSkillHubProps {
   catalogImport?: ReactNode
   skills: ResearchSkillEntry[]
+  /** 受控子视图：能力目录或外部开源收编。 */
+  view?: "catalog" | "import"
+  onViewChange?: (view: "catalog" | "import") => void
+  /** 为 true 时隐藏重复的 H2 标题行，只保留统一 h-11 分类工具条。 */
+  hideHeader?: boolean
   onToggleSkill?: (skillId: string, enabled: boolean) => void
   onOpenCapabilities?: () => void
   className?: string
@@ -472,6 +595,11 @@ export interface ResearchWorkbenchProps {
   composer: ReactNode
   /** Controlled team editor supplied by the host. */
   agentHub?: ReactNode
+  /** 当宿主希望把「团队配置 | 科研办公室」胶囊统一抬升至工作台顶栏正中时使用。 */
+  renderAgentHub?: (view: "team" | "office") => ReactNode
+  agentHubView?: "team" | "office"
+  onAgentHubViewChange?: (view: "team" | "office") => void
+  agentHubCount?: number
   /** Controlled catalog import/preview panel in the skills library. */
   catalogImport?: ReactNode
   /** 沉浸坞里的小版输入框；缺省使用内置极简 ResearchMiniComposer。 */
@@ -507,6 +635,16 @@ export interface ResearchWorkbenchProps {
   onQuickPrompt?: (prompt: string) => void
   sidebarHost?: HTMLElement | null
   stageHost?: HTMLElement | null
+  /** 宿主全窗遮罩容器（`shell.overlay`），传入后模态弹窗跨越左栏与主舞台全窗居中变暗。 */
+  overlayHost?: HTMLElement | null
+  lineage?: ResearchSessionLineage
+  onReturnToParent?: (parentSessionId: string) => void
+  preferences?: ResearchPreferences
+  onPreferencesChange?: (patch: Partial<ResearchPreferences>) => void
+  storageRoot?: string
+  researcherProfile?: ResearcherProfileData
+  onSaveResearcherProfile?: (profile: ResearcherProfileData) => void
+  dossierMetrics?: ResearchDossierMetrics | null
   /** 左栏宿主。见 `ResearchSidebarMode`。缺省为 `standalone`。 */
   sidebarMode?: ResearchSidebarMode
   /** 折叠或展开左栏。`host` 模式下由宿主决定宽度，这里只发请求。 */
