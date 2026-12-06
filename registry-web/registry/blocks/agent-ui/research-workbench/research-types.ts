@@ -111,6 +111,7 @@ export type ResearchDetailTabKind = ResearchBuiltinTabKind | (string & {})
 
 /** 出处锚点四态核验结果（对齐 SourceAnchor 状态机）。 */
 export type ResearchAnchorVerificationState =
+  | "located"
   | "verified"
   | "stale"
   | "abstract_only"
@@ -148,6 +149,8 @@ export interface ResearchDetailTab {
   address?: string
   sourceLabel?: string
   version?: number
+  /** Original report source; takes precedence over legacy plain paragraphs. */
+  markdown?: string
   paragraphs?: string[]
   /** 大纲标签，按顺序显示在正文上方。 */
   outline?: string[]
