@@ -41,6 +41,7 @@ import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
+import { fileAddress, filePath, splitFileLocation } from "./document-source"
 import type {
   ResearchAgent,
   ResearchDetailGuide,
@@ -168,6 +169,12 @@ export function ResearchWorkbench({
   screen: screenProp,
   activeAgentId: agentProp,
   activeTopicId: topicProp,
+  sessionId = "default",
+  documentReader,
+  codeToolsEnabled = false,
+  onOpenExternal,
+  onTransferFile,
+  pendingFile,
   detailOpen: detailOpenProp,
   detailMode: detailModeProp,
   detailWidth: detailWidthProp,
@@ -220,7 +227,7 @@ export function ResearchWorkbench({
   const [topicId, setTopicState] = useHeld<string | undefined>(topicProp, topics[0]?.id)
   const [detailOpen, setDetailOpenState] = useHeld(detailOpenProp, false)
   const [detailMode, setDetailModeState] = useHeld(detailModeProp, "side" as const)
-  const [detailWidth, setDetailWidthState] = useHeld(detailWidthProp, 400)
+  const [detailWidth, setDetailWidthState] = useHeld<number | undefined>(detailWidthProp, undefined)
   const [detailTabs, setDetailTabsState] = useHeld<ResearchDetailTab[]>(detailTabsProp, [])
   const [activeDetailTabId, setActiveDetailTabState] = useHeld<string | undefined>(activeDetailTabProp, undefined)
   const [canvasScope, setCanvasScopeState] = useHeld(canvasScopeProp, "topic" as const)
@@ -306,10 +313,25 @@ export function ResearchWorkbench({
     onDetailTabsChange?.(next)
   }
 
-  function setActiveTab(next: string) {
+  function setActiveTab(next: string | undefined) {
     setActiveDetailTabState(next)
     onActiveDetailTabChange?.(next)
   }
+
+  const detailSlice = React.useRef({ open: detailOpen, tabs: detailTabs, activeTabId: activeDetailTabId })
+  detailSlice.current = { open: detailOpen, tabs: detailTabs, activeTabId: activeDetailTabId }
+  const sessionMemory = React.useRef<Record<string, { open: boolean; tabs: ResearchDetailTab[]; activeTabId?: string }>>({})
+  const sessionSeen = React.useRef(sessionId)
+  const [revealNonce, setRevealNonce] = React.useState(0)
+  React.useEffect(() => {
+    if (sessionSeen.current === sessionId) return
+    sessionMemory.current[sessionSeen.current] = detailSlice.current
+    sessionSeen.current = sessionId
+    const next = sessionMemory.current[sessionId] ?? { open: false, tabs: [], activeTabId: undefined }
+    setDetailOpen(next.open)
+    setTabs(next.tabs)
+    setActiveTab(next.activeTabId)
+  }, [sessionId])
 
   function handleSkinChange(next: typeof skin) {
     setSkinState(next)
@@ -332,6 +354,16 @@ export function ResearchWorkbench({
     setNavOpen(false)
   }
 
+  function arrive(current: ResearchDetailTab, incoming: ResearchDetailTab): ResearchDetailTab {
+    const changed = incoming.line !== undefined || incoming.focusPath !== undefined
+    return {
+      ...current,
+      ...(incoming.line !== undefined ? { line: incoming.line } : {}),
+      ...(incoming.focusPath !== undefined ? { focusPath: incoming.focusPath } : {}),
+      ...(changed ? { nav: (current.nav ?? 0) + 1 } : {}),
+    }
+  }
+
   /** 打开一个页签；同一内容已开则聚焦。`replaceId` 指定就地替换的页签。 */
   function openTab(tab: ResearchDetailTab, replaceId?: string) {
     const existing = detailTabs.find((item) => sameContent(item, tab))
@@ -339,7 +371,10 @@ export function ResearchWorkbench({
       const rest = replaceId !== undefined && replaceId !== existing.id
         ? detailTabs.filter((item) => item.id !== replaceId)
         : detailTabs
-      if (rest !== detailTabs) setTabs(rest)
+      const next = rest.map((item) => (item.id === existing.id ? arrive(item, tab) : item))
+      setTabs(next)
+      const visible = detailOpen && existing.id === (activeDetailTabId ?? detailTabs[0]?.id) && replaceId === undefined
+      if (visible) setRevealNonce((value) => value + 1)
       setActiveTab(existing.id)
     } else if (replaceId !== undefined && detailTabs.some((item) => item.id === replaceId)) {
       setTabs(detailTabs.map((item) => (item.id === replaceId ? tab : item)))
@@ -350,6 +385,59 @@ export function ResearchWorkbench({
     }
     setDetailOpen(true)
   }
+
+  function closeTabs(ids: string[]) {
+    const drop = new Set(ids)
+    if (detailTabs.length === 1 && detailTabs[0]?.kind === "guide" && drop.has(detailTabs[0].id)) return
+    const next = detailTabs.filter((tab) => !drop.has(tab.id))
+    setTabs(next)
+    if (activeDetailTabId !== undefined && drop.has(activeDetailTabId)) {
+      setActiveTab(next[next.length - 1]?.id)
+    }
+    if (next.length === 0) setDetailOpen(false)
+  }
+
+  function openWorkspacePath(path: string) {
+    const entry = workspaceEntries.find((item) => item.path === path)
+    if (entry?.kind === "folder") {
+      openTab({
+        id: "builtin:files",
+        kind: "files",
+        title: "工作区文件",
+        address: "werden:files/",
+        focusPath: path,
+      }, activeDetailTabId)
+      return
+    }
+    const address = fileAddress(path)
+    openTab({
+      id: `file:${address}`,
+      kind: "file",
+      title: path.split("/").pop() ?? path,
+      address,
+    })
+  }
+
+  function openFileAddress(address: string, line?: number) {
+    const path = filePath(address)
+    openTab({
+      id: `file:${address}`,
+      kind: "file",
+      title: path?.split("/").pop() ?? "文件",
+      address,
+      ...(line !== undefined ? { line } : {}),
+    })
+  }
+
+  const pendingSeen = React.useRef<number | undefined>(undefined)
+  const openFileRef = React.useRef(openFileAddress)
+  openFileRef.current = openFileAddress
+  React.useEffect(() => {
+    if (pendingFile === undefined || pendingSeen.current === pendingFile.nonce) return
+    pendingSeen.current = pendingFile.nonce
+    const located = splitFileLocation(pendingFile.address) ?? { address: pendingFile.address, line: pendingFile.line }
+    openFileRef.current(located.address, located.line ?? pendingFile.line)
+  }, [pendingFile])
 
   function openGuide() {
     const existing = detailTabs.find((item) => item.kind === "guide")
@@ -854,7 +942,7 @@ export function ResearchWorkbench({
       <ResearchDetail
         open={detailVisible}
         mode={detailMode}
-        width={detailWidth}
+        {...(detailWidth !== undefined ? { width: detailWidth } : {})}
         tabs={detailTabs}
         {...(activeDetailTabId !== undefined ? { activeTabId: activeDetailTabId } : {})}
         guides={guides}
@@ -864,13 +952,15 @@ export function ResearchWorkbench({
         {...(renderDetailBody ? { renderBody: renderDetailBody } : {})}
         bottomInset={showFullDock ? DOCK_INSET : 0}
         onActiveTabChange={setActiveTab}
-        onCloseTab={(tabId) => {
-          const next = detailTabs.filter((tab) => tab.id !== tabId)
-          setTabs(next)
-          const fallback = next[next.length - 1]?.id
-          if (fallback !== undefined) setActiveTab(fallback)
-          if (next.length === 0) setDetailOpen(false)
-        }}
+        onCloseTab={(tabId) => closeTabs([tabId])}
+        onCloseTabs={closeTabs}
+        forceOverlay={narrow}
+        revealNonce={revealNonce}
+        {...(documentReader !== undefined ? { documentReader } : {})}
+        codeToolsEnabled={codeToolsEnabled}
+        {...(onOpenExternal !== undefined ? { onOpenExternal } : {})}
+        {...(onTransferFile !== undefined ? { onTransferFile } : {})}
+        onOpenWorkspacePath={openWorkspacePath}
         onClose={() => setDetailOpen(false)}
         onModeChange={setDetailMode}
         onWidthChange={setDetailWidth}

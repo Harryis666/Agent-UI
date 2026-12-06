@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 
+import type { DocumentFileTransfer, DocumentPreviewReader } from "./document-source"
+
 /** 科研工作台的数据模型。字段说明见 Werden-Science 的 research-workbench-contract。 */
 
 export type ResearchScreen =
@@ -103,6 +105,7 @@ export interface ResearchInspiration {
 export type ResearchBuiltinTabKind =
   | "guide"
   | "files"
+  | "file"
   | "survey"
   | "paper"
   | "material"
@@ -156,6 +159,12 @@ export interface ResearchDetailTab {
   comparisons?: ResearchEvidenceComparisonRow[]
   /** 复制引用时写入剪贴板的文本。 */
   citation?: string
+  /** 文件预览要滚到的 1 起算行号。 */
+  line?: number
+  /** 同一行再次打开时递增，让预览重新滚动。 */
+  nav?: number
+  /** 文件页要标出的目录。 */
+  focusPath?: string
 }
 
 /** 「开始」引导页上的一枚入口胶囊。 */
@@ -506,7 +515,8 @@ export interface ResearchDockProps {
 export interface ResearchDetailProps {
   open: boolean
   mode: "side" | "full"
-  width: number
+  /** 缺省时占所在舞台（左侧栏以外）的一半。 */
+  width?: number
   tabs: ResearchDetailTab[]
   activeTabId?: string
   guides: ResearchDetailGuide[]
@@ -528,6 +538,16 @@ export interface ResearchDetailProps {
   topics?: ResearchTopic[]
   /** 全宽时底部为沉浸坞让出的高度（px）。 */
   bottomInset?: number
+  /** 舞台窄于 768px 时盖住舞台，而不是把对话挤窄。 */
+  forceOverlay?: boolean
+  /** 递增时，已经可见的页签闪一下。 */
+  revealNonce?: number
+  onCloseTabs?: (tabIds: string[]) => void
+  documentReader?: DocumentPreviewReader
+  codeToolsEnabled?: boolean
+  onOpenExternal?: (address: string) => void
+  onTransferFile?: (file: DocumentFileTransfer) => void
+  onOpenWorkspacePath?: (path: string) => void
   className?: string
 }
 
@@ -609,8 +629,17 @@ export interface ResearchWorkbenchProps {
   screen?: ResearchScreen
   activeAgentId?: string
   activeTopicId?: string
+  /** 右栏按这个会话分开保存。切换会话时换出该会话自己的页签。 */
+  sessionId?: string
+  documentReader?: DocumentPreviewReader
+  codeToolsEnabled?: boolean
+  onOpenExternal?: (address: string) => void
+  onTransferFile?: (file: DocumentFileTransfer) => void
+  /** 从对话里打开一个文件。`nonce` 变化才处理一次。 */
+  pendingFile?: { nonce: number; address: string; line?: number }
   detailOpen?: boolean
   detailMode?: "side" | "full"
+  /** 拖过之后的像素宽度。缺省时详情栏占左侧栏以外区域的一半。 */
   detailWidth?: number
   detailTabs?: ResearchDetailTab[]
   activeDetailTabId?: string
@@ -626,7 +655,7 @@ export interface ResearchWorkbenchProps {
   onDetailModeChange?: (mode: "side" | "full") => void
   onDetailWidthChange?: (width: number) => void
   onDetailTabsChange?: (tabs: ResearchDetailTab[]) => void
-  onActiveDetailTabChange?: (tabId: string) => void
+  onActiveDetailTabChange?: (tabId: string | undefined) => void
   onCanvasScopeChange?: (scope: "global" | "topic") => void
   onSkinChange?: (skin: ResearchSkin) => void
   onColorModeChange?: (mode: ResearchColorMode) => void

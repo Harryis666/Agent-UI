@@ -567,6 +567,65 @@
 [data-werden-ui] [data-hide-scrollbar] {
   scrollbar-width: none;
 }
+
+@keyframes research-detail-flash {
+  0%,
+  70% {
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+}
+
+@keyframes research-line-flash {
+  0%,
+  30% {
+    background-color: color-mix(in oklab, var(--primary) 28%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.research-detail-flash {
+  animation: research-detail-flash 600ms ease-out;
+}
+.research-line-flash {
+  animation: research-line-flash 2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="research-detail"][data-flash="on"] {
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+  [data-slot="document-line"][data-flash="on"] {
+    background-color: color-mix(in oklab, var(--primary) 28%, transparent);
+  }
+  .research-detail-flash,
+  .research-line-flash {
+    animation: none;
+  }
+}
+
+[data-slot="research-pdf-text"] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  transform-origin: 0 0;
+  z-index: 1;
+}
+[data-slot="research-pdf-text"] span {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+[data-slot="research-pdf-text"] ::selection {
+  background: color-mix(in oklab, var(--primary) 40%, transparent);
+}
 [data-werden-ui] [data-hide-scrollbar]::-webkit-scrollbar {
   display: none;
 }
