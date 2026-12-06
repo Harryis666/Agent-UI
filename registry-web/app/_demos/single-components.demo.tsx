@@ -66,6 +66,12 @@ import {
   type AgentThinkingVariant,
 } from "@/registry/motion/text/agent-thinking"
 import { CountUp } from "@/registry/motion/text/count-up"
+import { ApprovalPanel } from "@/registry/ui/approval-panel"
+import { QuestionPanel } from "@/registry/ui/question-panel"
+import { QueueDock } from "@/registry/ui/queue-dock"
+import { ThreadNotice } from "@/registry/ui/thread-notice"
+import { TodoStrip } from "@/registry/ui/todo-strip"
+import { TurnRail } from "@/registry/ui/turn-rail"
 import {
   ToolCallCard,
   type ToolCallStatus,
@@ -1508,6 +1514,142 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   onDecision={(decision) => handleToolApproval(decision)}
 />`,
     render: () => <ToolCallCardMicro />,
+  },
+  {
+    id: "single-turn-rail",
+    title: "回合轨",
+    registryName: "turn-rail",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/turn-rail.tsx",
+    description: "按用户消息列出回合刻度，点选后由宿主滚动到对应消息。",
+    keywords: "turn rail navigator 回合 导航",
+    usageSnippet: `import { TurnRail } from "@/components/ui/turn-rail"
+
+<TurnRail items={[{ id: "u1", label: "排查连接池" }]} activeId="u1" onSelect={scrollTo} />`,
+    render: () => (
+      <TurnRail
+        className="h-28 w-full max-w-full"
+        items={[
+          { id: "u1", label: "排查连接池挂起" },
+          { id: "u2", label: "确认超时阈值" },
+        ]}
+        activeId="u2"
+      />
+    ),
+  },
+  {
+    id: "single-thread-notice",
+    title: "对话状态行",
+    registryName: "thread-notice",
+    category: "feedback-display",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/thread-notice.tsx",
+    description: "继承历史、压缩、重试、配额、停止和输出上限的单行提示。",
+    keywords: "notice compaction quota retry 状态 配额 压缩",
+    usageSnippet: `import { ThreadNotice } from "@/components/ui/thread-notice"
+
+<ThreadNotice kind="quota" title="额度已用尽" summary="本轮已停止，请稍后再试。" />`,
+    render: () => (
+      <div className="flex w-full max-w-full flex-col gap-2">
+        <ThreadNotice kind="inherited" title="上方为继承历史" summary="这条会话从分支复制而来。" />
+        <ThreadNotice kind="quota" title="额度已用尽" summary="本轮已停止，请稍后再试。" />
+      </div>
+    ),
+  },
+  {
+    id: "single-queue-dock",
+    title: "排队坞",
+    registryName: "queue-dock",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/queue-dock.tsx",
+    description: "输入舱上方的排队消息，发送中禁用编辑、移除和插话。",
+    keywords: "queue dock steer 排队 插话",
+    usageSnippet: `import { QueueDock } from "@/components/ui/queue-dock"
+
+<QueueDock items={[{ id: "q1", text: "稍后补充说明", status: "queued" }]} onSteer={steer} />`,
+    render: () => (
+      <QueueDock
+        className="w-full max-w-full"
+        items={[
+          { id: "q1", text: "稍后补一份超时降级说明", status: "queued" },
+          { id: "q2", text: "正在发送的补充", status: "sending" },
+        ]}
+      />
+    ),
+  },
+  {
+    id: "single-todo-strip",
+    title: "待办条",
+    registryName: "todo-strip",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/todo-strip.tsx",
+    description: "贴在输入舱上方的静态待办，完成项使用删除线。",
+    keywords: "todo strip plan 待办",
+    usageSnippet: `import { TodoStrip } from "@/components/ui/todo-strip"
+
+<TodoStrip items={[{ id: "t1", label: "补超时", status: "active" }]} />`,
+    render: () => (
+      <TodoStrip
+        className="w-full max-w-full"
+        items={[
+          { id: "t1", label: "收紧空闲连接回收", status: "done" },
+          { id: "t2", label: "补上获取超时", status: "active" },
+          { id: "t3", label: "补监控告警", status: "pending" },
+        ]}
+      />
+    ),
+  },
+  {
+    id: "single-approval-panel",
+    title: "批准接管",
+    registryName: "approval-panel",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/approval-panel.tsx",
+    description: "盖住输入草稿的批准卡，保留拒绝、本会话允许和允许一次。",
+    keywords: "approval takeover 批准 接管",
+    usageSnippet: `import { ApprovalPanel } from "@/components/ui/approval-panel"
+
+<ApprovalPanel title="运行测试" summary="将写入本地缓存" onDecision={decide} />`,
+    render: () => (
+      <ApprovalPanel
+        className="w-full max-w-full"
+        title="执行鉴权连接池回归测试"
+        summary="将在本地运行 pnpm test，可能写入测试缓存。"
+      />
+    ),
+  },
+  {
+    id: "single-question-panel",
+    title: "提问接管",
+    registryName: "question-panel",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/question-panel.tsx",
+    description: "盖住输入草稿的确认题，支持单选、多选、自定义回答和跳过。",
+    keywords: "question panel ask 提问 确认",
+    usageSnippet: `import { QuestionPanel } from "@/components/ui/question-panel"
+
+<QuestionPanel questions={[{ id: "q", prompt: "超时？", options: [{ id: "3s", label: "3 秒" }] }]} onSubmit={save} />`,
+    render: () => (
+      <QuestionPanel
+        className="w-full max-w-full"
+        questions={[
+          {
+            id: "timeout",
+            prompt: "获取连接超时设为多少？",
+            allowCustom: true,
+            options: [
+              { id: "1s", label: "1 秒" },
+              { id: "3s", label: "3 秒" },
+            ],
+          },
+        ]}
+      />
+    ),
   },
   {
     id: "single-branched-menu",

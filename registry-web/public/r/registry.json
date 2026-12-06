@@ -611,6 +611,24 @@
       ]
     },
     {
+      "name": "approval-panel",
+      "type": "registry:ui",
+      "title": "approval-panel",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/approval-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "artifact-card",
       "type": "registry:ui",
       "title": "artifact-card",
@@ -1505,6 +1523,40 @@
       ]
     },
     {
+      "name": "question-panel",
+      "type": "registry:ui",
+      "title": "question-panel",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/question-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "queue-dock",
+      "type": "registry:ui",
+      "title": "queue-dock",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/queue-dock.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "radio-group",
       "type": "registry:ui",
       "title": "radio-group",
@@ -1956,6 +2008,40 @@
       ]
     },
     {
+      "name": "thread-notice",
+      "type": "registry:ui",
+      "title": "thread-notice",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/thread-notice.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "todo-strip",
+      "type": "registry:ui",
+      "title": "todo-strip",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/todo-strip.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "token-input",
       "type": "registry:ui",
       "title": "token-input",
@@ -2056,6 +2142,21 @@
       "files": [
         {
           "path": "registry/ui/tree-view.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "turn-rail",
+      "type": "registry:ui",
+      "title": "turn-rail",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/turn-rail.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2240,7 +2341,9 @@
         "message",
         "message-scroller",
         "subagent-dispatch-card",
+        "thread-notice",
         "tool-call-card",
+        "turn-rail",
         "utils"
       ],
       "files": [
@@ -2785,14 +2888,19 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "approval-panel",
         "badge",
         "button",
         "kbd",
         "model-providers",
         "popover",
+        "question-panel",
+        "queue-dock",
         "scroll-area",
         "separator",
+        "slider",
         "switch",
+        "todo-strip",
         "tooltip",
         "use-motion-config",
         "utils"

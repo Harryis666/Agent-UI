@@ -7,9 +7,13 @@ import {
   CheckCircle2Icon,
   ChevronDownIcon,
   FileCode2Icon,
+  FileTextIcon,
+  GlobeIcon,
+  SearchIcon,
   ShieldAlertIcon,
   TerminalIcon,
   WrenchIcon,
+  type LucideIcon,
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
@@ -46,6 +50,26 @@ export interface ToolCallDiffLine {
   variant?: "default" | "added" | "removed" | "highlighted"
 }
 
+export type ToolCallPresentation =
+  | "generic"
+  | "read"
+  | "search"
+  | "web"
+  | "command"
+  | "edit"
+
+export interface ToolCallSearchHit {
+  path: string
+  line?: number
+  snippet: string
+}
+
+export interface ToolCallWebResult {
+  title: string
+  url: string
+  snippet?: string
+}
+
 export interface ToolCallCardProps
   extends Omit<React.ComponentProps<"div">, "title"> {
   /** 工具机器名，如 edit_file / run_command / query_db */
@@ -55,9 +79,20 @@ export interface ToolCallCardProps
   status: ToolCallStatus
   /** 执行耗时文案，如 "420ms" */
   duration?: string
-  /** 目标文件路径（用于 Diff 视图） */
+  /**
+   * 展示种类。缺省为 generic，沿用 Diff、终端和 JSON 混排。
+   * read / search / web / command / edit 各画一种主体。
+   */
+  presentation?: ToolCallPresentation
+  /** 目标文件路径（用于 Diff 与读取视图） */
   filePath?: string
   startLine?: number
+  readEndLine?: number
+  readExcerpt?: string
+  searchQuery?: string
+  searchHits?: ToolCallSearchHit[]
+  webQuery?: string
+  webResults?: ToolCallWebResult[]
   diffLines?: ToolCallDiffLine[]
   /** 终端命令与输出（用于命令执行与审批视图） */
   command?: string
@@ -79,6 +114,269 @@ function formatJsonValue(value: unknown): string {
     return JSON.stringify(value, null, 2)
   } catch {
     return String(value)
+  }
+}
+
+function presentationIcon(presentation: ToolCallPresentation): LucideIcon {
+  switch (presentation) {
+    case "read":
+      return FileTextIcon
+    case "search":
+      return SearchIcon
+    case "web":
+      return GlobeIcon
+    case "command":
+      return TerminalIcon
+    case "edit":
+      return FileCode2Icon
+    case "generic":
+      return WrenchIcon
+    default: {
+      const unhandled: never = presentation
+      return unhandled
+    }
+  }
+}
+
+function DiffPreview({
+  filePath,
+  toolName,
+  startLine,
+  diffLines,
+}: {
+  filePath?: string
+  toolName: string
+  startLine: number
+  diffLines: ToolCallDiffLine[]
+}) {
+  return (
+    <CodeBlock size="sm">
+      <CodeBlockHeader>
+        <CodeBlockTitle>
+          <FileCode2Icon />
+          <span>{filePath ?? toolName}</span>
+        </CodeBlockTitle>
+        <CodeBlockActions>
+          <CodeBlockCopyButton value={diffLines.map((line) => line.text).join("\n")} />
+        </CodeBlockActions>
+      </CodeBlockHeader>
+      <CodeBlockContent lineNumbers startLine={startLine}>
+        {diffLines.map((line, idx) => (
+          <CodeBlockLine key={idx} variant={line.variant}>
+            {line.text}
+          </CodeBlockLine>
+        ))}
+      </CodeBlockContent>
+    </CodeBlock>
+  )
+}
+
+function CommandPreview({
+  command,
+  terminalOutput,
+  exitCode,
+}: {
+  command?: string
+  terminalOutput?: string
+  exitCode?: number
+}) {
+  if (!command && !terminalOutput) return null
+  return (
+    <div
+      data-theme="mono"
+      className="flex flex-col gap-1.5 rounded-xl border bg-muted/45 p-3 font-mono text-xs"
+    >
+      {command ? (
+        <div className="flex items-center justify-between gap-2 text-foreground">
+          <span className="truncate">$ {command}</span>
+          {typeof exitCode === "number" ? (
+            <span
+              className={cn(
+                "shrink-0 tabular-nums",
+                exitCode === 0 ? "text-success" : "text-destructive"
+              )}
+            >
+              exit {exitCode}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {terminalOutput ? (
+        <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-muted-foreground">
+          {terminalOutput}
+        </pre>
+      ) : null}
+    </div>
+  )
+}
+
+function PresentationBody({
+  presentation,
+  toolName,
+  filePath,
+  startLine,
+  readEndLine,
+  readExcerpt,
+  searchQuery,
+  searchHits,
+  webQuery,
+  webResults,
+  diffLines,
+  command,
+  terminalOutput,
+  exitCode,
+  input,
+  output,
+}: {
+  presentation: ToolCallPresentation
+  toolName: string
+  filePath?: string
+  startLine: number
+  readEndLine?: number
+  readExcerpt?: string
+  searchQuery?: string
+  searchHits?: ToolCallSearchHit[]
+  webQuery?: string
+  webResults?: ToolCallWebResult[]
+  diffLines?: ToolCallDiffLine[]
+  command?: string
+  terminalOutput?: string
+  exitCode?: number
+  input?: unknown
+  output?: unknown
+}) {
+  switch (presentation) {
+    case "read":
+      return (
+        <div className="flex flex-col gap-2">
+          {filePath ? (
+            <p className="truncate font-mono text-xs text-foreground">
+              {filePath}
+              {readEndLine !== undefined ? (
+                <span className="text-muted-foreground tabular-nums">
+                  {" "}
+                  :{startLine}–{readEndLine}
+                </span>
+              ) : null}
+            </p>
+          ) : null}
+          {readExcerpt ? (
+            <pre className="max-h-40 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs whitespace-pre-wrap text-foreground">
+              {readExcerpt}
+            </pre>
+          ) : null}
+        </div>
+      )
+    case "search":
+      return (
+        <div className="flex flex-col gap-2">
+          {searchQuery ? (
+            <p className="text-xs text-muted-foreground">
+              查询 <span className="font-mono text-foreground">{searchQuery}</span>
+            </p>
+          ) : null}
+          <ul className="flex flex-col gap-1.5">
+            {(searchHits ?? []).map((hit, index) => (
+              <li key={`${hit.path}-${index}`} className="min-w-0 rounded-lg border bg-muted/30 px-2.5 py-1.5">
+                <p className="truncate font-mono text-xs text-foreground">
+                  {hit.path}
+                  {hit.line !== undefined ? (
+                    <span className="text-muted-foreground tabular-nums">:{hit.line}</span>
+                  ) : null}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{hit.snippet}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    case "web":
+      return (
+        <div className="flex flex-col gap-2">
+          {webQuery ? (
+            <p className="truncate text-xs text-muted-foreground">
+              检索 <span className="text-foreground">{webQuery}</span>
+            </p>
+          ) : null}
+          <ul className="flex flex-col gap-1.5">
+            {(webResults ?? []).map((result) => (
+              <li key={result.url} className="min-w-0">
+                <a
+                  href={result.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block truncate text-xs font-medium text-info underline-offset-2 hover:underline"
+                >
+                  {result.title}
+                </a>
+                <p className="truncate font-mono text-xs text-muted-foreground">{result.url}</p>
+                {result.snippet ? (
+                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{result.snippet}</p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    case "command":
+      return (
+        <CommandPreview
+          {...(command === undefined ? {} : { command })}
+          {...(terminalOutput === undefined ? {} : { terminalOutput })}
+          {...(exitCode === undefined ? {} : { exitCode })}
+        />
+      )
+    case "edit":
+      return diffLines && diffLines.length > 0 ? (
+        <DiffPreview
+          toolName={toolName}
+          startLine={startLine}
+          diffLines={diffLines}
+          {...(filePath === undefined ? {} : { filePath })}
+        />
+      ) : null
+    case "generic":
+      return (
+        <>
+          {diffLines && diffLines.length > 0 ? (
+            <DiffPreview
+              toolName={toolName}
+              startLine={startLine}
+              diffLines={diffLines}
+              {...(filePath === undefined ? {} : { filePath })}
+            />
+          ) : null}
+          <CommandPreview
+            {...(command === undefined ? {} : { command })}
+            {...(terminalOutput === undefined ? {} : { terminalOutput })}
+            {...(exitCode === undefined ? {} : { exitCode })}
+          />
+          {input !== undefined || output !== undefined ? (
+            <div className="grid grid-cols-1 gap-2.5">
+              {input !== undefined ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-muted-foreground">入参 (Input)</span>
+                  <pre className="max-h-32 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
+                    {formatJsonValue(input)}
+                  </pre>
+                </div>
+              ) : null}
+              {output !== undefined ? (
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-medium text-muted-foreground">返回结果 (Output)</span>
+                  <pre className="max-h-36 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
+                    {formatJsonValue(output)}
+                  </pre>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      )
+    default: {
+      const unhandled: never = presentation
+      return unhandled
+    }
   }
 }
 
@@ -143,8 +441,15 @@ export function ToolCallCard({
   title,
   status,
   duration,
+  presentation = "generic",
   filePath,
   startLine = 1,
+  readEndLine,
+  readExcerpt,
+  searchQuery,
+  searchHits,
+  webQuery,
+  webResults,
   diffLines,
   command,
   terminalOutput,
@@ -164,6 +469,11 @@ export function ToolCallCard({
     Boolean(diffLines?.length) ||
     Boolean(command) ||
     Boolean(terminalOutput) ||
+    Boolean(readExcerpt) ||
+    Boolean(searchQuery) ||
+    Boolean(searchHits?.length) ||
+    Boolean(webQuery) ||
+    Boolean(webResults?.length) ||
     input !== undefined ||
     output !== undefined ||
     Boolean(errorMessage)
@@ -188,11 +498,14 @@ export function ToolCallCard({
     return { added, removed }
   }, [diffLines])
 
-  const LeadingIcon = diffLines?.length
-    ? FileCode2Icon
-    : command
-      ? TerminalIcon
-      : WrenchIcon
+  const LeadingIcon =
+    presentation === "generic"
+      ? diffLines?.length
+        ? FileCode2Icon
+        : command
+          ? TerminalIcon
+          : WrenchIcon
+      : presentationIcon(presentation)
 
   return (
     <div
@@ -281,86 +594,26 @@ export function ToolCallCard({
           <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
             <Separator />
             <div className="flex flex-col gap-3 p-3">
-              {/* 1. 代码行级 Diff 预览 */}
-              {diffLines && diffLines.length > 0 && (
-                <CodeBlock size="sm">
-                  <CodeBlockHeader>
-                    <CodeBlockTitle>
-                      <FileCode2Icon />
-                      <span>{filePath ?? toolName}</span>
-                    </CodeBlockTitle>
-                    <CodeBlockActions>
-                      <CodeBlockCopyButton
-                        value={diffLines.map((l) => l.text).join("\n")}
-                      />
-                    </CodeBlockActions>
-                  </CodeBlockHeader>
-                  <CodeBlockContent lineNumbers startLine={startLine}>
-                    {diffLines.map((line, idx) => (
-                      <CodeBlockLine key={idx} variant={line.variant}>
-                        {line.text}
-                      </CodeBlockLine>
-                    ))}
-                  </CodeBlockContent>
-                </CodeBlock>
-              )}
+              <PresentationBody
+                presentation={presentation}
+                toolName={toolName}
+                startLine={startLine}
+                {...(filePath === undefined ? {} : { filePath })}
+                {...(readEndLine === undefined ? {} : { readEndLine })}
+                {...(readExcerpt === undefined ? {} : { readExcerpt })}
+                {...(searchQuery === undefined ? {} : { searchQuery })}
+                {...(searchHits === undefined ? {} : { searchHits })}
+                {...(webQuery === undefined ? {} : { webQuery })}
+                {...(webResults === undefined ? {} : { webResults })}
+                {...(diffLines === undefined ? {} : { diffLines })}
+                {...(command === undefined ? {} : { command })}
+                {...(terminalOutput === undefined ? {} : { terminalOutput })}
+                {...(exitCode === undefined ? {} : { exitCode })}
+                input={input}
+                output={output}
+              />
 
-              {/* 2. 终端命令与标准输出（局部挂载 mono 等宽终端主题） */}
-              {(command || terminalOutput) && (
-                <div
-                  data-theme="mono"
-                  className="flex flex-col gap-1.5 rounded-xl border bg-muted/45 p-3 font-mono text-xs"
-                >
-                  {command && (
-                    <div className="flex items-center justify-between gap-2 text-foreground">
-                      <span className="truncate">$ {command}</span>
-                      {typeof exitCode === "number" && (
-                        <span
-                          className={cn(
-                            "shrink-0 tabular-nums",
-                            exitCode === 0 ? "text-success" : "text-destructive"
-                          )}
-                        >
-                          exit {exitCode}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {terminalOutput && (
-                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-muted-foreground">
-                      {terminalOutput}
-                    </pre>
-                  )}
-                </div>
-              )}
-
-              {/* 3. 结构化 JSON Input / Output 面板 */}
-              {(input !== undefined || output !== undefined) && (
-                <div className="grid grid-cols-1 gap-2.5">
-                  {input !== undefined && (
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        入参 (Input)
-                      </span>
-                      <pre className="max-h-32 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
-                        {formatJsonValue(input)}
-                      </pre>
-                    </div>
-                  )}
-                  {output !== undefined && (
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        返回结果 (Output)
-                      </span>
-                      <pre className="max-h-36 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
-                        {formatJsonValue(output)}
-                      </pre>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* 4. 错误信息告警块 */}
+              {/* 错误信息告警块 */}
               {errorMessage && (
                 <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive">
                   {errorMessage}

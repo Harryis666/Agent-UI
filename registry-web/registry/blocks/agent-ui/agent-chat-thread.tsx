@@ -55,12 +55,17 @@ import {
   MessageScrollerItem,
   MessageScrollerViewport,
 } from "@/registry/ui/message-scroller"
+import { ThreadNotice, type ThreadNoticeKind } from "@/registry/ui/thread-notice"
 import {
   ToolCallCard,
   type ToolCallDecision,
   type ToolCallDiffLine,
+  type ToolCallPresentation,
+  type ToolCallSearchHit,
   type ToolCallStatus,
+  type ToolCallWebResult,
 } from "@/registry/ui/tool-call-card"
+import { TurnRail } from "@/registry/ui/turn-rail"
 import {
   type CitationAnchorItem,
 } from "@/registry/ui/citation-badge"
@@ -168,8 +173,15 @@ export interface AgentToolCallPart {
   approvalId?: string
   status: ToolCallStatus
   duration?: string
+  presentation?: ToolCallPresentation
   filePath?: string
   startLine?: number
+  readEndLine?: number
+  readExcerpt?: string
+  searchQuery?: string
+  searchHits?: ToolCallSearchHit[]
+  webQuery?: string
+  webResults?: ToolCallWebResult[]
   diffLines?: ToolCallDiffLine[]
   command?: string
   terminalOutput?: string
@@ -178,6 +190,15 @@ export interface AgentToolCallPart {
   output?: unknown
   errorMessage?: string
   defaultOpen?: boolean
+}
+
+export interface AgentNoticePart {
+  type: "notice"
+  id: string
+  kind: ThreadNoticeKind
+  title: string
+  summary: string
+  detail?: string
 }
 
 export interface AgentTextPart {
@@ -228,6 +249,7 @@ export interface AgentLiteratureToolPart {
 export type AgentMessagePart =
   | AgentContextInjectionPart
   | AgentAttachmentPart
+  | AgentNoticePart
   | AgentReasoningPart
   | AgentTaskListPart
   | AgentToolCallPart
@@ -236,6 +258,9 @@ export type AgentMessagePart =
   | AgentTextPart
   | AgentArtifactPart
   | AgentDeliverablesPart
+
+export type ThreadDetail = "compact" | "standard" | "detailed" | "verbose"
+export type FoldedReplies = "all" | "final"
 
 export interface AgentThreadMessage {
   id: string
@@ -263,6 +288,10 @@ export interface AgentChatThreadProps {
   loadingBefore?: boolean
   onLoadBefore?: () => void | Promise<void>
   messages: AgentThreadMessage[]
+  /** 过程折叠档位。Verbose 摊开且没有折叠按钮。 */
+  detail?: ThreadDetail
+  /** 过程折叠后保留全部回答，或只留最后一段正文。 */
+  foldedReplies?: FoldedReplies
   /** 当整轮处于刚提交等待首包时的底部状态文案 */
   pendingLabel?: string | null
   /** 工具审批回调 */
@@ -563,8 +592,125 @@ class HistoryBoundary extends React.Component<HistoryBoundaryProps> {
   override render() { return this.props.children }
 }
 
+function isProcessPart(part: AgentMessagePart): boolean {
+  switch (part.type) {
+    case "reasoning":
+    case "task-list":
+    case "tool-call":
+    case "literature-tool":
+    case "subagent-dispatch":
+      return true
+    case "context-injection":
+    case "attachment":
+    case "notice":
+    case "text":
+    case "artifact":
+    case "deliverables":
+      return false
+    default: {
+      const unhandled: never = part
+      return unhandled
+    }
+  }
+}
+
+function processSummary(parts: readonly AgentMessagePart[], detail: ThreadDetail): string {
+  if (detail !== "compact") {
+    const tool = [...parts]
+      .reverse()
+      .find((part): part is AgentToolCallPart => part.type === "tool-call")
+    if (tool) return tool.title ?? tool.toolName
+  }
+  return `${parts.length} 项`
+}
+
+function firstUserLabel(message: AgentThreadMessage): string {
+  const text = message.parts.find((part): part is AgentTextPart => part.type === "text")
+  const value = text?.text.trim()
+  if (!value) return "用户消息"
+  return value.length > 28 ? `${value.slice(0, 28)}…` : value
+}
+
+function FoldedAssistantParts({
+  parts,
+  detail,
+  foldedReplies,
+  streaming,
+  hasFinalAnswer,
+  isLatestAssistant,
+  renderPart,
+}: {
+  parts: readonly AgentMessagePart[]
+  detail: ThreadDetail
+  foldedReplies: FoldedReplies
+  streaming: boolean
+  hasFinalAnswer: boolean
+  isLatestAssistant: boolean
+  renderPart: (part: AgentMessagePart, index: number) => React.ReactNode
+}) {
+  const processParts = parts.filter(isProcessPart)
+  const canFold =
+    !streaming &&
+    hasFinalAnswer &&
+    detail !== "verbose" &&
+    processParts.length > 0 &&
+    !(detail === "detailed" && isLatestAssistant)
+  const [open, setOpen] = React.useState(false)
+
+  React.useEffect(() => {
+    setOpen(false)
+  }, [canFold, detail])
+
+  const hideEarlier = canFold && !open && foldedReplies === "final"
+  const lastText = [...parts].reverse().find((part) => part.type === "text")
+  const firstProcess = parts.findIndex(isProcessPart)
+  const before = firstProcess === -1 ? parts : parts.slice(0, firstProcess)
+  const after =
+    firstProcess === -1 ? [] : parts.slice(firstProcess).filter((part) => !isProcessPart(part))
+
+  function shown(part: AgentMessagePart) {
+    if (!hideEarlier || part.type !== "text") return true
+    return part === lastText
+  }
+
+  const indexed = (part: AgentMessagePart) => renderPart(part, parts.indexOf(part))
+
+  return (
+    <>
+      {before.filter(shown).map(indexed)}
+      {processParts.length > 0 ? (
+        canFold ? (
+          <Collapsible open={open} onOpenChange={setOpen} data-slot="turn-process">
+            <CollapsibleTrigger className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-xl border bg-muted/40 px-3 py-2 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <ChevronDownIcon
+                aria-hidden
+                className={cn(
+                  "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
+                  open && "rotate-180"
+                )}
+              />
+              <span className="font-medium">过程</span>
+              <span className="min-w-0 truncate text-muted-foreground">
+                {processSummary(processParts, detail)}
+              </span>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="flex flex-col gap-2.5 pt-2">
+              {processParts.map(indexed)}
+            </CollapsibleContent>
+          </Collapsible>
+        ) : (
+          processParts.map(indexed)
+        )
+      ) : null}
+      {after.filter(shown).map(indexed)}
+    </>
+  )
+}
+
 export function AgentChatThread({
   messages,
+  detail = "standard",
+  foldedReplies = "all",
   hasMoreBefore,
   loadingBefore,
   onLoadBefore,
@@ -585,6 +731,35 @@ export function AgentChatThread({
 }: AgentChatThreadProps) {
   const viewportRef = React.useRef<HTMLDivElement>(null)
   const request = React.useRef(false)
+  const turns = React.useMemo(
+    () =>
+      messages
+        .filter((message) => message.role === "user")
+        .map((message) => ({ id: message.id, label: firstUserLabel(message) })),
+    [messages]
+  )
+  const [activeTurnId, setActiveTurnId] = React.useState<string | undefined>(turns[0]?.id)
+  const latestAssistantId = [...messages].reverse().find((message) => message.role === "assistant")?.id
+
+  function syncActiveTurn(viewport: HTMLElement) {
+    const edge = viewport.getBoundingClientRect().top + 24
+    let current = turns[0]?.id
+    for (const turn of turns) {
+      const node = viewport.querySelector<HTMLElement>(
+        `[data-message-id="${CSS.escape(turn.id)}"]`
+      )
+      if (node && node.getBoundingClientRect().top <= edge) current = turn.id
+    }
+    setActiveTurnId((previous) => (previous === current ? previous : current))
+  }
+
+  function selectTurn(id: string) {
+    const viewport = viewportRef.current
+    viewport
+      ?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: "start" })
+    setActiveTurnId(id)
+  }
 
   function loadBefore() {
     if (!onLoadBefore || !hasMoreBefore || loadingBefore || request.current) return
@@ -596,12 +771,22 @@ export function AgentChatThread({
   return (
     <div
       data-slot="block-agent-chat-thread"
-      className={cn("flex h-full min-h-0 w-full flex-col", className)}
+      className={cn("@container/thread flex h-full min-h-0 w-full flex-col", className)}
     >
       {errorBanner && <div role="alert" data-slot="thread-error-banner" className="break-words rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{errorBanner}</div>}
-      <MessageScroller className="flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1">
+      <div className="hidden w-36 shrink-0 px-1 @min-[901px]/thread:block">
+        <TurnRail
+          items={turns}
+          {...(activeTurnId === undefined ? {} : { activeId: activeTurnId })}
+          onSelect={selectTurn}
+          className="h-full"
+        />
+      </div>
+      <MessageScroller className="min-h-0 min-w-0 flex-1">
         <MessageScrollerViewport ref={viewportRef} onScroll={(event) => {
           if (event.currentTarget.scrollTop <= 24) loadBefore()
+          syncActiveTurn(event.currentTarget)
         }} className={cn("px-4 pt-5 pb-12", viewportClassName)}>
           <HistoryBoundary viewportRef={viewportRef} messages={messages}>
           <MessageScrollerContent className="mx-auto w-full max-w-3xl gap-6">
@@ -648,6 +833,17 @@ export function AgentChatThread({
                           if (part.type === "context-injection") {
                             return <ContextInjection key={idx} part={part} />
                           }
+                          if (part.type === "notice") {
+                            return (
+                              <ThreadNotice
+                                key={part.id}
+                                kind={part.kind}
+                                title={part.title}
+                                summary={part.summary}
+                                {...(part.detail === undefined ? {} : { detail: part.detail })}
+                              />
+                            )
+                          }
                           if (part.type === "text") {
                             return (
                               <Bubble key={idx} variant="default">
@@ -659,6 +855,29 @@ export function AgentChatThread({
                         })}
                       </MessageContent>
                     </Message>
+                  </MessageScrollerItem>
+                )
+              }
+
+              if (
+                msg.parts.length > 0 &&
+                msg.parts.every((part) => part.type === "notice")
+              ) {
+                return (
+                  <MessageScrollerItem key={msg.id} data-message-id={msg.id}>
+                    <div className="flex flex-col gap-2">
+                      {msg.parts.map((part) =>
+                        part.type === "notice" ? (
+                          <ThreadNotice
+                            key={part.id}
+                            kind={part.kind}
+                            title={part.title}
+                            summary={part.summary}
+                            {...(part.detail === undefined ? {} : { detail: part.detail })}
+                          />
+                        ) : null
+                      )}
+                    </div>
                   </MessageScrollerItem>
                 )
               }
@@ -693,7 +912,14 @@ export function AgentChatThread({
                         </MessageHeader>
                       )}
 
-                      {msg.parts.map((part, idx) => {
+                      <FoldedAssistantParts
+                        parts={msg.parts}
+                        detail={detail}
+                        foldedReplies={foldedReplies}
+                        streaming={Boolean(msg.streaming)}
+                        hasFinalAnswer={hasFinalAnswer}
+                        isLatestAssistant={msg.id === latestAssistantId}
+                        renderPart={(part, idx) => {
                         switch (part.type) {
                           case "reasoning":
                             return (
@@ -729,6 +955,9 @@ export function AgentChatThread({
                                 key={part.id}
                                 toolName={part.toolName}
                                 status={part.status}
+                                {...(part.presentation === undefined
+                                  ? {}
+                                  : { presentation: part.presentation })}
                                 {...(part.title === undefined
                                   ? {}
                                   : { title: part.title })}
@@ -741,6 +970,24 @@ export function AgentChatThread({
                                 {...(part.startLine === undefined
                                   ? {}
                                   : { startLine: part.startLine })}
+                                {...(part.readEndLine === undefined
+                                  ? {}
+                                  : { readEndLine: part.readEndLine })}
+                                {...(part.readExcerpt === undefined
+                                  ? {}
+                                  : { readExcerpt: part.readExcerpt })}
+                                {...(part.searchQuery === undefined
+                                  ? {}
+                                  : { searchQuery: part.searchQuery })}
+                                {...(part.searchHits === undefined
+                                  ? {}
+                                  : { searchHits: part.searchHits })}
+                                {...(part.webQuery === undefined
+                                  ? {}
+                                  : { webQuery: part.webQuery })}
+                                {...(part.webResults === undefined
+                                  ? {}
+                                  : { webResults: part.webResults })}
                                 {...(part.diffLines === undefined
                                   ? {}
                                   : { diffLines: part.diffLines })}
@@ -832,12 +1079,23 @@ export function AgentChatThread({
                             return <ThreadAttachments key={idx} files={part.files} />
                           case "context-injection":
                             return <ContextInjection key={idx} part={part} />
+                          case "notice":
+                            return (
+                              <ThreadNotice
+                                key={part.id}
+                                kind={part.kind}
+                                title={part.title}
+                                summary={part.summary}
+                                {...(part.detail === undefined ? {} : { detail: part.detail })}
+                              />
+                            )
                           default: {
                             const unhandled: never = part
                             return unhandled
                           }
                         }
-                      })}
+                      }}
+                      />
 
                       {msg.error ? (
                         <div
@@ -899,6 +1157,7 @@ export function AgentChatThread({
 
         <MessageScrollerButton />
       </MessageScroller>
+      </div>
     </div>
   )
 }

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "thread-notice",
+  "title": "thread-notice",
+  "dependencies": [
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/thread-notice.tsx",
+      "content": "\"use client\"\n\nimport {\n  BanIcon,\n  GaugeIcon,\n  GitBranchIcon,\n  RefreshCwIcon,\n  SquareIcon,\n  ShrinkIcon,\n  type LucideIcon,\n} from \"lucide-react\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\nexport type ThreadNoticeKind =\n  | \"inherited\"\n  | \"compaction\"\n  | \"retry\"\n  | \"quota\"\n  | \"stopped\"\n  | \"max-tokens\"\n\nexport interface ThreadNoticeProps {\n  kind: ThreadNoticeKind\n  title: string\n  summary: string\n  detail?: string\n  className?: string\n}\n\nfunction noticeTone(kind: ThreadNoticeKind): {\n  icon: LucideIcon\n  className: string\n} {\n  switch (kind) {\n    case \"inherited\":\n      return { icon: GitBranchIcon, className: \"border-border bg-muted/40 text-muted-foreground\" }\n    case \"compaction\":\n      return { icon: ShrinkIcon, className: \"border-border bg-muted/40 text-muted-foreground\" }\n    case \"retry\":\n      return { icon: RefreshCwIcon, className: \"border-border bg-muted/40 text-muted-foreground\" }\n    case \"quota\":\n      return { icon: BanIcon, className: \"border-destructive/40 bg-destructive/10 text-destructive\" }\n    case \"stopped\":\n      return { icon: SquareIcon, className: \"border-destructive/40 bg-destructive/10 text-destructive\" }\n    case \"max-tokens\":\n      return { icon: GaugeIcon, className: \"border-warning/40 bg-warning/15 text-warning\" }\n    default: {\n      const unhandled: never = kind\n      return unhandled\n    }\n  }\n}\n\nexport function ThreadNotice({ kind, title, summary, detail, className }: ThreadNoticeProps) {\n  const tone = noticeTone(kind)\n  const Icon = tone.icon\n\n  return (\n    <div\n      data-slot=\"thread-notice\"\n      data-kind={kind}\n      className={cn(\"min-w-0 rounded-xl border px-3 py-2 text-xs\", tone.className, className)}\n    >\n      <div className=\"flex min-w-0 items-start gap-2\">\n        <Icon aria-hidden className=\"mt-0.5 size-3.5 shrink-0\" />\n        <div className=\"min-w-0 flex-1\">\n          <p className=\"font-medium break-words\">{title}</p>\n          <p className=\"mt-0.5 break-words opacity-90\">{summary}</p>\n          {detail ? (\n            <p className=\"mt-1.5 break-words whitespace-pre-wrap opacity-80\">{detail}</p>\n          ) : null}\n        </div>\n      </div>\n    </div>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

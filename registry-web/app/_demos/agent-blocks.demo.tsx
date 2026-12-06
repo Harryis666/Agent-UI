@@ -30,6 +30,7 @@ import { WorkflowCanvas } from "@/registry/blocks/agent-ui/screens/workflow-canv
 import {
   AgentChatThread,
   type AgentThreadMessage,
+  type ThreadDetail,
 } from "@/registry/blocks/agent-ui/agent-chat-thread"
 import { AiProfileShell } from "@/registry/blocks/agent-ui/ai-profile/ai-profile-shell"
 import { AgentCreator } from "@/registry/blocks/agent-ui/agent-creator/agent-editor"
@@ -44,7 +45,10 @@ import {
   type ComposerAttachmentItem as PanelAttachmentItem,
   type ComposerMcpServer,
   type ComposerPermissionMode,
+  type ComposerTakeover,
 } from "@/registry/blocks/agent-ui/composer-panel"
+import { type QueueDockItem } from "@/registry/ui/queue-dock"
+import { type TodoStripItem } from "@/registry/ui/todo-strip"
 import { Button } from "@/registry/ui/button"
 import {
   CodeBlock,
@@ -82,6 +86,7 @@ function AgentChatThreadInteractive() {
     "approval" | "running-cmd" | "settled" | "denied"
   >("approval")
   const [replaySeed, setReplaySeed] = React.useState(0)
+  const [detail, setDetail] = React.useState<ThreadDetail>("standard")
   const [extraReplies, setExtraReplies] = React.useState<AgentThreadMessage[]>(
     []
   )
@@ -111,6 +116,55 @@ function AgentChatThreadInteractive() {
         role: "marker",
         markerLabel: "今日 16:30 · 已挂载 auth-service 工作区上下文",
         parts: [],
+      },
+      {
+        id: "m-inherited",
+        role: "assistant",
+        parts: [
+          {
+            type: "notice",
+            id: "n-inherited",
+            kind: "inherited",
+            title: "上方为继承历史",
+            summary: "这条会话从分支复制而来，以上内容属于原会话。",
+          },
+        ],
+      },
+      {
+        id: "m-user-0",
+        role: "user",
+        parts: [{ type: "text", text: "先看一下连接池现在的超时配置。" }],
+      },
+      {
+        id: "m-ai-0",
+        role: "assistant",
+        authorLabel: "架构智能体 · Claude 4.5 Sonnet",
+        metricsLabel: "耗时 0.6s · 240 Tokens",
+        parts: [
+          {
+            type: "reasoning",
+            id: "r-0",
+            status: "done",
+            duration: "0.4s",
+            text: "session.ts 里的 createPool 只写了 max 和 idleTimeoutMillis，没有获取超时。",
+          },
+          {
+            type: "tool-call",
+            id: "tc-read",
+            presentation: "read",
+            toolName: "read",
+            title: "读取 session.ts 连接池配置",
+            status: "completed",
+            filePath: "src/lib/session.ts",
+            startLine: 16,
+            readEndLine: 20,
+            readExcerpt: "export const sessionPool = createPool({\n  max: 20,\n  idleTimeoutMillis: 30_000,\n})",
+          },
+          {
+            type: "text",
+            text: "当前池没有 `acquireTimeoutMillis`，取连接时可能一直等下去。",
+          },
+        ],
       },
       {
         id: "m-user-1",
@@ -202,6 +256,22 @@ function AgentChatThreadInteractive() {
           },
           {
             type: "tool-call",
+            id: "tc-web",
+            presentation: "web",
+            toolName: "web_search",
+            title: "检索连接池超时实践",
+            status: "completed",
+            webQuery: "acquireTimeoutMillis",
+            webResults: [
+              {
+                title: "Tarn.js pool timeout",
+                url: "https://github.com/vincit/tarn.js",
+                snippet: "acquireTimeoutMillis 控制从池中取连接的最长等待。",
+              },
+            ],
+          },
+          {
+            type: "tool-call",
             id: "tc-diff",
             toolName: "edit_file",
             title: "为 session.ts 补充连接池获取超时保护",
@@ -265,7 +335,7 @@ function AgentChatThreadInteractive() {
   }, [extraReplies, replaySeed, stage])
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           体验**轻重双轨 Tool-Call**：先点击下方黄框中的{" "}
@@ -273,6 +343,16 @@ function AgentChatThreadInteractive() {
           观察终端跑通后思考链与任务树**自动整轮收拢** + 正文段落柔光显影：
         </span>
         <div className="flex items-center gap-1.5">
+          {(["compact", "standard", "detailed", "verbose"] as const).map((mode) => (
+            <Button
+              key={mode}
+              variant={detail === mode ? "secondary" : "outline"}
+              size="xs"
+              onClick={() => setDetail(mode)}
+            >
+              {mode}
+            </Button>
+          ))}
           <Button variant="outline" size="xs" onClick={handleReplay}>
             <PlayIcon className="size-3" />
             <span>重播流式与审批全流程</span>
@@ -316,6 +396,7 @@ function AgentChatThreadInteractive() {
       <div className="h-[580px] overflow-hidden rounded-3xl border bg-background shadow-xs">
         <AgentChatThread
           messages={messages}
+          detail={detail}
           onToolDecision={(_msgId, _toolId, decision) =>
             handleDecision(decision)
           }
@@ -346,6 +427,54 @@ function ComposerPanelInteractive() {
   const [lastSubmitSummary, setLastSubmitSummary] = React.useState<string | null>(
     null
   )
+  const [queue, setQueue] = React.useState<QueueDockItem[]>([
+    { id: "q1", text: "稍后补一份超时降级说明", status: "queued" },
+  ])
+  const todos: TodoStripItem[] = [
+    { id: "t1", label: "收紧空闲连接回收", status: "done" },
+    { id: "t2", label: "补上获取超时", status: "active" },
+  ]
+  const [takeoverKind, setTakeoverKind] = React.useState<"approval" | "question" | null>(
+    null
+  )
+  const takeover: ComposerTakeover | null =
+    takeoverKind === "approval"
+      ? {
+          type: "approval",
+          title: "执行鉴权连接池回归测试",
+          summary: "将在本地运行 pnpm test，可能写入测试缓存。",
+          detail: "pnpm --filter auth-service test session-pool.test.ts",
+          onDecision: (decision) => {
+            setTakeoverKind(null)
+            setLastSubmitSummary(`批准决策：${decision}`)
+          },
+        }
+      : takeoverKind === "question"
+        ? {
+            type: "question",
+            questions: [
+              {
+                id: "timeout",
+                prompt: "获取连接超时设为多少？",
+                options: [
+                  { id: "1s", label: "1 秒" },
+                  { id: "3s", label: "3 秒" },
+                ],
+                allowCustom: true,
+              },
+            ],
+            onSubmit: (answers) => {
+              setTakeoverKind(null)
+              const answer = answers[0]
+              setLastSubmitSummary(
+                answer?.skipped
+                  ? "已跳过提问"
+                  : `已回答：${answer?.customText ?? answer?.optionIds.join(",") ?? ""}`
+              )
+            },
+            onDismiss: () => setTakeoverKind(null),
+          }
+        : null
 
   function simulateUpload() {
     const id = `upload-${Date.now()}`
@@ -394,6 +523,24 @@ function ComposerPanelInteractive() {
           >
             {status === "streaming" ? "流式生成中" : "空闲待命"}
           </Button>
+          <Button
+            variant={takeoverKind === "approval" ? "secondary" : "outline"}
+            size="xs"
+            onClick={() =>
+              setTakeoverKind((current) => (current === "approval" ? null : "approval"))
+            }
+          >
+            批准接管
+          </Button>
+          <Button
+            variant={takeoverKind === "question" ? "secondary" : "outline"}
+            size="xs"
+            onClick={() =>
+              setTakeoverKind((current) => (current === "question" ? null : "question"))
+            }
+          >
+            提问接管
+          </Button>
         </div>
       </div>
 
@@ -405,6 +552,29 @@ function ComposerPanelInteractive() {
         contextTokensLabel={
           contextPct >= 80 ? "172K / 200K Tokens (建议压缩)" : "114K / 200K Tokens"
         }
+        contextBreakdown={{
+          uncachedInput: "42K",
+          output: "18K",
+          cacheRead: contextPct >= 80 ? "98K" : "61K",
+          cacheWrite: "9K",
+        }}
+        queue={queue}
+        onEditQueue={(id) => {
+          const item = queue.find((entry) => entry.id === id)
+          if (!item) return
+          setText(item.text)
+          setQueue((current) => current.filter((entry) => entry.id !== id))
+        }}
+        onRemoveQueue={(id) =>
+          setQueue((current) => current.filter((entry) => entry.id !== id))
+        }
+        onSteerQueue={(id) => {
+          const item = queue.find((entry) => entry.id === id)
+          setQueue((current) => current.filter((entry) => entry.id !== id))
+          if (item) setLastSubmitSummary(`已插话：${item.text}`)
+        }}
+        todos={todos}
+        takeover={takeover}
         attachments={attachments}
         onRemoveAttachment={(id) =>
           setAttachments((prev) => prev.filter((a) => a.id !== id))

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "turn-rail",
+  "title": "turn-rail",
+  "dependencies": [],
+  "registryDependencies": [
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/turn-rail.tsx",
+      "content": "\"use client\"\n\nimport { cn } from \"@/registry/lib/utils\"\n\nexport interface TurnRailItem {\n  id: string\n  label: string\n}\n\nexport interface TurnRailProps {\n  items: readonly TurnRailItem[]\n  activeId?: string\n  onSelect?: (id: string) => void\n  className?: string\n}\n\nexport function TurnRail({ items, activeId, onSelect, className }: TurnRailProps) {\n  if (items.length === 0) return null\n\n  return (\n    <nav\n      data-slot=\"turn-rail\"\n      aria-label=\"回合\"\n      className={cn(\"flex h-full min-h-0 flex-col gap-1 overflow-y-auto py-1\", className)}\n    >\n      {items.map((item, index) => {\n        const active = item.id === activeId\n        return (\n          <button\n            key={item.id}\n            type=\"button\"\n            aria-current={active ? \"true\" : undefined}\n            onClick={() => onSelect?.(item.id)}\n            className={cn(\n              \"flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring\",\n              active\n                ? \"bg-accent text-accent-foreground\"\n                : \"text-muted-foreground hover:bg-muted/70 hover:text-foreground\"\n            )}\n          >\n            <span\n              aria-hidden\n              className={cn(\n                \"size-1.5 shrink-0 rounded-full\",\n                active ? \"bg-primary\" : \"bg-border\"\n              )}\n            />\n            <span className=\"shrink-0 tabular-nums\">{index + 1}</span>\n            <span className=\"min-w-0 truncate\">{item.label}</span>\n          </button>\n        )\n      })}\n    </nav>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}
