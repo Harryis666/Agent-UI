@@ -38,7 +38,7 @@ import {
  */
 
 const INLINE_REF = /\[\[cite:([A-Za-z0-9_.,-]+)\]\]|\[\[paper:([^\]|]+)\|([^\]]*)\]\]/gu
-const WERDEN_PROTO = /^werden:(?:paper|anchor|survey|material|node|files)\//i
+const WERDEN_PROTO = /^werden:(?:paper|anchor|survey|material|node|files?)\//i
 
 type MarkdownViewProps = {
   source: string
@@ -145,15 +145,17 @@ function renderCitationText(
     } else {
       const id = match[2] ?? ""
       const label = match[3] ?? ""
+      const Chip = options.onActivateLink ? "button" : "span"
       parts.push(
-        <span
+        <Chip
+          {...(options.onActivateLink ? { type: "button" as const, onClick: () => options.onActivateLink?.(`werden:paper/${encodeURIComponent(id)}`) } : {})}
           key={`${keyPrefix}:paper:${match.index}`}
           data-slot="markdown-citation"
           title={id}
           className="mx-0.5 inline-flex rounded-md bg-secondary px-1.5 py-0.5 align-baseline text-xs text-secondary-foreground"
         >
           {label || id}
-        </span>
+        </Chip>
       )
     }
     last = match.index + match[0].length

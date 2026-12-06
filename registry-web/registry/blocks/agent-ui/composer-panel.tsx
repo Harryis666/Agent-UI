@@ -44,7 +44,6 @@ import {
 } from "@/registry/ui/popover"
 import { ScrollArea } from "@/registry/ui/scroll-area"
 import { Separator } from "@/registry/ui/separator"
-import { Slider } from "@/registry/ui/slider"
 import { Switch } from "@/registry/ui/switch"
 import {
   Tooltip,
@@ -132,8 +131,8 @@ export interface ComposerMcpServer {
   id: string
   name: string
   initial: string
-  status: "connected" | "error"
-  toolCount: number
+  status: "connected" | "idle" | "connecting" | "error"
+  toolCount?: number
   enabled: boolean
 }
 
@@ -167,6 +166,7 @@ export const DEFAULT_MCP_SERVERS: ComposerMcpServer[] = [
 export interface ComposerModelOption {
   id: string
   name: string
+  efforts?: readonly string[]
   tag?: string
 }
 
@@ -181,7 +181,7 @@ export const DEFAULT_MODEL_PROVIDERS: ComposerModelProvider[] = [
     id: "anthropic",
     name: "Anthropic",
     models: [
-      { id: "anthropic/claude-4.5-sonnet", name: "Claude 4.5 Sonnet", tag: "主力" },
+      { id: "anthropic/claude-4.5-sonnet", name: "Claude 4.5 Sonnet", efforts: ["low", "medium", "high"], tag: "主力" },
       { id: "anthropic/claude-4.5-opus", name: "Claude 4.5 Opus", tag: "旗舰" },
       { id: "anthropic/claude-4.5-haiku", name: "Claude 4.5 Haiku", tag: "极速" },
     ],
@@ -395,19 +395,10 @@ export const DEFAULT_MODEL_PROVIDERS: ComposerModelProvider[] = [
   },
 ]
 
-export const EFFORT_LEVELS = [
-  "Low",
-  "Medium",
-  "Balanced",
-  "High",
-  "Very High",
-  "Max",
-] as const
-
 export interface ComposerTriggerSuggestion {
   id: string
   trigger: "@" | "/"
-  kind: "file" | "agent" | "command"
+  kind: "file" | "agent" | "topic" | "command"
   label: string
   description: string
 }
@@ -838,7 +829,7 @@ export function ComposerAttachmentStrip({
  * 4. 模块 4A：左下角「+ 挂载与 MCP 服务即时开关菜单」 (ComposerAddMenu)
  * ============================================================================ */
 export interface ComposerAddMenuProps {
-  onAddAttachment?: (kind: ComposerAttachmentKind) => void
+  onAddAttachment?: (kind: "image" | "document") => void
   onSelectQuickAction?: (action: "goal" | "plan") => void
   mcpServers?: ComposerMcpServer[]
   onToggleMcpServer?: (serverId: string, enabled: boolean) => void
@@ -847,7 +838,7 @@ export interface ComposerAddMenuProps {
 export function ComposerAddMenu({
   onAddAttachment,
   onSelectQuickAction,
-  mcpServers = DEFAULT_MCP_SERVERS,
+  mcpServers = [],
   onToggleMcpServer,
 }: ComposerAddMenuProps) {
   const [open, setOpen] = React.useState(false)
@@ -891,42 +882,48 @@ export function ComposerAddMenu({
             <span className="px-2 py-1 text-xs font-medium text-muted-foreground">
               添加上下文与动作
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                onAddAttachment?.("document")
-                setOpen(false)
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
-            >
-              <PaperclipIcon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="font-medium text-foreground">上传文件或目录</span>
-              <span className="ml-auto text-muted-foreground">PDF / CSV / 代码</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onSelectQuickAction?.("goal")
-                setOpen(false)
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
-            >
-              <TargetIcon className="size-4 shrink-0 text-info" />
-              <span className="font-medium text-foreground">设定验收目标</span>
-              <span className="truncate text-muted-foreground">绑定自动化判据</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onSelectQuickAction?.("plan")
-                setOpen(false)
-              }}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
-            >
-              <ListChecksIcon className="size-4 shrink-0 text-glow" />
-              <span className="font-medium text-foreground">切换至 Plan 模式</span>
-              <span className="truncate text-muted-foreground">先拆解任务图</span>
-            </button>
+            {onAddAttachment && (["image", "document"] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => {
+                  onAddAttachment(kind)
+                  setOpen(false)
+                }}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
+              >
+                {kind === "image" ? <ImageIcon className="size-4" /> : <PaperclipIcon className="size-4" />}
+                {kind === "image" ? "添加图片" : "添加文件"}
+              </button>
+            ))}
+            {onSelectQuickAction && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectQuickAction?.("goal")
+                    setOpen(false)
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
+                >
+                  <TargetIcon className="size-4 shrink-0 text-info" />
+                  <span className="font-medium text-foreground">设定验收目标</span>
+                  <span className="truncate text-muted-foreground">绑定自动化判据</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectQuickAction?.("plan")
+                    setOpen(false)
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/70"
+                >
+                  <ListChecksIcon className="size-4 shrink-0 text-glow" />
+                  <span className="font-medium text-foreground">切换至 Plan 模式</span>
+                  <span className="truncate text-muted-foreground">先拆解任务图</span>
+                </button>
+              </>
+            )}
           </div>
 
           <Separator />
@@ -942,6 +939,7 @@ export function ComposerAddMenu({
               </span>
             </div>
 
+            {!mcpServers.length && <p className="px-2 py-1 text-xs text-muted-foreground">暂无 MCP 工具服务</p>}
             {mcpServers.map((server) => (
               <div
                 key={server.id}
@@ -956,7 +954,7 @@ export function ComposerAddMenu({
                         "absolute -bottom-0.5 -left-0.5 size-2 rounded-full ring-2 ring-popover",
                         server.status === "connected"
                           ? "bg-success"
-                          : "bg-destructive"
+                          : server.status === "error" ? "bg-destructive" : "bg-muted-foreground"
                       )}
                     />
                   </span>
@@ -966,15 +964,15 @@ export function ComposerAddMenu({
                     </span>
                     <span className="truncate text-xs text-muted-foreground tabular-nums">
                       {server.status === "connected"
-                        ? `${server.toolCount} 个工具就绪`
-                        : "连接异常 · 需重连"}
+                        ? (server.toolCount === undefined ? "已连接" : `${server.toolCount} 个工具就绪`)
+                        : server.status === "error" ? "连接异常" : server.status === "connecting" ? "连接中" : "未连接"}
                     </span>
                   </div>
                 </div>
 
                 <Switch
                   size="sm"
-                  disabled={server.status !== "connected"}
+                  disabled={!onToggleMcpServer || server.status !== "connected"}
                   checked={server.status === "connected" && server.enabled}
                   aria-label={`启用 ${server.name}`}
                   onCheckedChange={(checked) =>
@@ -1083,17 +1081,16 @@ export function ComposerPermissionMenu({
 }
 
 /* ============================================================================
- * 6. 模块 5A：右下角「双栏厂商侧轨模型搜索 + 6 档推理强度滑块」 (ComposerModelPicker)
+ * 6. 模块 5A：右下角「双栏厂商侧轨模型搜索 + 模型声明的推理强度」 (ComposerModelPicker)
  * ============================================================================ */
 export interface ComposerModelPickerProps {
   providers?: ComposerModelProvider[]
   modelId?: string
   defaultModelId?: string
   onModelChange?: (modelId: string) => void
-  /** 0~5 对应 EFFORT_LEVELS (Low -> Max) */
-  effort?: number
-  defaultEffort?: number
-  onEffortChange?: (effort: number) => void
+  effort?: string
+  defaultEffort?: string
+  onEffortChange?: (effort: string) => void
 }
 
 function findProviderAndModel(
@@ -1105,18 +1102,18 @@ function findProviderAndModel(
     if (found) return { provider, model: found }
   }
   return {
-    provider: providers[0],
-    model: providers[0]?.models[0],
+    provider: undefined,
+    model: undefined,
   }
 }
 
 export function ComposerModelPicker({
   providers = DEFAULT_MODEL_PROVIDERS,
   modelId,
-  defaultModelId = "anthropic/claude-4.5-sonnet",
+  defaultModelId = providers.find((p) => p.models.length)?.models[0]?.id ?? "",
   onModelChange,
   effort,
-  defaultEffort = 2,
+  defaultEffort = "",
   onEffortChange,
 }: ComposerModelPickerProps) {
   const [open, setOpen] = React.useState(false)
@@ -1133,12 +1130,11 @@ export function ComposerModelPicker({
   const currentEffort = effort ?? internalEffort
   const selected = findProviderAndModel(providers, currentModelId)
   const activeProvider =
-    providers.find((p) => p.id === browsingProviderId) ?? selected.provider
+    providers.find((p) => p.id === browsingProviderId) ?? selected.provider ?? providers[0]
 
   const isSearching = searchQuery !== null
-  const effortLabel =
-    EFFORT_LEVELS[currentEffort] ?? EFFORT_LEVELS[defaultEffort]
-  const isMaxEffort = currentEffort === EFFORT_LEVELS.length - 1
+  const efforts = selected.model?.efforts ?? []
+  const effortLabel = efforts.includes(currentEffort) ? currentEffort : "默认"
 
   React.useEffect(() => {
     if (isSearching) searchInputRef.current?.focus()
@@ -1188,7 +1184,7 @@ export function ComposerModelPicker({
             open && "bg-muted/80 text-foreground"
           )}
         >
-          <ProviderGlyph providerId={selected.provider?.id ?? "anthropic"} />
+          <ProviderGlyph providerId={selected.provider?.id ?? ""} />
           <span className="max-w-36 truncate font-medium text-foreground">
             {selected.model?.name ?? "选择模型"}
           </span>
@@ -1251,7 +1247,7 @@ export function ComposerModelPicker({
           })}
         </div>
 
-        {/* 右栏：顶部搜索切换 + 模型列表 + 选中项二级 Effort 滑块 */}
+        {/* 右栏：顶部搜索切换 + 模型列表 + 选中项二级 Effort 选项 */}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-7 shrink-0 items-center justify-between gap-1.5 border-b px-1.5 pb-1">
             {isSearching ? (
@@ -1317,6 +1313,7 @@ export function ComposerModelPicker({
                       <button
                         type="button"
                         onClick={() => {
+                          setEffortOpen(false)
                           setInternalModel(model.id)
                           onModelChange?.(model.id)
                         }}
@@ -1343,15 +1340,15 @@ export function ComposerModelPicker({
                       </button>
 
                       {/* 选中模型行专属：二级 Effort 推理强度调节器 */}
-                      {checked ? (
+                      {checked && efforts.length > 0 ? (
                         <Popover open={effortOpen} onOpenChange={setEffortOpen}>
                           <PopoverTrigger asChild>
                             <button
                               type="button"
+                              aria-label={`推理强度：${effortLabel}`}
                               className={cn(
                                 "inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full border bg-background px-2 py-0.5 text-xs font-medium transition-colors hover:bg-muted",
-                                isMaxEffort &&
-                                  "border-glow/40 bg-glow/15 text-foreground"
+                                effortOpen && "border-ring"
                               )}
                             >
                               <span>{effortLabel}</span>
@@ -1369,62 +1366,23 @@ export function ComposerModelPicker({
                             sideOffset={8}
                             className="w-64 rounded-2xl p-3"
                           >
-                            <div className="flex flex-col gap-2.5">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="text-muted-foreground">
-                                  推理强度 (Effort)
-                                </span>
-                                <span
-                                  className={cn(
-                                    "font-semibold",
-                                    isMaxEffort ? "text-glow" : "text-foreground"
-                                  )}
-                                >
-                                  {effortLabel}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                <span>Faster 极速</span>
-                                <span>Smarter 深度</span>
-                              </div>
-
-                              {/* 遵循后台动效预算：Max 档采用克制的 --glow 微光轨道与刻度高亮 */}
-                              <div
-                                className={cn(
-                                  "rounded-xl border p-2.5 transition-colors",
-                                  isMaxEffort
-                                    ? "border-glow/40 bg-glow/12"
-                                    : "bg-muted/40"
-                                )}
-                              >
-                                <Slider
-                                  min={0}
-                                  max={EFFORT_LEVELS.length - 1}
-                                  step={1}
-                                  value={[currentEffort]}
-                                  onValueChange={(vals) => {
-                                    const next = vals[0] ?? 0
-                                    setInternalEffort(next)
-                                    onEffortChange?.(next)
+                            <div role="group" aria-label="推理强度" className="flex flex-wrap gap-1">
+                              {efforts.map((level) => (
+                                <Button
+                                  key={level}
+                                  type="button"
+                                  size="xs"
+                                  variant={currentEffort === level ? "secondary" : "ghost"}
+                                  aria-pressed={currentEffort === level}
+                                  onClick={() => {
+                                    setInternalEffort(level)
+                                    onEffortChange?.(level)
+                                    setEffortOpen(false)
                                   }}
-                                />
-                                <div className="mt-2 flex items-center justify-between px-1">
-                                  {EFFORT_LEVELS.map((lvl, idx) => (
-                                    <span
-                                      key={lvl}
-                                      className={cn(
-                                        "h-1.5 w-0.5 rounded-[1px] transition-colors",
-                                        idx <= currentEffort
-                                          ? isMaxEffort
-                                            ? "bg-glow"
-                                            : "bg-primary"
-                                          : "bg-border"
-                                      )}
-                                    />
-                                  ))}
-                                </div>
-                              </div>
+                                >
+                                  {level}
+                                </Button>
+                              ))}
                             </div>
                           </PopoverContent>
                         </Popover>
@@ -1523,7 +1481,8 @@ export interface ComposerPanelProps {
     references: ComposerTriggerSuggestion[]
     permission: ComposerPermissionMode
     modelId: string
-    effort: number
+    effort?: string
+    attachments: ComposerAttachmentItem[]
   }) => void
   onStop?: () => void
   status?: "idle" | "streaming"
@@ -1536,12 +1495,16 @@ export interface ComposerPanelProps {
   /** 56px 附件磁贴列表 */
   attachments?: ComposerAttachmentItem[]
   onRemoveAttachment?: (id: string) => void
-  onAddAttachment?: (kind: ComposerAttachmentKind) => void
+  onAddAttachment?: (kind: "image" | "document") => void
   /** MCP 工具列表 */
   mcpServers?: ComposerMcpServer[]
   onToggleMcpServer?: (serverId: string, enabled: boolean) => void
   /** @ 引用与 / 斜杠候选源 */
   suggestions?: ComposerTriggerSuggestion[]
+  references?: ComposerTriggerSuggestion[]
+  onReferencesChange?: (references: ComposerTriggerSuggestion[]) => void
+  onSelectQuickAction?: ComposerAddMenuProps["onSelectQuickAction"]
+  showPermission?: boolean
   defaultReferences?: ComposerTriggerSuggestion[]
   /** 权限、模型与推理强度受控/初始值 */
   permission?: ComposerPermissionMode
@@ -1551,9 +1514,9 @@ export interface ComposerPanelProps {
   modelId?: string
   defaultModelId?: string
   onModelChange?: (modelId: string) => void
-  effort?: number
-  defaultEffort?: number
-  onEffortChange?: (effort: number) => void
+  effort?: string
+  defaultEffort?: string
+  onEffortChange?: (effort: string) => void
   className?: string
 }
 
@@ -1579,7 +1542,7 @@ export function ComposerPanel({
   onSubmit,
   onStop,
   status = "idle",
-  placeholder = "输入任务指令，输入 @ 引用文件/子智能体，输入 / 唤起工作流技能…",
+  placeholder = "输入任务指令，输入 @ 引用分身或课题，输入 / 唤起工作流技能…",
   statusTab,
   folders,
   contextPercent = 57,
@@ -1590,21 +1553,25 @@ export function ComposerPanel({
   mcpServers,
   onToggleMcpServer,
   suggestions = DEFAULT_TRIGGER_SUGGESTIONS,
+  references: controlledReferences,
+  onReferencesChange,
+  onSelectQuickAction,
+  showPermission = true,
   defaultReferences = [],
   permission,
   defaultPermission = "auto",
   onPermissionChange,
   providers = DEFAULT_MODEL_PROVIDERS,
   modelId,
-  defaultModelId = "anthropic/claude-4.5-sonnet",
+  defaultModelId = providers.find((p) => p.models.length)?.models[0]?.id ?? "",
   onModelChange,
   effort,
-  defaultEffort = 2,
+  defaultEffort = "",
   onEffortChange,
   className,
 }: ComposerPanelProps) {
   const [internalText, setInternalText] = React.useState(defaultValue)
-  const [references, setReferences] =
+  const [internalReferences, setInternalReferences] =
     React.useState<ComposerTriggerSuggestion[]>(defaultReferences)
   const [internalPermission, setInternalPermission] =
     React.useState<ComposerPermissionMode>(defaultPermission)
@@ -1622,9 +1589,15 @@ export function ComposerPanel({
   const textareaRef = React.useRef<HTMLTextAreaElement>(null)
 
   const text = value ?? internalText
+  const references = controlledReferences ?? internalReferences
+  function updateReferences(next: ComposerTriggerSuggestion[]) {
+    if (controlledReferences === undefined) setInternalReferences(next)
+    onReferencesChange?.(next)
+  }
   const activePermission = permission ?? internalPermission
   const activeModelId = modelId ?? internalModel
   const activeEffort = effort ?? internalEffort
+  const selectedModel = findProviderAndModel(providers, activeModelId).model
   const isStreaming = status === "streaming"
   const canSend =
     (text.trim().length > 0 ||
@@ -1666,9 +1639,7 @@ export function ComposerPanel({
     if (!triggerMatch) return
     const nextText =
       text.slice(0, triggerMatch.start) + text.slice(triggerMatch.end)
-    setReferences((prev) =>
-      prev.some((r) => r.id === item.id) ? prev : [...prev, item]
-    )
+    if (!references.some((r) => r.id === item.id)) updateReferences([...references, item])
     setTriggerMatch(null)
     updateText(nextText.trimStart(), triggerMatch.start)
     requestAnimationFrame(() => textareaRef.current?.focus())
@@ -1681,7 +1652,8 @@ export function ComposerPanel({
       references,
       permission: activePermission,
       modelId: activeModelId,
-      effort: activeEffort,
+      attachments,
+      ...(selectedModel?.efforts?.includes(activeEffort) ? { effort: activeEffort } : {}),
     })
     if (value === undefined) setInternalText("")
     setTriggerMatch(null)
@@ -1740,12 +1712,12 @@ export function ComposerPanel({
           <div className="flex items-center justify-between px-2 py-1 text-xs text-muted-foreground">
             <span>
               {triggerMatch.trigger === "@"
-                ? "选择关联文件或子智能体"
+                ? "选择引用"
                 : "选择斜杠工作流技能"}
             </span>
             <Kbd>↵</Kbd>
           </div>
-          <div className="flex flex-col gap-0.5">
+          <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto">
             {matchedSuggestions.map((item, idx) => {
               const active = idx === activeIndex
               return (
@@ -1754,10 +1726,8 @@ export function ComposerPanel({
                   type="button"
                   role="option"
                   aria-selected={active}
-                  onMouseDown={(e) => {
-                    e.preventDefault()
-                    pickSuggestion(item)
-                  }}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => pickSuggestion(item)}
                   className={cn(
                     "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors",
                     active ? "bg-accent text-accent-foreground" : "hover:bg-muted/60"
@@ -1766,6 +1736,8 @@ export function ComposerPanel({
                   <span className="flex min-w-0 items-center gap-2">
                     {item.kind === "command" ? (
                       <SlashIcon className="size-3.5 shrink-0 text-glow" />
+                    ) : item.kind === "topic" ? (
+                      <FolderIcon className="size-3.5 shrink-0 text-muted-foreground" />
                     ) : item.kind === "agent" ? (
                       <BotIcon className="size-3.5 shrink-0 text-info" />
                     ) : (
@@ -1835,9 +1807,7 @@ export function ComposerPanel({
                   type="button"
                   aria-label={`移除引用 ${refItem.label}`}
                   onClick={() =>
-                    setReferences((prev) =>
-                      prev.filter((r) => r.id !== refItem.id)
-                    )
+                    updateReferences(references.filter((r) => r.id !== refItem.id))
                   }
                   className="ml-0.5 cursor-pointer rounded-full p-0.5 text-muted-foreground hover:bg-background hover:text-foreground"
                 >
@@ -1878,29 +1848,21 @@ export function ComposerPanel({
               {...(onAddAttachment ? { onAddAttachment } : {})}
               {...(mcpServers ? { mcpServers } : {})}
               {...(onToggleMcpServer ? { onToggleMcpServer } : {})}
-              onSelectQuickAction={(action) => {
-                if (action === "plan") {
-                  setInternalPermission("plan")
-                  onPermissionChange?.("plan")
-                } else if (action === "goal") {
-                  const goalCmd = suggestions.find((s) => s.id === "cmd-plan")
-                  if (goalCmd && !references.some((r) => r.id === goalCmd.id)) {
-                    setReferences((prev) => [...prev, goalCmd])
-                  }
-                }
-              }}
+              {...(onSelectQuickAction ? { onSelectQuickAction } : {})}
             />
 
-            <ComposerPermissionMenu
-              value={activePermission}
-              onChange={(mode) => {
-                setInternalPermission(mode)
-                onPermissionChange?.(mode)
-              }}
-            />
+            {showPermission && (
+              <ComposerPermissionMenu
+                value={activePermission}
+                onChange={(mode) => {
+                  setInternalPermission(mode)
+                  onPermissionChange?.(mode)
+                }}
+              />
+            )}
           </div>
 
-          {/* 右下：双栏模型路由/Effort 滑块 + 语音声波 + 发送/终止三态钮 */}
+          {/* 右下：双栏模型路由/Effort 选项 + 发送/终止 */}
           <div className="flex items-center gap-2">
             <ComposerModelPicker
               providers={providers}
@@ -1915,8 +1877,6 @@ export function ComposerPanel({
                 onEffortChange?.(next)
               }}
             />
-
-            <ComposerMicButton />
 
             {isStreaming ? (
               <Button

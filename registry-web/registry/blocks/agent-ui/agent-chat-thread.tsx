@@ -11,6 +11,7 @@ import {
   FileCode2Icon,
   FileSpreadsheetIcon,
   FileTextIcon,
+  ImageIcon,
   RotateCcwIcon,
   SparklesIcon,
   ThumbsDownIcon,
@@ -96,8 +97,48 @@ export interface AgentAttachmentPart {
     id: string
     name: string
     meta: string
-    kind?: "code" | "sheet" | "doc"
+    kind?: "code" | "sheet" | "doc" | "image" | "file"
   }>
+}
+
+export interface AgentContextInjectionPart {
+  type: "context-injection"
+  source: string
+  form: string
+  summary: string
+  details: string[]
+}
+
+function ThreadAttachments({ files }: Pick<AgentAttachmentPart, "files">) {
+  if (!files.length) return null
+  return (
+    <AttachmentGroup>
+      {files.map((file) => {
+        const Icon = file.kind === "image" ? ImageIcon : file.kind === "sheet" ? FileSpreadsheetIcon : file.kind === "code" ? FileCode2Icon : FileTextIcon
+        return (
+          <Attachment key={file.id} size="xs">
+            <AttachmentMedia><Icon aria-hidden /></AttachmentMedia>
+            <AttachmentContent>
+              <AttachmentTitle>{file.name}</AttachmentTitle>
+              <AttachmentDescription>{file.meta}</AttachmentDescription>
+            </AttachmentContent>
+          </Attachment>
+        )
+      })}
+    </AttachmentGroup>
+  )
+}
+
+function ContextInjection({ part }: { part: AgentContextInjectionPart }) {
+  return (
+    <details data-slot="context-injection" className="min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs">
+      <summary className="cursor-pointer break-words font-medium">{part.summary}</summary>
+      <p className="mt-2 break-words text-muted-foreground">{part.source} · {part.form}</p>
+      {part.details.length > 0 && <ul className="mt-1 list-disc space-y-1 pl-4">
+        {part.details.map((detail, index) => <li key={index} className="whitespace-pre-wrap break-words">{detail}</li>)}
+      </ul>}
+    </details>
+  )
 }
 
 export interface AgentReasoningPart {
@@ -124,6 +165,7 @@ export interface AgentToolCallPart {
   id: string
   toolName: string
   title?: string
+  approvalId?: string
   status: ToolCallStatus
   duration?: string
   filePath?: string
@@ -184,6 +226,7 @@ export interface AgentLiteratureToolPart {
 }
 
 export type AgentMessagePart =
+  | AgentContextInjectionPart
   | AgentAttachmentPart
   | AgentReasoningPart
   | AgentTaskListPart
@@ -215,13 +258,17 @@ export interface AgentThreadMessage {
 }
 
 export interface AgentChatThreadProps {
+  errorBanner?: string | null
+  hasMoreBefore?: boolean
+  loadingBefore?: boolean
+  onLoadBefore?: () => void | Promise<void>
   messages: AgentThreadMessage[]
   /** 当整轮处于刚提交等待首包时的底部状态文案 */
   pendingLabel?: string | null
   /** 工具审批回调 */
   onToolDecision?: (
     messageId: string,
-    toolCallId: string,
+    approvalId: string,
     decision: ToolCallDecision
   ) => void
   /** 重新生成某条 AI 回复 */
@@ -238,6 +285,7 @@ export interface AgentChatThreadProps {
   onOpenCitation?: (citation: CitationAnchorItem) => void
   /** 点击文献工具卡中的论文标题 */
   onSelectPaper?: (paperId: string) => void
+  onOpenSource?: (sourceId: string) => void
   /** 点击正文中 [标题](werden:...) 或内联 `werden:...` 协议链接 */
   onActivateLink?: (href: string) => void
   className?: string
@@ -484,8 +532,43 @@ function collectAssistantPlainText(parts: AgentMessagePart[]): string {
     .join("\n\n")
 }
 
+type HistoryBoundaryProps = {
+  viewportRef: React.RefObject<HTMLDivElement | null>
+  messages: AgentThreadMessage[]
+  children: React.ReactNode
+}
+
+// Capture immediately before React mutates the DOM, not when the request starts:
+// a reader may continue scrolling while a history page is in flight.
+class HistoryBoundary extends React.Component<HistoryBoundaryProps> {
+  getSnapshotBeforeUpdate(previous: HistoryBoundaryProps) {
+    const viewport = this.props.viewportRef.current
+    const first = previous.messages[0]?.id
+    if (!viewport || !first || this.props.messages[0]?.id === first ||
+        !this.props.messages.some(message => message.id === first)) return null
+    const top = viewport.getBoundingClientRect().top
+    const node = Array.from(viewport.querySelectorAll<HTMLElement>("[data-message-id]"))
+      .find(item => item.getBoundingClientRect().bottom > top)
+    return node ? { node, offset: node.getBoundingClientRect().top - top } : null
+  }
+
+  componentDidUpdate(_props: HistoryBoundaryProps, _state: unknown, saved: ReturnType<HistoryBoundary["getSnapshotBeforeUpdate"]>) {
+    const viewport = this.props.viewportRef.current
+    if (!saved || !viewport?.contains(saved.node)) return
+    viewport.scrollTop += saved.node.getBoundingClientRect().top - viewport.getBoundingClientRect().top - saved.offset
+    // Synchronize the scroller's stick-to-bottom flag before its ResizeObserver.
+    viewport.dispatchEvent(new Event("scroll"))
+  }
+
+  render() { return this.props.children }
+}
+
 export function AgentChatThread({
   messages,
+  hasMoreBefore,
+  loadingBefore,
+  onLoadBefore,
+  errorBanner,
   pendingLabel,
   onToolDecision,
   onRegenerate,
@@ -495,22 +578,42 @@ export function AgentChatThread({
   onLocateSubagentNode,
   onOpenCitation,
   onSelectPaper,
+  onOpenSource,
   onActivateLink,
   className,
   viewportClassName,
 }: AgentChatThreadProps) {
+  const viewportRef = React.useRef<HTMLDivElement>(null)
+  const request = React.useRef(false)
+
+  function loadBefore() {
+    if (!onLoadBefore || !hasMoreBefore || loadingBefore || request.current) return
+    request.current = true
+    // The host owns failure reporting via errorBanner and may retry the same cursor.
+    Promise.resolve().then(onLoadBefore).catch(() => {}).finally(() => { request.current = false })
+  }
+
   return (
     <div
       data-slot="block-agent-chat-thread"
       className={cn("flex h-full min-h-0 w-full flex-col", className)}
     >
+      {errorBanner && <div role="alert" data-slot="thread-error-banner" className="break-words rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{errorBanner}</div>}
       <MessageScroller className="flex-1">
-        <MessageScrollerViewport className={cn("px-4 pt-5 pb-12", viewportClassName)}>
+        <MessageScrollerViewport ref={viewportRef} onScroll={(event) => {
+          if (event.currentTarget.scrollTop <= 24) loadBefore()
+        }} className={cn("px-4 pt-5 pb-12", viewportClassName)}>
+          <HistoryBoundary viewportRef={viewportRef} messages={messages}>
           <MessageScrollerContent className="mx-auto w-full max-w-3xl gap-6">
+            {hasMoreBefore && onLoadBefore && <div className="flex justify-center">
+              <Button type="button" variant="ghost" size="sm" disabled={loadingBefore} onClick={loadBefore}>
+                {loadingBefore ? "正在加载历史消息…" : "加载更早的消息"}
+              </Button>
+            </div>}
             {messages.map((msg) => {
               if (msg.role === "marker") {
                 return (
-                  <MessageScrollerItem key={msg.id}>
+                  <MessageScrollerItem key={msg.id} data-message-id={msg.id}>
                     <Marker variant="separator">
                       <MarkerIcon>
                         <SparklesIcon />
@@ -525,7 +628,7 @@ export function AgentChatThread({
 
               if (msg.role === "user") {
                 return (
-                  <MessageScrollerItem key={msg.id} scrollAnchor>
+                  <MessageScrollerItem key={msg.id} data-message-id={msg.id} scrollAnchor>
                     <Message align="end">
                       <MessageContent>
                         {msg.mode === "steer" || msg.mode === "queue" ? (
@@ -540,29 +643,10 @@ export function AgentChatThread({
                         ) : null}
                         {msg.parts.map((part, idx) => {
                           if (part.type === "attachment") {
-                            return (
-                              <AttachmentGroup key={idx}>
-                                {part.files.map((f) => (
-                                  <Attachment key={f.id} size="xs">
-                                    <AttachmentMedia>
-                                      {f.kind === "sheet" ? (
-                                        <FileSpreadsheetIcon />
-                                      ) : f.kind === "code" ? (
-                                        <FileCode2Icon />
-                                      ) : (
-                                        <FileTextIcon />
-                                      )}
-                                    </AttachmentMedia>
-                                    <AttachmentContent>
-                                      <AttachmentTitle>{f.name}</AttachmentTitle>
-                                      <AttachmentDescription>
-                                        {f.meta}
-                                      </AttachmentDescription>
-                                    </AttachmentContent>
-                                  </Attachment>
-                                ))}
-                              </AttachmentGroup>
-                            )
+                            return <ThreadAttachments key={idx} files={part.files} />
+                          }
+                          if (part.type === "context-injection") {
+                            return <ContextInjection key={idx} part={part} />
                           }
                           if (part.type === "text") {
                             return (
@@ -592,7 +676,7 @@ export function AgentChatThread({
                 )
 
               return (
-                <MessageScrollerItem key={msg.id}>
+                <MessageScrollerItem key={msg.id} data-message-id={msg.id}>
                   <Message align="start">
                     <MessageAvatar className="self-start">
                       <Avatar className="size-7">
@@ -677,10 +761,10 @@ export function AgentChatThread({
                                 {...(part.defaultOpen === undefined
                                   ? {}
                                   : { defaultOpen: part.defaultOpen })}
-                                {...(onToolDecision
+                                {...(onToolDecision && part.approvalId?.trim() && part.status === "approval-requested"
                                   ? {
                                       onDecision: (decision: ToolCallDecision) =>
-                                        onToolDecision(msg.id, part.id, decision),
+                                        onToolDecision(msg.id, part.approvalId!, decision),
                                     }
                                   : {})}
                               />
@@ -694,6 +778,8 @@ export function AgentChatThread({
                                   ? { defaultOpen: part.defaultOpen }
                                   : {})}
                                 {...(onSelectPaper ? { onSelectPaper } : {})}
+                                {...(onOpenSource ? { onOpenSource } : {})}
+                                {...(onToolDecision ? { onDecision: (id: string, decision: ToolCallDecision) => onToolDecision(msg.id, id, decision) } : {})}
                               />
                             )
                           case "subagent-dispatch":
@@ -743,7 +829,9 @@ export function AgentChatThread({
                               />
                             )
                           case "attachment":
-                            return null
+                            return <ThreadAttachments key={idx} files={part.files} />
+                          case "context-injection":
+                            return <ContextInjection key={idx} part={part} />
                           default: {
                             const unhandled: never = part
                             return unhandled
@@ -806,6 +894,7 @@ export function AgentChatThread({
               </MessageScrollerItem>
             )}
           </MessageScrollerContent>
+          </HistoryBoundary>
         </MessageScrollerViewport>
 
         <MessageScrollerButton />

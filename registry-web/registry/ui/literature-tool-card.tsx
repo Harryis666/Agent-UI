@@ -17,14 +17,17 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/registry/ui/collapsible"
+import { Button } from "@/registry/ui/button"
+import type { ToolCallDecision } from "@/registry/ui/tool-call-card"
 import { Spinner } from "@/registry/ui/spinner"
 
 export type LiteratureToolVariant = "search" | "parse" | "read" | "audit"
 
-export type LiteratureToolStatus = "running" | "completed" | "error"
+export type LiteratureToolStatus = "waiting_approval" | "running" | "completed" | "error"
 
 export interface LiteratureSearchHitPreview {
-  paperId: string
+  paperId?: string
+  sourceId?: string
   title: string
   year?: number
   venue?: string
@@ -42,6 +45,7 @@ export interface LiteratureToolMeta {
   variant: LiteratureToolVariant
   toolName: string
   title: string
+  approvalId?: string
   status: LiteratureToolStatus
   duration?: string
   degraded?: boolean
@@ -67,6 +71,8 @@ export interface LiteratureToolMeta {
 export interface LiteratureToolCardProps {
   meta: LiteratureToolMeta
   defaultOpen?: boolean
+  onDecision?: (approvalId: string, decision: ToolCallDecision) => void
+  onOpenSource?: (sourceId: string) => void
   onSelectPaper?: (paperId: string) => void
   className?: string
 }
@@ -85,6 +91,7 @@ const ENGINE_BADGE = {
 } as const
 
 function summaryPill(meta: LiteratureToolMeta): string | null {
+  if (meta.status === "waiting_approval") return "等待审批"
   if (meta.status === "running") return "执行中"
   if (meta.status === "error") return "调用失败"
   switch (meta.variant) {
@@ -106,11 +113,14 @@ function LiteratureToolCard({
   meta,
   defaultOpen,
   onSelectPaper,
+  onOpenSource,
+  onDecision,
   className,
 }: LiteratureToolCardProps) {
   const [open, setOpen] = React.useState(
     defaultOpen ?? (meta.status === "error" || (meta.issues?.length ?? 0) > 0)
   )
+  const approvalId = meta.status === "waiting_approval" && meta.approvalId?.trim() ? meta.approvalId : null
   const Icon = VARIANT_ICON[meta.variant]
   const pill = summaryPill(meta)
   const passRatio =
@@ -179,7 +189,9 @@ function LiteratureToolCard({
                 "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
                 meta.status === "error"
                   ? "bg-destructive/15 text-destructive"
-                  : meta.status === "running"
+                  : meta.status === "waiting_approval"
+                    ? "bg-warning/15 text-warning"
+                    : meta.status === "running"
                     ? "bg-info/15 text-info"
                     : "bg-success/12 text-success"
               )}
@@ -207,6 +219,12 @@ function LiteratureToolCard({
         </span>
       </CollapsibleTrigger>
 
+      {approvalId && onDecision && (
+        <div data-slot="literature-approval" className="flex flex-wrap justify-end gap-2 border-t border-border px-3 py-2">
+          <Button type="button" size="xs" variant="outline" onClick={() => onDecision(approvalId, "deny")}>拒绝</Button>
+          <Button type="button" size="xs" onClick={() => onDecision(approvalId, "allow-once")}>允许一次</Button>
+        </div>
+      )}
       <CollapsibleContent className="border-t border-border/60 bg-muted/25 px-3.5 py-3">
         <div className="flex flex-col gap-2.5 text-xs">
           {meta.degraded && meta.degradedReason ? (
@@ -233,14 +251,18 @@ function LiteratureToolCard({
 
           {meta.variant === "search" && meta.hits && meta.hits.length > 0 ? (
             <ul className="flex flex-col gap-1.5">
-              {meta.hits.map((hit) => (
-                <li key={hit.paperId} className="list-none">
+              {meta.hits.map((hit, index) => {
+                const { paperId, sourceId } = hit
+                const activate = paperId && onSelectPaper ? () => onSelectPaper(paperId)
+                  : !paperId && sourceId && onOpenSource ? () => onOpenSource(sourceId) : null
+                return (
+                <li key={paperId ? `paper-${paperId}` : sourceId ? `source-${sourceId}` : index} className="list-none">
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-card px-2.5 py-2">
                     <div className="min-w-0 flex-1">
-                      {onSelectPaper ? (
+                      {activate ? (
                         <button
                           type="button"
-                          onClick={() => onSelectPaper(hit.paperId)}
+                          onClick={activate}
                           className="block w-full cursor-pointer truncate text-left font-medium text-card-foreground hover:text-primary"
                         >
                           {hit.title}
@@ -268,7 +290,8 @@ function LiteratureToolCard({
                     </span>
                   </div>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           ) : null}
 

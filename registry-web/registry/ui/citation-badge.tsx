@@ -18,6 +18,7 @@ import {
 } from "@/registry/ui/popover"
 
 export type CitationVerificationState =
+  | "located"
   | "verified"
   | "stale"
   | "abstract_only"
@@ -61,8 +62,14 @@ const STATE_META: Record<
     Icon: typeof CheckCircle2Icon
   }
 > = {
+  located: {
+    label: "原文已定位",
+    pillClass: "border-info/35 bg-info/10 text-foreground hover:bg-info/18",
+    statusClass: "bg-info/15 text-info",
+    Icon: QuoteIcon,
+  },
   verified: {
-    label: "已核实原文",
+    label: "结论已核实",
     pillClass:
       "border-success/35 bg-success/10 text-foreground hover:bg-success/18",
     statusClass: "bg-success/15 text-success",

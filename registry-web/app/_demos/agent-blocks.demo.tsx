@@ -40,7 +40,6 @@ import {
   ComposerPanel,
   DEFAULT_MCP_SERVERS,
   DEFAULT_TRIGGER_SUGGESTIONS,
-  EFFORT_LEVELS,
   type ComposerAttachmentItem as PanelAttachmentItem,
   type ComposerMcpServer,
   type ComposerPermissionMode,
@@ -335,7 +334,7 @@ function ComposerPanelInteractive() {
   const [permission, setPermission] =
     React.useState<ComposerPermissionMode>("auto")
   const [modelId, setModelId] = React.useState("anthropic/claude-4.5-sonnet")
-  const [effort, setEffort] = React.useState(2)
+  const [effort, setEffort] = React.useState("medium")
   const [mcpServers, setMcpServers] =
     React.useState<ComposerMcpServer[]>(DEFAULT_MCP_SERVERS)
   const [attachments, setAttachments] = React.useState<PanelAttachmentItem[]>([
@@ -372,7 +371,7 @@ function ComposerPanelInteractive() {
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           试着在输入框键入 <code>@</code> 或 <code>/</code>，或点开左下角{" "}
-          <code>+</code> 开关 MCP、右下角切换厂商与 Effort 滑块：
+          <code>+</code> 开关 MCP、右下角切换模型并选择它支持的推理强度：
         </span>
         <div className="flex items-center gap-1.5">
           <Button variant="outline" size="xs" onClick={simulateUpload}>
@@ -426,7 +425,7 @@ function ComposerPanelInteractive() {
         onSubmit={(payload) => {
           setStatus("streaming")
           setLastSubmitSummary(
-            `已发送 [${payload.permission.toUpperCase()} · ${payload.modelId} · Effort=${EFFORT_LEVELS[payload.effort]}] 引用 ${payload.references.length} 项：${payload.text || "(仅附件/引用)"}`
+            `已发送 [${payload.permission.toUpperCase()} · ${payload.modelId} · Effort=${payload.effort ?? "默认"}] 引用 ${payload.references.length} 项：${payload.text || "(仅附件/引用)"}`
           )
         }}
         onStop={() => setStatus("idle")}
@@ -955,7 +954,7 @@ import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
     registryName: "block-composer-panel",
     sourcePath: "registry-web/registry/blocks/agent-ui/composer-panel.tsx",
     description:
-      "融合 composer-panel 与 dashboard MCP 工具管理精髓：顶部环境状态耳标（分支/目录切换/上下文水位环）+ 56px 顺时针进度环附件条 + @ / 悬浮菜单 + MCP 即时开关 + 4 档权限 + 双栏厂商轨模型搜索与 6 档 Effort 滑块 + 语音声波/流式终止三态钮。",
+      "融合 composer-panel 与 dashboard MCP 工具管理精髓：顶部环境状态耳标（分支/目录切换/上下文水位环）+ 56px 顺时针进度环附件条 + @ / 悬浮菜单 + MCP 即时开关 + 4 档权限 + 双栏厂商轨模型搜索与按模型提供的推理强度选项 + 发送/停止生成按钮。",
     keywords:
       "composer panel prompt input ai chat model picker effort mcp permission attachment 输入框 对话舱 模型选择 权限 附件",
     usageSnippet: `import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"

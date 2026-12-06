@@ -313,7 +313,7 @@ export function AgentTemplate({ className }: { className?: string }) {
   const [status, setStatus] = React.useState<"idle" | "streaming">("idle")
   const [permission, setPermission] = React.useState<ComposerPermissionMode>("auto")
   const [modelId, setModelId] = React.useState("anthropic/claude-4.5-sonnet")
-  const [effort, setEffort] = React.useState(2)
+  const [effort, setEffort] = React.useState("medium")
   const [mcpServers, setMcpServers] =
     React.useState<ComposerMcpServer[]>(DEFAULT_MCP_SERVERS)
   const [attachments, setAttachments] = React.useState<ComposerAttachmentItem[]>([])

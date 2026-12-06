@@ -1271,8 +1271,10 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "button",
         "collapsible",
         "spinner",
+        "tool-call-card",
         "utils"
       ],
       "files": [
@@ -2788,7 +2790,6 @@
         "popover",
         "scroll-area",
         "separator",
-        "slider",
         "switch",
         "tooltip",
         "use-motion-config",
@@ -2940,7 +2941,9 @@
       "registryDependencies": [
         "block-research-types",
         "button",
+        "citation-badge",
         "empty",
+        "markdown-view",
         "utils"
       ],
       "files": [
