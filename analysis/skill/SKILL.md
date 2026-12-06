@@ -18,7 +18,7 @@ description: 自研 Shadcn UI v4 + 多皮肤主题 + 智能体与动效组件库
 | **写复杂筛选表格 / 图表可视化 / 数据字典** | [`references/04-data-driven-and-charts.md`](./references/04-data-driven-and-charts.md) | Zod + 枚举字典三分离、TanStack Table v9 `tableFeatures`、`ChartConfig` 动态 `--color-*` 绑定 |
 | **接入外部动效组件 / 控制页面动效克制** | [`references/05-motion-guidelines.md`](./references/05-motion-guidelines.md) | 零重绘聚光灯、`useTokenRgb` WebGL 取色桥接、`useMotionConfig` 离屏暂停与三大场景动效预算上限 |
 | **做科研详情页 / 论文引用胶囊** | [`references/07-research-detail-and-citations.md`](./references/07-research-detail-and-citations.md) | 调研与论文详情的第一版结构，以及行级引用一点就滚到解析稿原文 |
-| **做写论文界面** | [`references/08-manuscript-writing-surface.md`](./references/08-manuscript-writing-surface.md) | 写作这一屏只有左侧章节和中间只读正文，引用胶囊跳到已读论文的那一行 |
+| **做写论文界面** | [`references/08-manuscript-writing-surface.md`](./references/08-manuscript-writing-surface.md) | 故事线、选刊、写作三阶段。写作屏只有左侧章节和中间只读正文 |
 
 ---
 
