@@ -3375,6 +3375,45 @@
           "target": "components/blocks/agent-ui/workspace/workspace-data.ts"
         }
       ]
+    },
+    {
+      "name": "block-research-run-log",
+      "type": "registry:block",
+      "title": "block-research-run-log",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-run-log.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-run-log.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-research-office",
+      "type": "registry:block",
+      "title": "block-research-office",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "portal-container",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-office.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-office.tsx"
+        }
+      ]
     }
   ]
 }
