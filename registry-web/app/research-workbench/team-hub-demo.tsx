@@ -7,90 +7,104 @@ import {
   type HubAction,
   type HubCreation,
   type HubDraft,
+  type HubPendingRun,
   type HubPlugin,
   type HubRun,
   type HubRuntime,
   type HubSkill,
 } from "@/registry/blocks/agent-ui/research-workbench/research-agent-hub"
-import { Button } from "@/registry/ui/button"
+import {
+  ResearchOffice,
+  type OfficeAgent,
+  type OfficeManifest,
+} from "@/registry/blocks/agent-ui/research-workbench/research-office"
+import {
+  ResearchRunLog,
+  type ResearchRunLogEvent,
+} from "@/registry/blocks/agent-ui/research-workbench/research-run-log"
 
 const runtimes: HubRuntime[] = [
-  { id: "dsh-native", label: "DSH 原生", available: true },
+  { id: "dsh-native", label: "DSH 原生会话", available: true },
   {
     id: "claude-code",
-    label: "Claude Code",
+    label: "Claude Code CLI",
     available: false,
-    reason: "演示环境未登录",
+    reason: "未检测到本机登录态",
   },
   {
     id: "codex",
-    label: "Codex",
+    label: "Codex CLI",
     available: false,
-    reason: "演示环境未安装 CLI",
+    reason: "未安装本地可执行文件",
   },
 ]
+
 const skills: HubSkill[] = [
   {
     id: "research-lookup",
     label: "research-lookup",
-    description: "按主题检索研究论文和公开资料。",
+    description: "检索 OpenAlex、Crossref 与 arXiv 公开文献并汇总题录。",
     category: "文献",
     tags: ["检索", "search"],
   },
   {
     id: "citation-audit",
     label: "citation-audit",
-    description: "将论点与原文页码逐条核对。",
+    description: "将每条学术论点与原文页码、版面块锚点逐条核对。",
     category: "文献",
     tags: ["引用", "出处"],
   },
   {
     id: "unit-check",
     label: "unit-check",
-    description: "核对物理公式中的单位与量纲。",
+    description: "核对气动与传热公式中的物理量单位与量纲。",
     category: "物理",
     dependencies: ["pint"],
     missingDependencies: ["pint"],
   },
 ]
+
 const plugins: HubPlugin[] = [
   {
     id: "werden-literature",
     label: "werden-literature",
-    description: "检索文献与来源审计",
+    description: "多源文献检索、MinerU/PDF.js 解析与出处审计",
     kind: "plugin",
     status: "ready",
   },
   {
     id: "local-rag",
     label: "local-rag",
-    description: "本地索引检索",
+    description: "本地全文与向量混合索引检索",
     kind: "mcp",
     status: "missing-key",
   },
   {
     id: "experiment-index",
     label: "experiment-index",
-    description: "实验归档",
+    description: "CFD 算例与风洞工况归档连接器",
     kind: "mcp",
     status: "offline",
   },
 ]
+
 const literature: HubAgent = {
   id: "werden-literature",
   name: "文献情报",
-  role: "文献检索与出处审计",
+  role: "多源文献检索与出处审计",
   kind: "builtin",
   runtime: "dsh-native",
   prompt:
-    "你是严谨的文献情报专家。每条学术结论都要回溯到具体文献及原文页码，分别标注直接证据与推论。",
-  skills: ["research-lookup"],
+    "你是严谨的文献情报专家。每条学术结论都要回溯到具体文献及原文页码，分别标注直接证据、摘要级线索与待核实推论。",
+  skills: ["research-lookup", "citation-audit"],
   plugins: ["werden-literature", "local-rag"],
   permissions: { "werden-literature": "allow", "local-rag": "ask" },
   revision: 4,
   tone: 2,
+  status: "running",
   stats: { tokens: 334000, tasks: 49, demo: true },
 }
+
 const blank: HubAgent = {
   id: "",
   name: "",
@@ -103,50 +117,115 @@ const blank: HubAgent = {
   permissions: {},
   revision: 1,
 }
-const initial: HubAgent[] = [
+
+const initialAgents: HubAgent[] = [
   literature,
+  {
+    ...blank,
+    id: "werden-supervisor",
+    name: "小准 · 课题总控",
+    role: "跨课题统筹派活与证据汇总",
+    kind: "builtin",
+    prompt: "统筹拆解用户研究问题，按需派发给文献、实验与写作分身，并在回合末尾校验出处锚点。",
+    skills: ["citation-audit"],
+    plugins: ["werden-literature"],
+    permissions: { "werden-literature": "allow" },
+    revision: 2,
+    tone: 1,
+    status: "idle",
+  },
   {
     ...blank,
     id: "werden-design",
     name: "实验设计",
-    role: "实验方案与量纲核验",
+    role: "对照矩阵与量纲核验",
     kind: "builtin",
-    prompt: "设计可重复的实验，列出变量和验证标准。",
+    prompt: "设计可复现的数值与风洞对照实验，明确自变量、边界条件与证伪判据。",
+    skills: ["unit-check"],
+    revision: 2,
     tone: 3,
-    status: "running",
+    status: "waiting_approval",
   },
   {
     ...blank,
     id: "codex-lab",
-    name: "Codex 实验助手",
-    role: "数值实验与脚本",
+    name: "Codex 算例助手",
+    role: "外部网格与后处理脚本",
     kind: "external",
     runtime: "codex",
+    prompt: "在受控沙盒内编写参数化前缘半径生成与热流曲线拟合脚本。",
+    permissionsMapped: false,
     tone: 4,
+    status: "idle",
   },
   {
     ...blank,
     id: "aero-notes",
-    name: "气动笔记",
-    role: "整理课题笔记",
+    name: "气动读书笔记",
+    role: "整理课题组周报与公式卡片",
+    kind: "custom",
+    prompt: "将精读后的论文整理为统一符号表的中文读书卡片，保留全部页码锚点。",
+    skills: ["citation-audit"],
     tone: 5,
+    status: "idle",
   },
 ]
+
 const runs: HubRun[] = [
   {
-    id: "review",
-    date: "12/05",
-    title: "乘波体前缘热流文献调研",
+    id: "run-survey-01",
+    date: "12/06",
+    title: "乘波体前缘热流与升阻比权衡文献调研",
     action: "conversation",
   },
-  { id: "audit", date: "12/04", title: "核对引用的页级锚点", action: "log" },
+  {
+    id: "run-audit-02",
+    date: "12/05",
+    title: "核对 3 篇高超声速论文页级锚点",
+    action: "log",
+  },
+]
+
+const OFFICE_MANIFEST: OfficeManifest = {
+  width: 720,
+  height: 440,
+  desks: [
+    { id: "desk-1", x: 18, y: 26, agentId: "werden-supervisor" },
+    { id: "desk-2", x: 50, y: 26, agentId: "werden-literature" },
+    { id: "desk-3", x: 82, y: 26, agentId: "werden-design" },
+    { id: "desk-4", x: 18, y: 60, agentId: "codex-lab" },
+    { id: "desk-5", x: 50, y: 60, agentId: "aero-notes" },
+    { id: "desk-6", x: 82, y: 60 },
+  ],
+  restArea: { x: 50, y: 88 },
+}
+
+const DEMO_LOG_EVENTS: ResearchRunLogEvent[] = [
+  {
+    at: "10:42:08",
+    stream: "stdout",
+    toolName: "werden_lit_search",
+    text: "检索 \"waverider blunted leading edge aerothermal L/D\" → OpenAlex 8 篇，arXiv 4 篇（Semantic Scholar 429 已显式降级）。",
+  },
+  {
+    at: "10:42:12",
+    stream: "stdout",
+    toolName: "werden_paper_parse",
+    text: "MinerU 版面精排完成：Anderson_2024_JSR.pdf（共 12 页，生成 38 处坐标级锚点）。",
+  },
+  {
+    at: "10:42:16",
+    stream: "stdout",
+    toolName: "werden_evidence_audit",
+    text: "综述草稿审计通过：3 / 3 条核心结论均绑定 verified 锚点。",
+  },
 ]
 
 function downloadAgent(a: HubAgent) {
   const { prompt, ...metadata } = a
   const content = `---\n${JSON.stringify(metadata, null, 2)}\n---\n\n${prompt}\n`
   const url = URL.createObjectURL(
-    new Blob([content], { type: "text/markdown;charset=utf-8" }),
+    new Blob([content], { type: "text/markdown;charset=utf-8" })
   )
   const link = document.createElement("a")
   link.href = url
@@ -154,32 +233,59 @@ function downloadAgent(a: HubAgent) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-export function TeamHubDemo() {
-  const [saved, setSaved] = React.useState(initial)
-  const [drafts, setDrafts] = React.useState<Record<string, Partial<HubDraft>>>(
-    {},
-  )
-  const [selectedId, select] = React.useState(literature.id)
-  const [detail, setDetail] = React.useState<{
+
+export function TeamHubDemo({
+  activeView: controlledView,
+  onActiveViewChange,
+  hideHeader = false,
+}: {
+  activeView?: "team" | "office"
+  onActiveViewChange?: (view: "team" | "office") => void
+  hideHeader?: boolean
+} = {}) {
+  const [saved, setSaved] = React.useState(initialAgents)
+  const [drafts, setDrafts] = React.useState<Record<string, Partial<HubDraft>>>({})
+  const [selectedId, setSelectedId] = React.useState(literature.id)
+  const [internalView, setInternalView] = React.useState<"team" | "office">("team")
+  const activeView = controlledView ?? internalView
+  const setActiveView = (next: "team" | "office") => {
+    if (controlledView === undefined) setInternalView(next)
+    onActiveViewChange?.(next)
+  }
+  const [pendingRuns, setPendingRuns] = React.useState<
+    Array<HubPendingRun & { agentId: string }>
+  >([
+    {
+      id: "run-cfd-check-09",
+      agentId: "werden-design",
+      status: "waiting_approval",
+      summary: "申请调用 unit-check 核验来流马赫数 Ma=6 与壁温边界量纲一致性",
+    },
+  ])
+  const [activeLogRunId, setActiveLogRunId] = React.useState<string | null>(null)
+  const [inspector, setInspector] = React.useState<{
     title: string
-    text: string
+    content: string
   } | null>(null)
+
   const agents = saved.map((a) => ({ ...a, ...drafts[a.id] }))
+
   const clearDraft = (id: string) =>
     setDrafts((prev) => {
       const next = { ...prev }
       delete next[id]
       return next
     })
+
   const selectAgent = (id: string) => {
-    select(id)
-    setDetail(null)
+    setSelectedId(id)
   }
+
   const create = (data: HubCreation) => {
     const base = agents.find((a) => a.id === data.templateId) ?? blank
     const agent: HubAgent = {
       ...base,
-      id: `custom-${crypto.randomUUID()}`,
+      id: `custom-${crypto.randomUUID().slice(0, 8)}`,
       name: data.name,
       role: data.role,
       runtime: data.runtime,
@@ -192,6 +298,7 @@ export function TeamHubDemo() {
     setSaved((prev) => [...prev, agent])
     selectAgent(agent.id)
   }
+
   const action = (act: HubAction, id: string) => {
     const a = agents.find((x) => x.id === id)
     if (!a) return
@@ -215,104 +322,178 @@ export function TeamHubDemo() {
         }
         break
       case "reset": {
-        const base = initial.find((x) => x.kind === "builtin" && x.id === id)
+        const base = initialAgents.find((x) => x.kind === "builtin" && x.id === id)
         if (base) {
           setSaved((prev) =>
             prev.map((x) =>
-              x.id === id ? { ...base, revision: x.revision + 1 } : x,
-            ),
+              x.id === id ? { ...base, revision: x.revision + 1 } : x
+            )
           )
           clearDraft(id)
         }
         break
       }
       case "chat":
-        setDetail({
-          title: `${a.name} · 对话预览`,
-          text: `本次演示会话绑定已保存的 v${a.revision}。\n\n${saved.find((x) => x.id === id)?.prompt ?? ""}`,
+        setInspector({
+          title: `${a.name} · 新建会话修订快照`,
+          content: `当前绑定修订：v${a.revision}（老会话保持创建时快照不变）\n运行底座：${a.runtime}\n已挂载技能：${a.skills.join("、") || "无"}\n\n--- 系统提示词 ---\n${saved.find((x) => x.id === id)?.prompt ?? ""}`,
         })
         break
     }
   }
+
+  const settlePendingRun = (runId: string, approved: boolean) => {
+    setPendingRuns((prev) => prev.filter((r) => r.id !== runId))
+    setSaved((prev) =>
+      prev.map((a) =>
+        a.id === "werden-design"
+          ? { ...a, status: approved ? "running" : "idle" }
+          : a
+      )
+    )
+  }
+
+  const officeAgents: OfficeAgent[] = agents.map((a) => ({
+    id: a.id,
+    name: a.name,
+    runtime: a.runtime as OfficeAgent["runtime"],
+    activity:
+      a.status === "waiting_approval"
+        ? "waiting_approval"
+        : a.id === "werden-literature" && a.status === "running"
+          ? "literature"
+          : a.status === "running"
+            ? "coding"
+            : "idle",
+    runId:
+      a.id === "werden-design" && pendingRuns[0]
+        ? pendingRuns[0].id
+        : a.id === "werden-literature"
+          ? "run-survey-01"
+          : undefined,
+    summary:
+      a.id === "werden-literature"
+        ? "正在提取 Anderson 2024 第 4 页前缘热流峰值表格"
+        : a.id === "werden-design" && pendingRuns[0]
+          ? pendingRuns[0].summary
+          : undefined,
+  }))
+
+  const selectedAgent = agents.find((a) => a.id === selectedId)
+
+  const assembledPreview = selectedAgent
+    ? `[Preset: ${selectedAgent.id}@v${selectedAgent.revision}]\nruntime: ${selectedAgent.runtime}\nskills: [${selectedAgent.skills.join(", ")}]\n\n${selectedAgent.prompt}`
+    : undefined
+
   return (
-    <div className="grid min-w-0 gap-2">
-      <p className="px-4 pt-2 text-xs text-muted-foreground">
-        交互演示 · 配置保存在当前页面，切换成员会保留草稿。
-      </p>
-      <ResearchAgentHub
-        agents={agents}
-        selectedId={selectedId}
-        onSelect={selectAgent}
-        skills={skills}
-        plugins={plugins}
-        runtimes={runtimes}
-        history={selectedId === literature.id ? runs : []}
-        packs={[
-          {
-            id: "literature",
-            label: "文献与写作",
-            skills: ["research-lookup", "citation-audit"],
-          },
-          { id: "physics", label: "物理仿真", skills: ["unit-check"] },
-        ]}
-        saveState={drafts[selectedId] ? "dirty" : "clean"}
-        onChange={(id, patch) =>
-          setDrafts((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }))
-        }
-        onSave={(id) => {
-          const patch = drafts[id]
-          if (!patch) return
-          setSaved((prev) =>
-            prev.map((x) =>
-              x.id === id
-                ? { ...x, ...patch, revision: x.revision + 1, isModified: true }
-                : x,
-            ),
+    <ResearchAgentHub
+      agents={agents}
+      selectedId={selectedId}
+      onSelect={selectAgent}
+      skills={skills}
+      plugins={plugins}
+      runtimes={runtimes}
+      history={selectedId === literature.id ? runs : []}
+      packs={[
+        {
+          id: "literature",
+          label: "文献检索与出处审计",
+          skills: ["research-lookup", "citation-audit"],
+        },
+        { id: "physics", label: "物理量纲核验", skills: ["unit-check"] },
+      ]}
+      saveState={drafts[selectedId] ? "dirty" : "clean"}
+      activeView={activeView}
+      onActiveViewChange={setActiveView}
+      hideHeader={hideHeader}
+      assembledPreview={assembledPreview}
+      pendingRuns={pendingRuns.filter((r) => r.agentId === selectedId)}
+      onApproveRun={(runId) => settlePendingRun(runId, true)}
+      onAbortRun={(runId) => settlePendingRun(runId, false)}
+      onReviewPermissions={(id) => {
+        setSaved((prev) =>
+          prev.map((a) => (a.id === id ? { ...a, permissionsMapped: true } : a))
+        )
+      }}
+      inspectorTitle={inspector?.title}
+      inspectorContent={inspector?.content}
+      onCloseInspector={() => setInspector(null)}
+      officeSlot={
+        <div className="flex flex-col gap-4">
+          <ResearchOffice
+            agents={officeAgents}
+            manifest={OFFICE_MANIFEST}
+            selectedId={selectedId}
+            onSelect={selectAgent}
+            stats={{
+              todayTokens: null,
+              activeRuns: officeAgents.filter((a) => a.activity !== "idle").length,
+              week: [
+                { date: "周一", count: 3 },
+                { date: "周二", count: 5 },
+                { date: "周三", count: 2 },
+                { date: "周四", count: 6 },
+                { date: "周五", count: 4 },
+                { date: "周六", count: 1 },
+                { date: "今日", count: 3 },
+              ],
+            }}
+            onOpenChat={(agentId) => action("chat", agentId)}
+            onOpenLog={(runId) => setActiveLogRunId(runId)}
+            onApprove={(runId) => settlePendingRun(runId, true)}
+            onReject={(runId) => settlePendingRun(runId, false)}
+          />
+          {activeLogRunId ? (
+            <ResearchRunLog
+              runId={activeLogRunId}
+              events={DEMO_LOG_EVENTS}
+              onClose={() => setActiveLogRunId(null)}
+              className="h-56"
+            />
+          ) : null}
+        </div>
+      }
+      onChange={(id, patch) =>
+        setDrafts((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }))
+      }
+      onSave={(id) => {
+        const patch = drafts[id]
+        if (!patch) return
+        setSaved((prev) =>
+          prev.map((x) =>
+            x.id === id
+              ? { ...x, ...patch, revision: x.revision + 1, isModified: true }
+              : x
           )
-          clearDraft(id)
-        }}
-        onCreate={create}
-        onAction={action}
-        onRun={(run) =>
-          setDetail({
-            title: run.title,
-            text:
-              run.action === "log"
-                ? "演示日志\n已定位引用，完成页码校验。"
-                : "演示对话\n已按关键词检索热流研究，并整理候选文献。",
+        )
+        clearDraft(id)
+      }}
+      onCreate={create}
+      onAction={action}
+      onRun={(run) =>
+        setInspector({
+          title: `${run.title} · ${run.action === "log" ? "运行日志" : "会话记录"}`,
+          content:
+            run.action === "log"
+              ? DEMO_LOG_EVENTS.map((e) => `[${e.at}] (${e.toolName}) ${e.text}`).join("\n")
+              : "演示会话摘要：\n已完成 12 篇候选文献初筛，定位 3 篇核心文献前缘半径定义差异，并输出综述 v2。",
+        })
+      }
+      onSkill={(id) => {
+        const s = skills.find((x) => x.id === id)
+        if (s) {
+          setInspector({
+            title: `${s.label} · SKILL.md`,
+            content: `# ${s.label}\n\n${s.description}\n\n分类：${s.category}\n依赖项：${s.dependencies?.join("、") ?? "无外部依赖"}${s.missingDependencies?.length ? `\n缺失依赖：${s.missingDependencies.join("、")}（运行前需在虚拟环境安装）` : ""}`,
           })
         }
-        onSkill={(id) => {
-          const s = skills.find((x) => x.id === id)
-          if (s)
-            setDetail({
-              title: `${s.label} / SKILL.md`,
-              text: `# ${s.label}\n\n${s.description}\n\n分类：${s.category}\n依赖：${s.dependencies?.join("、") ?? "无"}`,
-            })
-        }}
-        onConfigure={(id) =>
-          setDetail({
-            title: `${id} · 配置预览`,
-            text: "此 MCP 需要在能力库中配置连接凭据。演示页面使用模拟连接状态。",
-          })
-        }
-      />
-      {detail && (
-        <section
-          aria-live="polite"
-          className="mx-4 mb-4 grid gap-2 rounded-lg border bg-card p-4"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold">{detail.title}</h3>
-            <Button variant="ghost" size="xs" onClick={() => setDetail(null)}>
-              关闭预览
-            </Button>
-          </div>
-          <pre className="whitespace-pre-wrap break-words text-sm">
-            {detail.text}
-          </pre>
-        </section>
-      )}
-    </div>
+      }}
+      onConfigure={(id) =>
+        setInspector({
+          title: `${id} · 连接凭据说明`,
+          content: "该 MCP 连接器通过宿主 ctx.credentials.resolve 按次实时解析密钥，不在前端明文落盘。",
+        })
+      }
+    />
   )
 }

@@ -1,12 +1,18 @@
 "use client"
 
 import * as React from "react"
-import { AlertTriangleIcon, Loader2Icon, TerminalIcon, XIcon } from "lucide-react"
+import {
+  AlertTriangleIcon,
+  ArrowDownToLineIcon,
+  Loader2Icon,
+  TerminalIcon,
+  XIcon,
+} from "lucide-react"
 
-import { cn } from "../../../lib/utils.ts"
-import { Button } from "../../../ui/button.tsx"
+import { cn } from "@/registry/lib/utils"
+import { Button } from "@/registry/ui/button"
 
-/** One line of a run's stdout/stderr stream, as the hosts records it. */
+/** One line of a run's stdout/stderr stream, as the host records it. */
 export interface ResearchRunLogEvent {
   stream?: "stdout" | "stderr"
   kind?: string
@@ -28,40 +34,78 @@ export interface ResearchRunLogProps {
 
 const DEFAULT_VISIBLE = 400
 
-/**
- * Read-only stream view for one run. The host owns fetching and polling; this
- * component only renders what it is given, keeps the tail in view, and says so
- * when lines were dropped instead of silently truncating.
- */
-function ResearchRunLog({ runId, events, loading, degraded, onClose, className }: ResearchRunLogProps) {
+function ResearchRunLog({
+  runId,
+  events,
+  loading,
+  degraded,
+  onClose,
+  className,
+}: ResearchRunLogProps) {
   const scroller = React.useRef<HTMLDivElement | null>(null)
-  const pinned = React.useRef(true)
+  const [following, setFollowing] = React.useState(true)
   const shown = events.slice(-DEFAULT_VISIBLE)
   const dropped = events.length - shown.length
 
   React.useEffect(() => {
     const node = scroller.current
-    if (!node || !pinned.current) return
+    if (!node || !following) return
     node.scrollTop = node.scrollHeight
-  }, [events.length])
+  }, [events.length, following])
 
   return (
     <section
       data-slot="research-run-log"
       aria-label="运行日志"
-      className={cn("flex min-h-0 flex-col bg-background text-foreground", className)}
+      className={cn(
+        "flex min-h-0 flex-col overflow-hidden rounded-xl border border-border/80 bg-card text-card-foreground shadow-xs",
+        className
+      )}
     >
-      <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
-        <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-          <TerminalIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="truncate font-mono" title={runId}>
-            {runId}
+      <header className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-3.5 py-2">
+        <span className="flex min-w-0 items-center gap-2 text-xs">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-card text-muted-foreground shadow-2xs">
+            <TerminalIcon aria-hidden="true" className="size-3.5" />
           </span>
+          <span className="font-medium text-card-foreground">运行日志</span>
+          <code
+            className="truncate rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground"
+            title={runId}
+          >
+            {runId}
+          </code>
         </span>
-        <span className="flex items-center gap-2">
-          {loading ? <Loader2Icon aria-hidden="true" className="size-3.5 animate-spin text-muted-foreground" /> : null}
+
+        <span className="flex shrink-0 items-center gap-1.5">
+          {loading ? (
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Loader2Icon aria-hidden="true" className="size-3.5 animate-spin" />
+              实时同步中
+            </span>
+          ) : null}
+          {!following && shown.length > 0 ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                setFollowing(true)
+                const node = scroller.current
+                if (node) node.scrollTop = node.scrollHeight
+              }}
+            >
+              <ArrowDownToLineIcon aria-hidden="true" />
+              追尾最新
+            </Button>
+          ) : null}
           {onClose ? (
-            <Button type="button" size="sm" variant="ghost" onClick={onClose} aria-label="关闭运行日志">
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              onClick={onClose}
+              aria-label="关闭运行日志"
+            >
               <XIcon aria-hidden="true" />
             </Button>
           ) : null}
@@ -71,16 +115,19 @@ function ResearchRunLog({ runId, events, loading, degraded, onClose, className }
       {degraded ? (
         <p
           role="status"
-          className="flex items-start gap-2 border-b bg-warning/10 px-3 py-2 text-xs text-warning"
+          className="flex items-start gap-2 border-b border-warning/30 bg-warning/10 px-3.5 py-2 text-xs text-foreground"
         >
-          <AlertTriangleIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-          <span className="min-w-0 break-words">日志不可用：{degraded}</span>
+          <AlertTriangleIcon
+            aria-hidden="true"
+            className="mt-0.5 size-3.5 shrink-0 text-warning"
+          />
+          <span className="min-w-0 break-words">日志降级提示：{degraded}</span>
         </p>
       ) : null}
 
       {dropped > 0 ? (
-        <p className="border-b px-3 py-1.5 text-xs text-muted-foreground">
-          仅显示最近 {DEFAULT_VISIBLE} 行，较早的 {dropped} 行未载入。
+        <p className="border-b border-border/50 bg-muted/25 px-3.5 py-1.5 text-xs tabular-nums text-muted-foreground">
+          仅保留最近 {DEFAULT_VISIBLE} 行，较早的 {dropped} 行已省略。
         </p>
       ) : null}
 
@@ -91,22 +138,42 @@ function ResearchRunLog({ runId, events, loading, degraded, onClose, className }
         tabIndex={0}
         onScroll={(event) => {
           const node = event.currentTarget
-          pinned.current = node.scrollHeight - node.scrollTop - node.clientHeight < 24
+          setFollowing(
+            node.scrollHeight - node.scrollTop - node.clientHeight < 24
+          )
         }}
-        className="min-h-0 flex-1 overflow-auto px-3 py-2 font-mono text-xs leading-5"
+        className="min-h-0 flex-1 overflow-auto bg-muted/20 px-3.5 py-2.5 font-mono text-xs leading-5"
       >
         {shown.length === 0 ? (
-          <p className="text-muted-foreground">{loading ? "正在读取日志…" : "该运行尚无日志输出。"}</p>
+          <p className="py-4 text-center font-sans text-xs text-muted-foreground">
+            {loading ? "正在读取运行流输出…" : "该运行暂未产生标准输出日志。"}
+          </p>
         ) : (
-          shown.map((event, index) => (
-            <div
-              key={`${index}-${event.at ?? ""}`}
-              className={cn("whitespace-pre-wrap break-words", event.stream === "stderr" && "text-destructive")}
-            >
-              {event.toolName ? <span className="mr-2 text-muted-foreground">{event.toolName}</span> : null}
-              {event.text}
-            </div>
-          ))
+          <div className="flex flex-col gap-1">
+            {shown.map((event, index) => (
+              <div
+                key={`${index}-${event.at ?? ""}`}
+                className={cn(
+                  "flex flex-wrap items-baseline gap-2 rounded px-1.5 py-0.5 whitespace-pre-wrap break-words hover:bg-muted/60",
+                  event.stream === "stderr"
+                    ? "bg-destructive/10 text-destructive"
+                    : "text-foreground"
+                )}
+              >
+                {event.at ? (
+                  <span className="shrink-0 tabular-nums text-muted-foreground">
+                    {event.at}
+                  </span>
+                ) : null}
+                {event.toolName ? (
+                  <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground">
+                    {event.toolName}
+                  </span>
+                ) : null}
+                <span className="min-w-0 flex-1">{event.text}</span>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </section>

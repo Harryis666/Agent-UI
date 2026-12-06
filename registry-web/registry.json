@@ -13,17 +13,17 @@
           "radius": "0.5rem"
         },
         "light": {
-          "background": "oklch(0.982 0.004 75)",
+          "background": "oklch(0.974 0.005 75)",
           "foreground": "oklch(0.2435 0.01 50)",
-          "card": "oklch(0.993 0.002 75)",
+          "card": "oklch(0.996 0.002 75)",
           "card-foreground": "oklch(0.2435 0.01 50)",
-          "popover": "oklch(0.993 0.002 75)",
+          "popover": "oklch(0.996 0.002 75)",
           "popover-foreground": "oklch(0.2435 0.01 50)",
           "primary": "oklch(0.4341 0.0392 41.99)",
           "primary-foreground": "oklch(0.99 0.003 75)",
           "secondary": "oklch(0.92 0.045 74.37)",
           "secondary-foreground": "oklch(0.35 0.068 40.83)",
-          "muted": "oklch(0.952 0.008 72)",
+          "muted": "oklch(0.946 0.009 72)",
           "muted-foreground": "oklch(0.503 0.018 52)",
           "accent": "oklch(0.935 0.016 72)",
           "accent-foreground": "oklch(0.2435 0.01 50)",
@@ -45,29 +45,29 @@
           "chart-4": "oklch(0.43 0.05 42)",
           "chart-5": "oklch(0.70 0.06 85)",
           "radius": "0.5rem",
-          "sidebar": "oklch(0.968 0.007 72)",
+          "sidebar": "oklch(0.932 0.010 72)",
           "sidebar-foreground": "oklch(0.265 0.012 50)",
           "sidebar-primary": "oklch(0.4341 0.0392 41.99)",
           "sidebar-primary-foreground": "oklch(0.99 0.003 75)",
-          "sidebar-accent": "oklch(0.94 0.015 72)",
+          "sidebar-accent": "oklch(0.896 0.016 72)",
           "sidebar-accent-foreground": "oklch(0.2435 0.01 50)",
-          "sidebar-border": "oklch(0.905 0.01 70)",
+          "sidebar-border": "oklch(0.880 0.012 70)",
           "sidebar-ring": "oklch(0.62 0.05 55)"
         },
         "dark": {
-          "background": "oklch(0.182 0.007 55)",
+          "background": "oklch(0.228 0.008 55)",
           "foreground": "oklch(0.949 0.006 75)",
-          "card": "oklch(0.222 0.009 55)",
+          "card": "oklch(0.268 0.010 55)",
           "card-foreground": "oklch(0.949 0.006 75)",
-          "popover": "oklch(0.252 0.010 55)",
+          "popover": "oklch(0.292 0.011 55)",
           "popover-foreground": "oklch(0.949 0.006 75)",
           "primary": "oklch(0.905 0.055 68)",
           "primary-foreground": "oklch(0.20 0.025 45)",
           "secondary": "oklch(0.316 0.019 63.7)",
           "secondary-foreground": "oklch(0.925 0.052 66.17)",
-          "muted": "oklch(0.255 0.009 55)",
+          "muted": "oklch(0.198 0.008 55)",
           "muted-foreground": "oklch(0.74 0.015 68)",
-          "accent": "oklch(0.29 0.014 58)",
+          "accent": "oklch(0.315 0.015 58)",
           "accent-foreground": "oklch(0.949 0.006 75)",
           "destructive": "oklch(0.68 0.185 28)",
           "destructive-foreground": "oklch(0.99 0 0)",
@@ -78,21 +78,21 @@
           "info": "oklch(0.66 0.15 245)",
           "info-foreground": "oklch(0.15 0.03 245)",
           "glow": "oklch(0.76 0.14 70)",
-          "border": "oklch(1 0 0 / 10%)",
-          "input": "oklch(1 0 0 / 15%)",
+          "border": "oklch(1 0 0 / 12%)",
+          "input": "oklch(1 0 0 / 18%)",
           "ring": "oklch(0.905 0.055 68)",
           "chart-1": "oklch(0.84 0.12 75)",
           "chart-2": "oklch(0.73 0.15 62)",
           "chart-3": "oklch(0.62 0.13 50)",
           "chart-4": "oklch(0.52 0.08 45)",
           "chart-5": "oklch(0.78 0.05 85)",
-          "sidebar": "oklch(0.155 0.008 55)",
+          "sidebar": "oklch(0.160 0.008 55)",
           "sidebar-foreground": "oklch(0.949 0.006 75)",
           "sidebar-primary": "oklch(0.76 0.14 70)",
           "sidebar-primary-foreground": "oklch(0.18 0.03 45)",
-          "sidebar-accent": "oklch(0.245 0.012 58)",
+          "sidebar-accent": "oklch(0.235 0.012 58)",
           "sidebar-accent-foreground": "oklch(0.949 0.006 75)",
-          "sidebar-border": "oklch(1 0 0 / 9%)",
+          "sidebar-border": "oklch(1 0 0 / 10%)",
           "sidebar-ring": "oklch(0.76 0.14 70)"
         }
       }
@@ -107,7 +107,7 @@
           "radius": "0.375rem"
         },
         "light": {
-          "background": "oklch(1 0 0)",
+          "background": "oklch(0.975 0 0)",
           "foreground": "oklch(0.145 0 0)",
           "card": "oklch(1 0 0)",
           "card-foreground": "oklch(0.145 0 0)",
@@ -115,11 +115,11 @@
           "popover-foreground": "oklch(0.145 0 0)",
           "primary": "oklch(0.22 0 0)",
           "primary-foreground": "oklch(0.985 0 0)",
-          "secondary": "oklch(0.96 0 0)",
+          "secondary": "oklch(0.935 0 0)",
           "secondary-foreground": "oklch(0.18 0 0)",
-          "muted": "oklch(0.96 0 0)",
+          "muted": "oklch(0.942 0 0)",
           "muted-foreground": "oklch(0.50 0 0)",
-          "accent": "oklch(0.94 0 0)",
+          "accent": "oklch(0.930 0 0)",
           "accent-foreground": "oklch(0.145 0 0)",
           "destructive": "oklch(0.577 0.245 27.325)",
           "destructive-foreground": "oklch(0.985 0 0)",
@@ -130,8 +130,8 @@
           "info": "oklch(0.52 0.18 255)",
           "info-foreground": "oklch(0.985 0 0)",
           "glow": "oklch(0.60 0 0)",
-          "border": "oklch(0.89 0 0)",
-          "input": "oklch(0.89 0 0)",
+          "border": "oklch(0.88 0 0)",
+          "input": "oklch(0.88 0 0)",
           "ring": "oklch(0.55 0 0)",
           "chart-1": "oklch(0.22 0 0)",
           "chart-2": "oklch(0.40 0 0)",
@@ -139,28 +139,28 @@
           "chart-4": "oklch(0.72 0 0)",
           "chart-5": "oklch(0.84 0 0)",
           "radius": "0.375rem",
-          "sidebar": "oklch(0.978 0 0)",
-          "sidebar-foreground": "oklch(0.145 0 0)",
+          "sidebar": "oklch(0.930 0 0)",
+          "sidebar-foreground": "oklch(0.165 0 0)",
           "sidebar-primary": "oklch(0.18 0 0)",
           "sidebar-primary-foreground": "oklch(0.985 0 0)",
-          "sidebar-accent": "oklch(0.94 0 0)",
-          "sidebar-accent-foreground": "oklch(0.18 0 0)",
-          "sidebar-border": "oklch(0.89 0 0)",
+          "sidebar-accent": "oklch(0.89 0 0)",
+          "sidebar-accent-foreground": "oklch(0.145 0 0)",
+          "sidebar-border": "oklch(0.875 0 0)",
           "sidebar-ring": "oklch(0.55 0 0)"
         },
         "dark": {
-          "background": "oklch(0.145 0 0)",
+          "background": "oklch(0.220 0 0)",
           "foreground": "oklch(0.98 0 0)",
-          "card": "oklch(0.195 0 0)",
+          "card": "oklch(0.260 0 0)",
           "card-foreground": "oklch(0.98 0 0)",
-          "popover": "oklch(0.24 0 0)",
+          "popover": "oklch(0.285 0 0)",
           "popover-foreground": "oklch(0.98 0 0)",
           "primary": "oklch(0.92 0 0)",
           "primary-foreground": "oklch(0.145 0 0)",
-          "secondary": "oklch(0.26 0 0)",
+          "secondary": "oklch(0.30 0 0)",
           "secondary-foreground": "oklch(0.98 0 0)",
-          "muted": "oklch(0.25 0 0)",
-          "muted-foreground": "oklch(0.69 0 0)",
+          "muted": "oklch(0.190 0 0)",
+          "muted-foreground": "oklch(0.72 0 0)",
           "accent": "oklch(0.31 0 0)",
           "accent-foreground": "oklch(0.98 0 0)",
           "destructive": "oklch(0.704 0.191 22.216)",
@@ -172,21 +172,21 @@
           "info": "oklch(0.66 0.17 255)",
           "info-foreground": "oklch(0.145 0 0)",
           "glow": "oklch(0.85 0 0)",
-          "border": "oklch(0.28 0 0)",
-          "input": "oklch(0.34 0 0)",
+          "border": "oklch(0.32 0 0)",
+          "input": "oklch(0.36 0 0)",
           "ring": "oklch(0.60 0 0)",
           "chart-1": "oklch(0.90 0 0)",
           "chart-2": "oklch(0.74 0 0)",
           "chart-3": "oklch(0.58 0 0)",
           "chart-4": "oklch(0.44 0 0)",
           "chart-5": "oklch(0.32 0 0)",
-          "sidebar": "oklch(0.12 0 0)",
-          "sidebar-foreground": "oklch(0.98 0 0)",
+          "sidebar": "oklch(0.150 0 0)",
+          "sidebar-foreground": "oklch(0.96 0 0)",
           "sidebar-primary": "oklch(0.92 0 0)",
           "sidebar-primary-foreground": "oklch(0.145 0 0)",
-          "sidebar-accent": "oklch(0.24 0 0)",
+          "sidebar-accent": "oklch(0.225 0 0)",
           "sidebar-accent-foreground": "oklch(0.98 0 0)",
-          "sidebar-border": "oklch(0.26 0 0)",
+          "sidebar-border": "oklch(0.28 0 0)",
           "sidebar-ring": "oklch(0.60 0 0)"
         }
       }
@@ -201,20 +201,20 @@
           "radius": "0.625rem"
         },
         "light": {
-          "background": "oklch(1 0 0)",
-          "foreground": "oklch(0.145 0 0)",
+          "background": "oklch(0.976 0.002 260)",
+          "foreground": "oklch(0.145 0.004 260)",
           "card": "oklch(1 0 0)",
-          "card-foreground": "oklch(0.145 0 0)",
+          "card-foreground": "oklch(0.145 0.004 260)",
           "popover": "oklch(1 0 0)",
-          "popover-foreground": "oklch(0.145 0 0)",
-          "primary": "oklch(0.205 0 0)",
+          "popover-foreground": "oklch(0.145 0.004 260)",
+          "primary": "oklch(0.205 0.006 260)",
           "primary-foreground": "oklch(0.985 0 0)",
-          "secondary": "oklch(0.97 0 0)",
-          "secondary-foreground": "oklch(0.205 0 0)",
-          "muted": "oklch(0.965 0 0)",
-          "muted-foreground": "oklch(0.52 0 0)",
-          "accent": "oklch(0.965 0 0)",
-          "accent-foreground": "oklch(0.205 0 0)",
+          "secondary": "oklch(0.935 0.004 260)",
+          "secondary-foreground": "oklch(0.205 0.006 260)",
+          "muted": "oklch(0.942 0.003 260)",
+          "muted-foreground": "oklch(0.50 0.008 260)",
+          "accent": "oklch(0.935 0.005 260)",
+          "accent-foreground": "oklch(0.205 0.006 260)",
           "destructive": "oklch(0.577 0.245 27.325)",
           "destructive-foreground": "oklch(0.985 0 0)",
           "success": "oklch(0.527 0.154 150.07)",
@@ -224,39 +224,39 @@
           "info": "oklch(0.546 0.245 262.88)",
           "info-foreground": "oklch(0.985 0 0)",
           "glow": "oklch(0.55 0.22 263)",
-          "border": "oklch(0.922 0 0)",
-          "input": "oklch(0.922 0 0)",
-          "ring": "oklch(0.708 0 0)",
+          "border": "oklch(0.895 0.004 260)",
+          "input": "oklch(0.885 0.005 260)",
+          "ring": "oklch(0.68 0.01 260)",
           "chart-1": "oklch(0.81 0.10 252)",
           "chart-2": "oklch(0.62 0.19 260)",
           "chart-3": "oklch(0.55 0.22 263)",
           "chart-4": "oklch(0.49 0.22 264)",
           "chart-5": "oklch(0.42 0.18 266)",
           "radius": "0.625rem",
-          "sidebar": "oklch(0.982 0 0)",
-          "sidebar-foreground": "oklch(0.145 0 0)",
-          "sidebar-primary": "oklch(0.205 0 0)",
+          "sidebar": "oklch(0.932 0.004 260)",
+          "sidebar-foreground": "oklch(0.165 0.004 260)",
+          "sidebar-primary": "oklch(0.205 0.006 260)",
           "sidebar-primary-foreground": "oklch(0.985 0 0)",
-          "sidebar-accent": "oklch(0.96 0 0)",
-          "sidebar-accent-foreground": "oklch(0.205 0 0)",
-          "sidebar-border": "oklch(0.922 0 0)",
-          "sidebar-ring": "oklch(0.708 0 0)"
+          "sidebar-accent": "oklch(0.892 0.006 260)",
+          "sidebar-accent-foreground": "oklch(0.145 0.004 260)",
+          "sidebar-border": "oklch(0.880 0.005 260)",
+          "sidebar-ring": "oklch(0.68 0.01 260)"
         },
         "dark": {
-          "background": "oklch(0.105 0 0)",
-          "foreground": "oklch(0.985 0 0)",
-          "card": "oklch(0.165 0 0)",
-          "card-foreground": "oklch(0.985 0 0)",
-          "popover": "oklch(0.205 0 0)",
-          "popover-foreground": "oklch(0.985 0 0)",
-          "primary": "oklch(0.922 0 0)",
-          "primary-foreground": "oklch(0.145 0 0)",
-          "secondary": "oklch(0.24 0 0)",
-          "secondary-foreground": "oklch(0.985 0 0)",
-          "muted": "oklch(0.22 0 0)",
-          "muted-foreground": "oklch(0.708 0 0)",
-          "accent": "oklch(0.269 0 0)",
-          "accent-foreground": "oklch(0.985 0 0)",
+          "background": "oklch(0.235 0.005 260)",
+          "foreground": "oklch(0.975 0.002 260)",
+          "card": "oklch(0.272 0.006 260)",
+          "card-foreground": "oklch(0.975 0.002 260)",
+          "popover": "oklch(0.295 0.007 260)",
+          "popover-foreground": "oklch(0.975 0.002 260)",
+          "primary": "oklch(0.935 0.003 260)",
+          "primary-foreground": "oklch(0.165 0.004 260)",
+          "secondary": "oklch(0.312 0.008 260)",
+          "secondary-foreground": "oklch(0.975 0.002 260)",
+          "muted": "oklch(0.202 0.005 260)",
+          "muted-foreground": "oklch(0.735 0.008 260)",
+          "accent": "oklch(0.320 0.008 260)",
+          "accent-foreground": "oklch(0.975 0.002 260)",
           "destructive": "oklch(0.704 0.191 22.216)",
           "destructive-foreground": "oklch(0.985 0 0)",
           "success": "oklch(0.648 0.175 152)",
@@ -266,22 +266,22 @@
           "info": "oklch(0.623 0.214 259.82)",
           "info-foreground": "oklch(0.985 0 0)",
           "glow": "oklch(0.62 0.21 260)",
-          "border": "oklch(1 0 0 / 12%)",
-          "input": "oklch(1 0 0 / 16%)",
-          "ring": "oklch(0.556 0 0)",
+          "border": "oklch(1 0 0 / 13%)",
+          "input": "oklch(1 0 0 / 20%)",
+          "ring": "oklch(0.60 0.01 260)",
           "chart-1": "oklch(0.81 0.10 252)",
           "chart-2": "oklch(0.62 0.19 260)",
           "chart-3": "oklch(0.55 0.22 263)",
           "chart-4": "oklch(0.49 0.22 264)",
           "chart-5": "oklch(0.42 0.18 266)",
-          "sidebar": "oklch(0.075 0 0)",
-          "sidebar-foreground": "oklch(0.985 0 0)",
+          "sidebar": "oklch(0.165 0.004 260)",
+          "sidebar-foreground": "oklch(0.955 0.003 260)",
           "sidebar-primary": "oklch(0.55 0.22 263)",
           "sidebar-primary-foreground": "oklch(0.985 0 0)",
-          "sidebar-accent": "oklch(0.18 0 0)",
+          "sidebar-accent": "oklch(0.235 0.006 260)",
           "sidebar-accent-foreground": "oklch(0.985 0 0)",
           "sidebar-border": "oklch(1 0 0 / 10%)",
-          "sidebar-ring": "oklch(0.556 0 0)"
+          "sidebar-ring": "oklch(0.60 0.01 260)"
         }
       }
     },
@@ -854,6 +854,24 @@
       ]
     },
     {
+      "name": "citation-badge",
+      "type": "registry:ui",
+      "title": "citation-badge",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "popover",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/citation-badge.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "code-block",
       "type": "registry:ui",
       "title": "code-block",
@@ -983,6 +1001,23 @@
       "files": [
         {
           "path": "registry/ui/data-table.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "deliverable-card",
+      "type": "registry:ui",
+      "title": "deliverable-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/deliverable-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1224,6 +1259,25 @@
       "files": [
         {
           "path": "registry/ui/label.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "literature-tool-card",
+      "type": "registry:ui",
+      "title": "literature-tool-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "collapsible",
+        "spinner",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/literature-tool-card.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1740,6 +1794,25 @@
       ]
     },
     {
+      "name": "subagent-dispatch-card",
+      "type": "registry:ui",
+      "title": "subagent-dispatch-card",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "spinner",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/subagent-dispatch-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "survey-question-card",
       "type": "registry:ui",
       "title": "survey-question-card",
@@ -2151,12 +2224,17 @@
         "avatar",
         "bubble",
         "button",
+        "citation-badge",
         "collapsible",
+        "deliverable-card",
         "fx-agent-task-list",
         "fx-agent-thinking",
+        "literature-tool-card",
         "marker",
+        "math-tex",
         "message",
         "message-scroller",
+        "subagent-dispatch-card",
         "tool-call-card",
         "use-motion-config",
         "utils"
@@ -2728,10 +2806,17 @@
       "name": "block-catalog-import-preview",
       "type": "registry:block",
       "title": "block-catalog-import-preview",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "badge",
         "button",
-        "catalog-import-plan"
+        "catalog-import-plan",
+        "collapsible",
+        "input",
+        "textarea",
+        "utils"
       ],
       "files": [
         {
@@ -2751,6 +2836,7 @@
       ],
       "registryDependencies": [
         "agent-hub-model",
+        "badge",
         "button",
         "empty",
         "input",
@@ -2967,6 +3053,26 @@
       ]
     },
     {
+      "name": "block-research-office",
+      "type": "registry:block",
+      "title": "block-research-office",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "portal-container",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-office.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-office.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-onboarding",
       "type": "registry:block",
       "title": "block-research-onboarding",
@@ -3004,6 +3110,25 @@
       ]
     },
     {
+      "name": "block-research-run-log",
+      "type": "registry:block",
+      "title": "block-research-run-log",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-run-log.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-run-log.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-settings",
       "type": "registry:block",
       "title": "block-research-settings",
@@ -3014,9 +3139,11 @@
         "badge",
         "block-research-types",
         "button",
+        "empty",
+        "input",
         "segmented-control",
         "switch",
-        "tooltip",
+        "textarea",
         "utils"
       ],
       "files": [
@@ -3108,7 +3235,9 @@
       "type": "registry:block",
       "title": "科研工作台",
       "description": "课题、对话、画布和自建详情栏。输入舱与对话流由外部传入。",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "block-research-agent-row",
         "block-research-canvas-view",
@@ -3123,8 +3252,8 @@
         "block-research-settings",
         "block-research-sidebar",
         "block-research-skill-hub",
-        "block-research-topbar",
         "block-research-types",
+        "button",
         "portal-container",
         "utils"
       ],
@@ -3373,45 +3502,6 @@
           "path": "registry/blocks/agent-ui/workspace/workspace-data.ts",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/workspace/workspace-data.ts"
-        }
-      ]
-    },
-    {
-      "name": "block-research-run-log",
-      "type": "registry:block",
-      "title": "block-research-run-log",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "button",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/research-workbench/research-run-log.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/research-workbench/research-run-log.tsx"
-        }
-      ]
-    },
-    {
-      "name": "block-research-office",
-      "type": "registry:block",
-      "title": "block-research-office",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "button",
-        "portal-container",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/research-workbench/research-office.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/research-workbench/research-office.tsx"
         }
       ]
     }

@@ -295,6 +295,21 @@ function WorkspaceFiles({
   )
 }
 
+function anchorStateMeta(state: ResearchSourceAnchor["state"]) {
+  switch (state) {
+    case "verified":
+      return { label: "已核实原文", cls: "bg-success/12 text-success" }
+    case "stale":
+      return { label: "版次已更新", cls: "bg-info/12 text-info" }
+    case "abstract_only":
+      return { label: "仅题录摘要", cls: "bg-warning/15 text-warning" }
+    case "unverified":
+      return { label: "待核实", cls: "bg-destructive/15 text-destructive" }
+    default:
+      return null
+  }
+}
+
 function ReadingBody({
   tab,
   onOpenAddress,
@@ -303,7 +318,9 @@ function ReadingBody({
   onOpenAddress: ((address: string) => void) | undefined
 }) {
   const [copied, setCopied] = React.useState(false)
+  const [subview, setSubview] = React.useState<"prose" | "evidence">("prose")
   const citation = tab.citation
+  const hasComparison = (tab.comparisons?.length ?? 0) > 0
 
   const copy = () => {
     if (citation === undefined) return
@@ -319,12 +336,19 @@ function ReadingBody({
   return (
     <article
       data-slot="research-detail-article"
-      className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 p-4"
+      className="@container/reading mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-4 p-4"
     >
       <header className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-xs font-medium text-muted-foreground">
-          {tabKindLabel(tab.kind)}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">
+            {tabKindLabel(tab.kind)}
+          </span>
+          {tab.version !== undefined ? (
+            <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums text-foreground">
+              v{tab.version}
+            </span>
+          ) : null}
+        </div>
         <h2 className="text-lg/snug font-semibold tracking-tight break-words">
           {tab.title}
         </h2>
@@ -353,71 +377,188 @@ function ReadingBody({
             </Button>
           ) : null}
         </div>
-      </header>
-      {tab.outline && tab.outline.length > 0 ? (
-        <nav aria-label="大纲" data-slot="research-detail-outline">
-          <ul className="flex min-w-0 flex-wrap gap-1.5">
-            {tab.outline.map((item) => (
-              <li
-                key={item}
-                className="list-none rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground"
-              >
-                {item}
-              </li>
-            ))}
-          </ul>
-        </nav>
-      ) : null}
-      <div className="flex flex-col gap-3 text-sm/relaxed break-words">
-        {(tab.paragraphs ?? []).map((paragraph, index) => (
-          <p key={`${tab.id}-${index}`}>{paragraph}</p>
-        ))}
-      </div>
-      {tab.anchors && tab.anchors.length > 0 ? (
-        <section
-          data-slot="research-detail-anchors"
-          className="flex min-w-0 flex-col gap-2"
-        >
-          <h3 className="text-xs font-medium text-muted-foreground">出处</h3>
-          <ul className="flex min-w-0 flex-col gap-1.5">
-            {tab.anchors.map((anchor) => (
-              <li key={anchor.id} className="list-none">
+
+        {hasComparison ? (
+          <div
+            role="tablist"
+            aria-label="报告与证据对照视图"
+            data-slot="research-detail-subview"
+            className="mt-1 inline-flex w-fit items-center rounded-full bg-muted p-0.5"
+          >
+            {(
+              [
+                { id: "prose", label: "报告正文" },
+                {
+                  id: "evidence",
+                  label: `结论 ↔ 原文对照 (${tab.comparisons?.length ?? 0})`,
+                },
+              ] as const
+            ).map((option) => {
+              const selected = subview === option.id
+              return (
                 <button
+                  key={option.id}
                   type="button"
-                  data-slot="research-detail-anchor"
-                  data-precision={anchor.precision}
-                  onClick={() => onOpenAddress?.(`werden:anchor/${anchor.id}`)}
-                  className="flex w-full min-w-0 cursor-pointer flex-col gap-1 rounded-lg border bg-card px-3 py-2 text-left outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setSubview(option.id)}
+                  className={cn(
+                    "inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                    selected
+                      ? "bg-card text-card-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
                 >
-                  <span className="flex min-w-0 items-center gap-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate">{anchor.label}</span>
-                    {anchor.page !== undefined ? (
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        第 {anchor.page} 页
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+      </header>
+
+      {subview === "evidence" && hasComparison ? (
+        <section
+          data-slot="research-detail-comparisons"
+          aria-label="结论与原文摘录逐条对照"
+          className="flex min-w-0 flex-col gap-2.5"
+        >
+          {(tab.comparisons ?? []).map((row, idx) => {
+            const stateBadge = anchorStateMeta(row.state)
+            return (
+              <div
+                key={row.id}
+                className="grid gap-2.5 rounded-xl border border-border/75 bg-card p-3.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2 text-xs">
+                  <span className="font-mono font-medium tabular-nums text-muted-foreground">
+                    #[{idx + 1}] · {row.paperTitle}
+                    {row.page !== undefined ? ` · P.${row.page}` : ""}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {stateBadge ? (
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 font-medium",
+                          stateBadge.cls
+                        )}
+                      >
+                        {stateBadge.label}
                       </span>
                     ) : null}
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-sm px-1.5 py-0.5 text-xs",
-                        anchor.precision === "text-only"
-                          ? "bg-warning/15 text-foreground"
-                          : "bg-secondary text-secondary-foreground"
-                      )}
-                    >
-                      {precisionLabel(anchor.precision)}
+                    <span className="rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground">
+                      {precisionLabel(row.precision)}
                     </span>
-                  </span>
-                  {anchor.quote ? (
-                    <span className="line-clamp-2 text-xs text-muted-foreground italic">
-                      “{anchor.quote}”
+                  </div>
+                </div>
+
+                <div className="grid gap-2 @md/reading:grid-cols-2">
+                  <div className="flex flex-col gap-1 rounded-lg bg-muted/40 p-2.5">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      报告综合论断
                     </span>
-                  ) : null}
-                </button>
-              </li>
-            ))}
-          </ul>
+                    <p className="text-xs/relaxed text-card-foreground">
+                      {row.claim}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-background p-2.5">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      锁定原文摘录（SourceAnchor）
+                    </span>
+                    <p className="text-xs/relaxed text-foreground italic">
+                      “{row.quote}”
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </section>
-      ) : null}
+      ) : (
+        <>
+          {tab.outline && tab.outline.length > 0 ? (
+            <nav aria-label="大纲" data-slot="research-detail-outline">
+              <ul className="flex min-w-0 flex-wrap gap-1.5">
+                {tab.outline.map((item) => (
+                  <li
+                    key={item}
+                    className="list-none rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground"
+                  >
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+          <div className="flex flex-col gap-3 text-sm/relaxed break-words">
+            {(tab.paragraphs ?? []).map((paragraph, index) => (
+              <p key={`${tab.id}-${index}`}>{paragraph}</p>
+            ))}
+          </div>
+          {tab.anchors && tab.anchors.length > 0 ? (
+            <section
+              data-slot="research-detail-anchors"
+              className="flex min-w-0 flex-col gap-2"
+            >
+              <h3 className="text-xs font-medium text-muted-foreground">
+                证据锚点（{tab.anchors.length}）
+              </h3>
+              <ul className="flex min-w-0 flex-col gap-1.5">
+                {tab.anchors.map((anchor) => {
+                  const stateBadge = anchorStateMeta(anchor.state)
+                  return (
+                    <li key={anchor.id} className="list-none">
+                      <button
+                        type="button"
+                        data-slot="research-detail-anchor"
+                        data-precision={anchor.precision}
+                        onClick={() => onOpenAddress?.(`werden:anchor/${anchor.id}`)}
+                        className="flex w-full min-w-0 cursor-pointer flex-col gap-1 rounded-lg border bg-card px-3 py-2 text-left outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                      >
+                        <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                          <span className="min-w-0 flex-1 truncate font-medium">
+                            {anchor.label}
+                          </span>
+                          {anchor.page !== undefined ? (
+                            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                              第 {anchor.page} 页
+                            </span>
+                          ) : null}
+                          {stateBadge ? (
+                            <span
+                              className={cn(
+                                "shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
+                                stateBadge.cls
+                              )}
+                            >
+                              {stateBadge.label}
+                            </span>
+                          ) : null}
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-sm px-1.5 py-0.5 text-xs",
+                              anchor.precision === "text-only"
+                                ? "bg-warning/15 text-foreground"
+                                : "bg-secondary text-secondary-foreground"
+                            )}
+                          >
+                            {precisionLabel(anchor.precision)}
+                          </span>
+                        </span>
+                        {anchor.quote ? (
+                          <span className="line-clamp-2 text-xs text-muted-foreground italic">
+                            “{anchor.quote}”
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ) : null}
+        </>
+      )}
     </article>
   )
 }
