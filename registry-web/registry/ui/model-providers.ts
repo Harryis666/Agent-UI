@@ -413,8 +413,10 @@ export const MODEL_PROVIDER_MARKS = {
 
 export type ModelProviderId = keyof typeof MODEL_PROVIDER_MARKS
 
-/** Ids that share a mark with another entry (product name, old slug). */
+/** Ids that share a mark with another entry (product name, old slug, DSH provider route). */
 export const MODEL_PROVIDER_ALIASES = {
+  "deepseek-account": "deepseek",
+  "deepseek-official": "deepseek",
   gemini: "google",
   xiaomimimo: "xiaomi",
   aws: "amazon",
@@ -426,9 +428,11 @@ export const MODEL_PROVIDER_ALIASES = {
 } satisfies Record<string, ModelProviderId>
 
 export function modelProviderMark(id: string): ModelProviderMark | undefined {
+  const normalized = id.trim().toLowerCase()
+  if (!normalized) return undefined
   const alias =
-    MODEL_PROVIDER_ALIASES[id as keyof typeof MODEL_PROVIDER_ALIASES]
-  const key = alias ?? id
+    MODEL_PROVIDER_ALIASES[normalized as keyof typeof MODEL_PROVIDER_ALIASES]
+  const key = alias ?? normalized
   if (Object.prototype.hasOwnProperty.call(MODEL_PROVIDER_MARKS, key)) {
     return MODEL_PROVIDER_MARKS[key as ModelProviderId]
   }

@@ -164,16 +164,35 @@ export const DEFAULT_MCP_SERVERS: ComposerMcpServer[] = [
   },
 ]
 
+export interface ComposerModelReasoningEffort {
+  id: string
+  name: string
+  description?: string
+}
+
+export interface ComposerModelReasoning {
+  efforts: readonly ComposerModelReasoningEffort[]
+  defaultEffort?: string
+}
+
 export interface ComposerModelOption {
   id: string
   name: string
   tag?: string
+  /** Adapter-declared reasoning metadata (e.g. DSH modelCatalog). */
+  reasoning?: ComposerModelReasoning
 }
 
 export interface ComposerModelProvider {
   id: string
   name: string
   models: ComposerModelOption[]
+}
+
+export interface ComposerModelFailure {
+  id: string
+  name: string
+  message: string
 }
 
 export const DEFAULT_MODEL_PROVIDERS: ComposerModelProvider[] = [
@@ -466,22 +485,54 @@ export const DEFAULT_TRIGGER_SUGGESTIONS: ComposerTriggerSuggestion[] = [
 
 /* ============================================================================
  * 1. 厂商矢量标识。有彩色版的用原色（model-providers.color），
- *    只有单色标的跟随 currentColor。
+ *    只有单色标的跟随 currentColor；自定义网关（如 beichen / Magpie）回退首字母徽章。
  * ============================================================================ */
-function ProviderGlyph({ providerId }: { providerId: string }) {
-  const mark = modelProviderMark(providerId)
-  if (!mark) return <BotIcon className="size-4" aria-hidden />
+function ProviderGlyph({
+  providerId,
+  providerName,
+}: {
+  providerId: string
+  providerName?: string
+}) {
+  const mark =
+    modelProviderMark(providerId) ??
+    (providerName ? modelProviderMark(providerName) : undefined)
+  if (!mark) {
+    const label = (providerName ?? providerId).trim()
+    const initial = label.charAt(0).toUpperCase()
+    if (!initial) return <BotIcon className="size-4 shrink-0" aria-hidden />
+    return (
+      <span
+        aria-hidden
+        className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-foreground/10 font-mono text-[10px] leading-none font-semibold text-current"
+      >
+        {initial}
+      </span>
+    )
+  }
   const markup = mark.color ?? mark.body
-  return (
+  const icon = (
     <svg
       viewBox={mark.viewBox}
-      className="size-4"
+      className="size-4 shrink-0"
       fill={mark.color == null ? "currentColor" : "none"}
       aria-hidden
       // Build-time mark from this repo, never caller- or user-supplied.
       dangerouslySetInnerHTML={{ __html: markup }}
     />
   )
+  if (providerId.trim().toLowerCase() === "deepseek-account") {
+    return (
+      <span className="relative inline-flex size-4 shrink-0 items-center justify-center">
+        {icon}
+        <span
+          aria-hidden
+          className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-primary ring-1 ring-background"
+        />
+      </span>
+    )
+  }
+  return icon
 }
 
 function PermissionGlyph({ mode }: { mode: ComposerPermissionMode }) {
@@ -942,47 +993,53 @@ export function ComposerAddMenu({
               </span>
             </div>
 
-            {mcpServers.map((server) => (
-              <div
-                key={server.id}
-                className="flex items-center justify-between gap-2.5 rounded-xl px-2 py-1.5 hover:bg-muted/50"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-xs font-semibold text-secondary-foreground">
-                    {server.initial}
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "absolute -bottom-0.5 -left-0.5 size-2 rounded-full ring-2 ring-popover",
-                        server.status === "connected"
-                          ? "bg-success"
-                          : "bg-destructive"
-                      )}
-                    />
-                  </span>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-xs font-medium text-foreground">
-                      {server.name}
+            {mcpServers.length === 0 ? (
+              <p className="px-2 py-2 text-xs text-muted-foreground">
+                暂无已配置的 MCP 服务
+              </p>
+            ) : (
+              mcpServers.map((server) => (
+                <div
+                  key={server.id}
+                  className="flex items-center justify-between gap-2.5 rounded-xl px-2 py-1.5 hover:bg-muted/50"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="relative flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-xs font-semibold text-secondary-foreground">
+                      {server.initial}
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute -bottom-0.5 -left-0.5 size-2 rounded-full ring-2 ring-popover",
+                          server.status === "connected"
+                            ? "bg-success"
+                            : "bg-destructive"
+                        )}
+                      />
                     </span>
-                    <span className="truncate text-xs text-muted-foreground tabular-nums">
-                      {server.status === "connected"
-                        ? `${server.toolCount} 个工具就绪`
-                        : "连接异常 · 需重连"}
-                    </span>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate text-xs font-medium text-foreground">
+                        {server.name}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground tabular-nums">
+                        {server.status === "connected"
+                          ? `${server.toolCount} 个工具就绪`
+                          : "连接异常 · 需重连"}
+                      </span>
+                    </div>
                   </div>
-                </div>
 
-                <Switch
-                  size="sm"
-                  disabled={server.status !== "connected"}
-                  checked={server.status === "connected" && server.enabled}
-                  aria-label={`启用 ${server.name}`}
-                  onCheckedChange={(checked) =>
-                    onToggleMcpServer?.(server.id, checked)
-                  }
-                />
-              </div>
-            ))}
+                  <Switch
+                    size="sm"
+                    disabled={server.status !== "connected"}
+                    checked={server.status === "connected" && server.enabled}
+                    aria-label={`启用 ${server.name}`}
+                    onCheckedChange={(checked) =>
+                      onToggleMcpServer?.(server.id, checked)
+                    }
+                  />
+                </div>
+              ))
+            )}
           </div>
         </div>
       </PopoverContent>
@@ -1083,26 +1140,45 @@ export function ComposerPermissionMenu({
 }
 
 /* ============================================================================
- * 6. 模块 5A：右下角「双栏厂商侧轨模型搜索 + 6 档推理强度滑块」 (ComposerModelPicker)
+ * 6. 模块 5A：右下角「双栏厂商侧轨模型搜索 + 真实推理等级 / 6 档滑块」 (ComposerModelPicker)
  * ============================================================================ */
 export interface ComposerModelPickerProps {
   providers?: ComposerModelProvider[]
+  providerFailures?: readonly ComposerModelFailure[]
   modelId?: string
   defaultModelId?: string
   onModelChange?: (modelId: string) => void
-  /** 0~5 对应 EFFORT_LEVELS (Low -> Max) */
+  /** 0~5 对应 EFFORT_LEVELS (画廊演示模式使用) */
   effort?: number
   defaultEffort?: number
   onEffortChange?: (effort: number) => void
+  /** 真实宿主声明的推理等级 ID（undefined 表示采用模型 Default） */
+  reasoningEffort?: string | undefined
+  defaultReasoningEffort?: string | undefined
+  onReasoningEffortChange?: (effort: string | undefined) => void
+  /** 严格目录模式：未选中模型显示「请选择模型」、触发器同步展示推理等级、仅对声明了 reasoning 的模型展示真实推理档位 */
+  catalogMode?: boolean
+  loading?: boolean
+}
+
+interface CatalogEffortChoice {
+  key: string
+  effort: string | undefined
+  label: string
+  description?: string
 }
 
 function findProviderAndModel(
   providers: ComposerModelProvider[],
-  id: string
+  id: string,
+  strictCatalog: boolean
 ) {
   for (const provider of providers) {
     const found = provider.models.find((m) => m.id === id)
     if (found) return { provider, model: found }
+  }
+  if (strictCatalog) {
+    return { provider: undefined, model: undefined }
   }
   return {
     provider: providers[0],
@@ -1112,17 +1188,32 @@ function findProviderAndModel(
 
 export function ComposerModelPicker({
   providers = DEFAULT_MODEL_PROVIDERS,
+  providerFailures = [],
   modelId,
   defaultModelId = "anthropic/claude-4.5-sonnet",
   onModelChange,
   effort,
   defaultEffort = 2,
   onEffortChange,
+  reasoningEffort,
+  defaultReasoningEffort,
+  onReasoningEffortChange,
+  catalogMode,
+  loading = false,
 }: ComposerModelPickerProps) {
+  const isCatalogMode =
+    catalogMode ??
+    (onReasoningEffortChange !== undefined ||
+      reasoningEffort !== undefined ||
+      providers !== DEFAULT_MODEL_PROVIDERS)
+
   const [open, setOpen] = React.useState(false)
   const [effortOpen, setEffortOpen] = React.useState(false)
   const [internalModel, setInternalModel] = React.useState(defaultModelId)
   const [internalEffort, setInternalEffort] = React.useState(defaultEffort)
+  const [internalReasoningEffort, setInternalReasoningEffort] = React.useState<
+    string | undefined
+  >(defaultReasoningEffort)
   const [browsingProviderId, setBrowsingProviderId] = React.useState<
     string | null
   >(null)
@@ -1131,14 +1222,59 @@ export function ComposerModelPicker({
 
   const currentModelId = modelId ?? internalModel
   const currentEffort = effort ?? internalEffort
-  const selected = findProviderAndModel(providers, currentModelId)
+  const currentReasoningEffort =
+    onReasoningEffortChange !== undefined || reasoningEffort !== undefined
+      ? reasoningEffort
+      : internalReasoningEffort
+
+  const selected = findProviderAndModel(
+    providers,
+    currentModelId,
+    isCatalogMode
+  )
   const activeProvider =
-    providers.find((p) => p.id === browsingProviderId) ?? selected.provider
+    providers.find((p) => p.id === browsingProviderId) ??
+    selected.provider ??
+    providers[0]
 
   const isSearching = searchQuery !== null
-  const effortLabel =
+  const sliderEffortLabel =
     EFFORT_LEVELS[currentEffort] ?? EFFORT_LEVELS[defaultEffort]
-  const isMaxEffort = currentEffort === EFFORT_LEVELS.length - 1
+  const isMaxSliderEffort = currentEffort === EFFORT_LEVELS.length - 1
+
+  const modelReasoning =
+    selected.model?.reasoning && selected.model.reasoning.efforts.length > 0
+      ? selected.model.reasoning
+      : undefined
+  const effectiveReasoningEffort =
+    currentReasoningEffort ?? modelReasoning?.defaultEffort
+  const catalogEffortLabel =
+    !selected.model || !modelReasoning
+      ? undefined
+      : effectiveReasoningEffort === undefined
+        ? "Default"
+        : (modelReasoning.efforts.find(
+            (item) => item.id === effectiveReasoningEffort
+          )?.name ?? effectiveReasoningEffort)
+
+  const catalogEffortChoices = React.useMemo<
+    readonly CatalogEffortChoice[]
+  >(() => {
+    if (!modelReasoning) return []
+    return [
+      ...(modelReasoning.defaultEffort === undefined
+        ? [{ key: "provider-default", effort: undefined, label: "Default" }]
+        : []),
+      ...modelReasoning.efforts.map((item) => ({
+        key: `effort:${item.id}`,
+        effort: item.id,
+        label: item.name,
+        ...(item.description !== undefined
+          ? { description: item.description }
+          : {}),
+      })),
+    ]
+  }, [modelReasoning])
 
   React.useEffect(() => {
     if (isSearching) searchInputRef.current?.focus()
@@ -1165,6 +1301,19 @@ export function ComposerModelPicker({
     )
   }, [activeProvider, isSearching, providers, searchQuery])
 
+  const triggerText =
+    loading && providers.length === 0
+      ? "正在加载模型…"
+      : isCatalogMode && providers.length === 0
+        ? "暂无可用模型"
+        : (selected.model?.name ?? "请选择模型")
+
+  const triggerAriaLabel = selected.model
+    ? catalogEffortLabel
+      ? `选择模型，当前 ${selected.model.name}，推理等级 ${catalogEffortLabel}`
+      : `选择模型，当前 ${selected.model.name}`
+    : "请选择模型"
+
   return (
     <Popover
       open={open}
@@ -1174,7 +1323,9 @@ export function ComposerModelPicker({
           setSearchQuery(null)
           setEffortOpen(false)
         } else {
-          setBrowsingProviderId(selected.provider?.id ?? null)
+          setBrowsingProviderId(
+            selected.provider?.id ?? providers[0]?.id ?? null
+          )
         }
       }}
     >
@@ -1183,18 +1334,40 @@ export function ComposerModelPicker({
           type="button"
           variant="ghost"
           size="xs"
+          disabled={isCatalogMode && !loading && providers.length === 0}
+          aria-label={triggerAriaLabel}
           className={cn(
             "h-8 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted/80 hover:text-foreground",
             open && "bg-muted/80 text-foreground"
           )}
         >
-          <ProviderGlyph providerId={selected.provider?.id ?? "anthropic"} />
-          <span className="max-w-36 truncate font-medium text-foreground">
-            {selected.model?.name ?? "选择模型"}
+          <ProviderGlyph
+            providerId={selected.provider?.id ?? ""}
+            {...(selected.provider?.name
+              ? { providerName: selected.provider.name }
+              : {})}
+          />
+          <span
+            className={cn(
+              "max-w-44 truncate",
+              selected.model
+                ? "font-medium text-foreground"
+                : "font-normal text-muted-foreground"
+            )}
+          >
+            {triggerText}
           </span>
+          {isCatalogMode && catalogEffortLabel ? (
+            <span
+              data-slot="composer-model-effort-caption"
+              className="shrink-0 font-normal text-muted-foreground"
+            >
+              {catalogEffortLabel}
+            </span>
+          ) : null}
           <ChevronDownIcon
             className={cn(
-              "size-3.5 text-muted-foreground transition-transform duration-200",
+              "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
               open && "rotate-180"
             )}
           />
@@ -1208,15 +1381,16 @@ export function ComposerModelPicker({
         onKeyDown={(e) => {
           if (
             !isSearching &&
-            (e.key === "/" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))
+            (e.key === "/" ||
+              ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))
           ) {
             e.preventDefault()
             setSearchQuery("")
           }
         }}
-        className="flex h-72 w-[340px] max-w-[calc(100vw-2rem)] gap-2 overflow-hidden rounded-2xl p-2"
+        className="flex h-72 w-[360px] max-w-[calc(100vw-2rem)] gap-2 overflow-hidden rounded-2xl p-2"
       >
-        {/* 左栏：42px 竖向厂商图标轨 */}
+        {/* 左栏：40px 竖向厂商图标轨 */}
         <div
           role="tablist"
           aria-label="模型服务商"
@@ -1245,13 +1419,16 @@ export function ComposerModelPicker({
                     : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
                 )}
               >
-                <ProviderGlyph providerId={provider.id} />
+                <ProviderGlyph
+                  providerId={provider.id}
+                  providerName={provider.name}
+                />
               </button>
             )
           })}
         </div>
 
-        {/* 右栏：顶部搜索切换 + 模型列表 + 选中项二级 Effort 滑块 */}
+        {/* 右栏：顶部搜索切换 + 模型列表 + 选中项二级推理等级 */}
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex h-7 shrink-0 items-center justify-between gap-1.5 border-b px-1.5 pb-1">
             {isSearching ? (
@@ -1268,7 +1445,7 @@ export function ComposerModelPicker({
                       setSearchQuery(null)
                     }
                   }}
-                  placeholder="搜索全部厂商与模型…"
+                  placeholder="搜索模型…"
                   className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
                 />
                 <button
@@ -1282,7 +1459,7 @@ export function ComposerModelPicker({
             ) : (
               <>
                 <span className="truncate text-xs font-semibold text-foreground">
-                  {activeProvider?.name}
+                  {activeProvider?.name ?? "模型"}
                 </span>
                 <button
                   type="button"
@@ -1301,11 +1478,14 @@ export function ComposerModelPicker({
             <div className="flex flex-col gap-1">
               {filteredModels.length === 0 ? (
                 <div className="py-10 text-center text-xs text-muted-foreground">
-                  未找到匹配的模型
+                  {providers.length === 0 ? "暂无可用模型" : "没有匹配的模型。"}
                 </div>
               ) : (
                 filteredModels.map(({ provider, model }) => {
                   const checked = model.id === currentModelId
+                  const hasModelReasoning =
+                    Boolean(model.reasoning) &&
+                    (model.reasoning?.efforts.length ?? 0) > 0
                   return (
                     <div
                       key={model.id}
@@ -1317,8 +1497,12 @@ export function ComposerModelPicker({
                       <button
                         type="button"
                         onClick={() => {
+                          setEffortOpen(false)
                           setInternalModel(model.id)
                           onModelChange?.(model.id)
+                          if (isCatalogMode && !hasModelReasoning) {
+                            setOpen(false)
+                          }
                         }}
                         className="flex min-w-0 flex-1 cursor-pointer flex-col text-left outline-none"
                       >
@@ -1342,97 +1526,194 @@ export function ComposerModelPicker({
                         )}
                       </button>
 
-                      {/* 选中模型行专属：二级 Effort 推理强度调节器 */}
+                      {/* 选中模型行专属：真实目录模式展示适配器公布的推理等级或勾选标；画廊演示模式展示 6 档滑块 */}
                       {checked ? (
-                        <Popover open={effortOpen} onOpenChange={setEffortOpen}>
-                          <PopoverTrigger asChild>
-                            <button
-                              type="button"
-                              className={cn(
-                                "inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full border bg-background px-2 py-0.5 text-xs font-medium transition-colors hover:bg-muted",
-                                isMaxEffort &&
-                                  "border-glow/40 bg-glow/15 text-foreground"
-                              )}
+                        isCatalogMode ? (
+                          catalogEffortChoices.length > 0 ? (
+                            <Popover
+                              open={effortOpen}
+                              onOpenChange={setEffortOpen}
                             >
-                              <span>{effortLabel}</span>
-                              <ChevronRightIcon
-                                className={cn(
-                                  "size-3 text-muted-foreground transition-transform",
-                                  effortOpen && "rotate-90"
-                                )}
-                              />
-                            </button>
-                          </PopoverTrigger>
-                          <PopoverContent
-                            side="bottom"
-                            align="end"
-                            sideOffset={8}
-                            className="w-64 rounded-2xl p-3"
-                          >
-                            <div className="flex flex-col gap-2.5">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="text-muted-foreground">
-                                  推理强度 (Effort)
-                                </span>
-                                <span
-                                  className={cn(
-                                    "font-semibold",
-                                    isMaxEffort ? "text-glow" : "text-foreground"
-                                  )}
+                              <PopoverTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={`推理等级：${catalogEffortLabel ?? "Default"}`}
+                                  className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full border bg-background px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                                 >
-                                  {effortLabel}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                <span>Faster 极速</span>
-                                <span>Smarter 深度</span>
-                              </div>
-
-                              {/* 遵循后台动效预算：Max 档采用克制的 --glow 微光轨道与刻度高亮 */}
-                              <div
+                                  <span>{catalogEffortLabel}</span>
+                                  <ChevronRightIcon
+                                    className={cn(
+                                      "size-3 text-muted-foreground transition-transform",
+                                      effortOpen && "rotate-90"
+                                    )}
+                                  />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent
+                                side="bottom"
+                                align="end"
+                                sideOffset={8}
+                                className="w-52 rounded-2xl p-1.5"
+                              >
+                                <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                                  推理等级
+                                </div>
+                                <div
+                                  role="radiogroup"
+                                  aria-label="推理等级"
+                                  className="flex flex-col gap-0.5"
+                                >
+                                  {catalogEffortChoices.map((choice) => {
+                                    const activeChoice =
+                                      choice.effort === effectiveReasoningEffort
+                                    return (
+                                      <button
+                                        key={choice.key}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={activeChoice}
+                                        onClick={() => {
+                                          setInternalReasoningEffort(
+                                            choice.effort
+                                          )
+                                          onReasoningEffortChange?.(
+                                            choice.effort
+                                          )
+                                          setEffortOpen(false)
+                                        }}
+                                        className={cn(
+                                          "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors outline-none",
+                                          activeChoice
+                                            ? "bg-accent text-accent-foreground"
+                                            : "hover:bg-muted/70"
+                                        )}
+                                      >
+                                        <span className="truncate text-foreground">
+                                          {choice.label}
+                                        </span>
+                                        {activeChoice ? (
+                                          <CheckIcon
+                                            aria-hidden
+                                            className="size-3.5 shrink-0 text-primary"
+                                          />
+                                        ) : null}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          ) : (
+                            <CheckIcon
+                              aria-hidden
+                              className="size-3.5 shrink-0 text-primary"
+                            />
+                          )
+                        ) : (
+                          <Popover
+                            open={effortOpen}
+                            onOpenChange={setEffortOpen}
+                          >
+                            <PopoverTrigger asChild>
+                              <button
+                                type="button"
                                 className={cn(
-                                  "rounded-xl border p-2.5 transition-colors",
-                                  isMaxEffort
-                                    ? "border-glow/40 bg-glow/12"
-                                    : "bg-muted/40"
+                                  "inline-flex shrink-0 cursor-pointer items-center gap-0.5 rounded-full border bg-background px-2 py-0.5 text-xs font-medium transition-colors hover:bg-muted",
+                                  isMaxSliderEffort &&
+                                    "border-glow/40 bg-glow/15 text-foreground"
                                 )}
                               >
-                                <Slider
-                                  min={0}
-                                  max={EFFORT_LEVELS.length - 1}
-                                  step={1}
-                                  value={[currentEffort]}
-                                  onValueChange={(vals) => {
-                                    const next = vals[0] ?? 0
-                                    setInternalEffort(next)
-                                    onEffortChange?.(next)
-                                  }}
+                                <span>{sliderEffortLabel}</span>
+                                <ChevronRightIcon
+                                  className={cn(
+                                    "size-3 text-muted-foreground transition-transform",
+                                    effortOpen && "rotate-90"
+                                  )}
                                 />
-                                <div className="mt-2 flex items-center justify-between px-1">
-                                  {EFFORT_LEVELS.map((lvl, idx) => (
-                                    <span
-                                      key={lvl}
-                                      className={cn(
-                                        "h-1.5 w-0.5 rounded-[1px] transition-colors",
-                                        idx <= currentEffort
-                                          ? isMaxEffort
-                                            ? "bg-glow"
-                                            : "bg-primary"
-                                          : "bg-border"
-                                      )}
-                                    />
-                                  ))}
+                              </button>
+                            </PopoverTrigger>
+                            <PopoverContent
+                              side="bottom"
+                              align="end"
+                              sideOffset={8}
+                              className="w-64 rounded-2xl p-3"
+                            >
+                              <div className="flex flex-col gap-2.5">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="text-muted-foreground">
+                                    推理强度 (Effort)
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      "font-semibold",
+                                      isMaxSliderEffort
+                                        ? "text-glow"
+                                        : "text-foreground"
+                                    )}
+                                  >
+                                    {sliderEffortLabel}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                  <span>Faster 极速</span>
+                                  <span>Smarter 深度</span>
+                                </div>
+
+                                <div
+                                  className={cn(
+                                    "rounded-xl border p-2.5 transition-colors",
+                                    isMaxSliderEffort
+                                      ? "border-glow/40 bg-glow/12"
+                                      : "bg-muted/40"
+                                  )}
+                                >
+                                  <Slider
+                                    min={0}
+                                    max={EFFORT_LEVELS.length - 1}
+                                    step={1}
+                                    value={[currentEffort]}
+                                    onValueChange={(vals) => {
+                                      const next = vals[0] ?? 0
+                                      setInternalEffort(next)
+                                      onEffortChange?.(next)
+                                    }}
+                                  />
+                                  <div className="mt-2 flex items-center justify-between px-1">
+                                    {EFFORT_LEVELS.map((lvl, idx) => (
+                                      <span
+                                        key={lvl}
+                                        className={cn(
+                                          "h-1.5 w-0.5 rounded-[1px] transition-colors",
+                                          idx <= currentEffort
+                                            ? isMaxSliderEffort
+                                              ? "bg-glow"
+                                              : "bg-primary"
+                                            : "bg-border"
+                                        )}
+                                      />
+                                    ))}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </PopoverContent>
-                        </Popover>
+                            </PopoverContent>
+                          </Popover>
+                        )
                       ) : null}
                     </div>
                   )
                 })
               )}
+
+              {providerFailures.length > 0 ? (
+                <div className="mt-1 rounded-xl border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-xs text-muted-foreground">
+                  {providerFailures.map((failure) => (
+                    <p key={failure.id} className="truncate">
+                      {failure.name} 加载失败：{failure.message}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
             </div>
           </ScrollArea>
         </div>
@@ -1548,12 +1829,20 @@ export interface ComposerPanelProps {
   defaultPermission?: ComposerPermissionMode
   onPermissionChange?: (mode: ComposerPermissionMode) => void
   providers?: ComposerModelProvider[]
+  providerFailures?: readonly ComposerModelFailure[]
   modelId?: string
   defaultModelId?: string
   onModelChange?: (modelId: string) => void
   effort?: number
   defaultEffort?: number
   onEffortChange?: (effort: number) => void
+  reasoningEffort?: string | undefined
+  defaultReasoningEffort?: string | undefined
+  onReasoningEffortChange?: (effort: string | undefined) => void
+  catalogMode?: boolean
+  loadingModels?: boolean
+  showMic?: boolean
+  showPermission?: boolean
   className?: string
 }
 
@@ -1595,12 +1884,20 @@ export function ComposerPanel({
   defaultPermission = "auto",
   onPermissionChange,
   providers = DEFAULT_MODEL_PROVIDERS,
+  providerFailures,
   modelId,
   defaultModelId = "anthropic/claude-4.5-sonnet",
   onModelChange,
   effort,
   defaultEffort = 2,
   onEffortChange,
+  reasoningEffort,
+  defaultReasoningEffort,
+  onReasoningEffortChange,
+  catalogMode,
+  loadingModels,
+  showMic = true,
+  showPermission = true,
   className,
 }: ComposerPanelProps) {
   const [internalText, setInternalText] = React.useState(defaultValue)
@@ -1891,19 +2188,22 @@ export function ComposerPanel({
               }}
             />
 
-            <ComposerPermissionMenu
-              value={activePermission}
-              onChange={(mode) => {
-                setInternalPermission(mode)
-                onPermissionChange?.(mode)
-              }}
-            />
+            {showPermission ? (
+              <ComposerPermissionMenu
+                value={activePermission}
+                onChange={(mode) => {
+                  setInternalPermission(mode)
+                  onPermissionChange?.(mode)
+                }}
+              />
+            ) : null}
           </div>
 
-          {/* 右下：双栏模型路由/Effort 滑块 + 语音声波 + 发送/终止三态钮 */}
+          {/* 右下：双栏模型路由/推理等级 + 语音声波 + 发送/终止三态钮 */}
           <div className="flex items-center gap-2">
             <ComposerModelPicker
               providers={providers}
+              {...(providerFailures ? { providerFailures } : {})}
               modelId={activeModelId}
               onModelChange={(next) => {
                 setInternalModel(next)
@@ -1914,9 +2214,18 @@ export function ComposerPanel({
                 setInternalEffort(next)
                 onEffortChange?.(next)
               }}
+              {...(reasoningEffort !== undefined ? { reasoningEffort } : {})}
+              {...(defaultReasoningEffort !== undefined
+                ? { defaultReasoningEffort }
+                : {})}
+              {...(onReasoningEffortChange ? { onReasoningEffortChange } : {})}
+              {...(catalogMode !== undefined ? { catalogMode } : {})}
+              {...(loadingModels !== undefined
+                ? { loading: loadingModels }
+                : {})}
             />
 
-            <ComposerMicButton />
+            {showMic ? <ComposerMicButton /> : null}
 
             {isStreaming ? (
               <Button
