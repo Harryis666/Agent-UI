@@ -24,11 +24,18 @@ import {
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 import {
+  ContextMenu,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/registry/ui/context-menu"
+import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
 } from "@/registry/ui/empty"
+
+import { DocumentPreview } from "./document-preview"
 import type {
   ResearchDetailGuide,
   ResearchDetailProps,
@@ -76,6 +83,8 @@ function tabKindLabel(kind: ResearchDetailTab["kind"]): string {
       return "素材"
     case "idea":
       return "想法"
+    case "file":
+      return "文件"
     default:
       return "详情"
   }
@@ -109,6 +118,7 @@ function GuidePage({
   guides: ResearchDetailGuide[]
   onPick: (guide: ResearchDetailGuide) => void
 }) {
+  const showDescriptions = guides.length > 0 && guides.length <= 4
   return (
     <div
       data-slot="research-detail-guide"
@@ -148,7 +158,7 @@ function GuidePage({
                   <span className="truncate text-sm font-medium">
                     {guide.label}
                   </span>
-                  {guide.description ? (
+                  {showDescriptions && guide.description ? (
                     <span className="truncate text-xs text-muted-foreground">
                       {guide.description}
                     </span>
@@ -167,15 +177,24 @@ function WorkspaceFiles({
   entries,
   degraded,
   topics,
+  focusPath,
+  onOpenFile,
 }: {
   entries: ResearchWorkspaceEntry[]
   degraded: string | undefined
   topics: ResearchTopic[]
+  focusPath?: string
+  onOpenFile?: (path: string) => void
 }) {
+  const listRef = React.useRef<HTMLDivElement>(null)
   const [grouping, setGrouping] = React.useState<"root" | "topic">("root")
-  const [selectedPath, setSelectedPath] = React.useState<string | undefined>(
-    undefined
-  )
+  const [selectedPath, setSelectedPath] = React.useState<string | undefined>(focusPath)
+  React.useEffect(() => {
+    if (focusPath === undefined) return
+    setSelectedPath(focusPath)
+    const node = listRef.current?.querySelector<HTMLElement>(`[data-path="${CSS.escape(focusPath)}"]`)
+    node?.scrollIntoView({ block: "nearest" })
+  }, [focusPath])
   const files = entries.filter((entry) => entry.kind === "file")
   const selected = files.find((entry) => entry.path === selectedPath)
 
@@ -242,7 +261,8 @@ function WorkspaceFiles({
           </EmptyHeader>
         </Empty>
       ) : (
-        groups.map((group) => (
+        <div ref={listRef} className="flex min-w-0 flex-col gap-3">
+        {groups.map((group) => (
           <section key={group.key} className="flex min-w-0 flex-col gap-1">
             <h3 className="truncate text-xs font-medium text-muted-foreground">
               {group.label}
@@ -258,14 +278,16 @@ function WorkspaceFiles({
                   <li key={entry.path} className="list-none">
                     <button
                       type="button"
-                      disabled={entry.kind === "folder"}
+                      data-path={entry.path}
                       title={entry.path}
                       aria-pressed={entry.path === selectedPath}
-                      onClick={() => setSelectedPath(entry.path)}
+                      onClick={() => {
+                        setSelectedPath(entry.path)
+                        if (entry.kind === "file") onOpenFile?.(entry.path)
+                      }}
                       style={{ paddingLeft: `${0.5 + depth * 0.75}rem` }}
                       className={cn(
-                        "flex w-full min-w-0 items-center gap-2 rounded-md py-1 pr-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default motion-reduce:transition-none",
-                        entry.kind === "file" && "cursor-pointer hover:bg-accent",
+                        "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md py-1 pr-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
                         entry.path === selectedPath &&
                           "bg-accent text-accent-foreground"
                       )}
@@ -281,9 +303,10 @@ function WorkspaceFiles({
               })}
             </ul>
           </section>
-        ))
+        ))}
+        </div>
       )}
-      {selected ? (
+      {onOpenFile === undefined && selected ? (
         <pre
           data-slot="research-detail-files-preview"
           className="max-h-64 overflow-auto rounded-lg border bg-muted/50 p-3 font-mono text-xs/relaxed break-words whitespace-pre-wrap"
@@ -583,17 +606,36 @@ export function ResearchDetail({
   workspaceDegraded,
   topics = [],
   bottomInset = 0,
+  forceOverlay = false,
+  revealNonce = 0,
+  onCloseTabs,
+  documentReader,
+  codeToolsEnabled = false,
+  onOpenExternal,
+  onTransferFile,
+  onOpenWorkspacePath,
   className,
 }: ResearchDetailProps) {
   const tabListRef = React.useRef<HTMLDivElement>(null)
   const dragRef = React.useRef<DragState | null>(null)
   const baseId = React.useId()
+  const seenReveal = React.useRef(revealNonce)
+  const [flash, setFlash] = React.useState(false)
+
+  React.useEffect(() => {
+    if (revealNonce === seenReveal.current) return
+    seenReveal.current = revealNonce
+    setFlash(true)
+    const timer = window.setTimeout(() => setFlash(false), 600)
+    return () => window.clearTimeout(timer)
+  }, [revealNonce])
 
   if (!open) return null
 
   const sideWidth = clampWidth(width)
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0]
-  const isFull = mode === "full"
+  const isFull = mode === "full" || forceOverlay
+  const hasGuide = tabs.some((tab) => tab.kind === "guide")
 
   const emitWidth = (next: number) => {
     const clamped = clampWidth(next)
@@ -684,7 +726,33 @@ export function ResearchDetail({
           entries={workspaceEntries}
           degraded={workspaceDegraded}
           topics={topics}
+          {...(tab.focusPath !== undefined ? { focusPath: tab.focusPath } : {})}
+          {...(onOpenWorkspacePath !== undefined ? { onOpenFile: onOpenWorkspacePath } : {})}
         />
+      )
+    }
+    if (tab.kind === "file" && tab.address !== undefined && documentReader !== undefined) {
+      return (
+        <DocumentPreview
+          address={tab.address}
+          {...(tab.line !== undefined ? { line: tab.line } : {})}
+          nav={tab.nav ?? 0}
+          reader={documentReader}
+          codeToolsEnabled={codeToolsEnabled}
+          {...(onOpenWorkspacePath !== undefined ? { onOpenDirectory: onOpenWorkspacePath } : {})}
+          {...(onOpenExternal !== undefined ? { onOpenExternal } : {})}
+          {...(onTransferFile !== undefined ? { onTransferFile } : {})}
+        />
+      )
+    }
+    if (tab.kind === "file") {
+      return (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>还没有接上文件读取</EmptyTitle>
+            <EmptyDescription>宿主提供 documentReader 之后，文件会在这里预览。</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )
     }
     if (
@@ -713,6 +781,7 @@ export function ResearchDetail({
     <section
       data-slot="research-detail"
       data-mode={mode}
+      data-flash={flash ? "on" : "off"}
       aria-label="详情栏"
       style={isFull ? { paddingBottom: bottomInset } : { width: sideWidth }}
       className={cn(
@@ -720,6 +789,7 @@ export function ResearchDetail({
         isFull
           ? "absolute inset-0 z-10"
           : "relative max-w-full shrink-0 border-l border-border/60",
+        flash && "research-detail-flash",
         className
       )}
     >
@@ -755,67 +825,94 @@ export function ResearchDetail({
         >
           {tabs.map((tab, index) => {
             const selected = tab.id === activeTab?.id
+            const soleGuide = tab.kind === "guide" && tabs.length === 1
+            const closeTabs = (ids: string[]) => {
+              if (onCloseTabs !== undefined) onCloseTabs(ids)
+              else ids.forEach((id) => onCloseTab(id))
+            }
             return (
-              <div
-                key={tab.id}
-                data-slot="research-detail-tab"
-                data-kind={tab.kind}
-                data-state={selected ? "active" : "inactive"}
-                className={cn(
-                  "flex h-8 max-w-48 min-w-0 shrink-0 items-center rounded-md text-sm transition-colors motion-reduce:transition-none",
-                  selected
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-                )}
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  id={`${baseId}-tab-${tab.id}`}
-                  aria-selected={selected}
-                  aria-controls={`${baseId}-panel`}
-                  tabIndex={selected ? 0 : -1}
-                  title={tab.title}
-                  onClick={() => onActiveTabChange(tab.id)}
-                  onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className="flex h-full min-w-0 flex-1 items-center gap-1.5 truncate rounded-md pr-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              <ContextMenuTrigger key={tab.id}>
+                <div
+                  data-slot="research-detail-tab"
+                  data-kind={tab.kind}
+                  data-state={selected ? "active" : "inactive"}
+                  onMouseDown={(event) => {
+                    if (event.button === 1) event.preventDefault()
+                  }}
+                  onAuxClick={(event) => {
+                    if (event.button !== 1 || soleGuide) return
+                    event.preventDefault()
+                    closeTabs([tab.id])
+                  }}
+                  className={cn(
+                    "flex h-8 max-w-48 min-w-0 shrink-0 items-center rounded-md text-sm transition-colors motion-reduce:transition-none",
+                    selected
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                  )}
                 >
-                  {tab.kind === "guide" ? (
-                    <CompassIcon aria-hidden className="size-3.5 shrink-0" />
-                  ) : null}
-                  <span className="min-w-0 truncate">{tab.title}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={`关闭页签 ${tab.title}`}
-                  onClick={() => onCloseTab(tab.id)}
-                  className="mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-                >
-                  <XIcon className="size-3" aria-hidden />
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    role="tab"
+                    id={`${baseId}-tab-${tab.id}`}
+                    aria-selected={selected}
+                    aria-controls={`${baseId}-panel`}
+                    tabIndex={selected ? 0 : -1}
+                    title={tab.title}
+                    onClick={() => onActiveTabChange(tab.id)}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
+                    className="flex h-full min-w-0 flex-1 items-center gap-1.5 truncate rounded-md pr-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  >
+                    {tab.kind === "guide" ? (
+                      <CompassIcon aria-hidden className="size-3.5 shrink-0" />
+                    ) : null}
+                    <span className="min-w-0 truncate">{tab.title}</span>
+                  </button>
+                  {soleGuide ? null : (
+                    <button
+                      type="button"
+                      aria-label={`关闭页签 ${tab.title}`}
+                      onClick={() => closeTabs([tab.id])}
+                      className="mr-1 inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      <XIcon className="size-3" aria-hidden />
+                    </button>
+                  )}
+                </div>
+                <ContextMenu aria-label={`${tab.title} 页签`} onAction={(key) => {
+                  if (key === "close" && !soleGuide) closeTabs([tab.id])
+                  if (key === "others") closeTabs(tabs.filter((item) => item.id !== tab.id).map((item) => item.id))
+                  if (key === "right") closeTabs(tabs.slice(index + 1).map((item) => item.id))
+                }}>
+                  <ContextMenuItem id="close" isDisabled={soleGuide}>关闭</ContextMenuItem>
+                  <ContextMenuItem id="others">关闭其他</ContextMenuItem>
+                  <ContextMenuItem id="right" isDisabled={index === tabs.length - 1}>关闭右侧</ContextMenuItem>
+                </ContextMenu>
+              </ContextMenuTrigger>
             )
           })}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="新页签"
-            title="新页签"
-            data-slot="research-detail-add"
-            onClick={onOpenGuide}
-          >
-            <PlusIcon />
-          </Button>
+          {hasGuide ? null : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="新页签"
+              title="新页签"
+              data-slot="research-detail-add"
+              onClick={onOpenGuide}
+            >
+              <PlusIcon />
+            </Button>
+          )}
         </div>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={isFull ? "切换为并排" : "切换为全宽"}
-          title={isFull ? "切换为并排" : "切换为全宽"}
-          onClick={() => onModeChange(isFull ? "side" : "full")}
+          aria-label={mode === "full" ? "切换为并排" : "切换为全宽"}
+          title={mode === "full" ? "切换为并排" : "切换为全宽"}
+          onClick={() => onModeChange(mode === "full" ? "side" : "full")}
         >
-          {isFull ? <Minimize2Icon /> : <Maximize2Icon />}
+          {mode === "full" ? <Minimize2Icon /> : <Maximize2Icon />}
         </Button>
         <Button
           variant="ghost"
@@ -835,7 +932,10 @@ export function ResearchDetail({
         aria-labelledby={activeTab ? `${baseId}-tab-${activeTab.id}` : undefined}
         data-slot="research-detail-body"
         data-kind={activeTab?.kind ?? "guide"}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+        className={cn(
+          "flex min-h-0 flex-1 flex-col",
+          activeTab?.kind === "file" ? "overflow-hidden" : "overflow-y-auto",
+        )}
       >
         <React.Fragment key={activeTab?.id ?? "guide"}>
           {renderActive(activeTab)}

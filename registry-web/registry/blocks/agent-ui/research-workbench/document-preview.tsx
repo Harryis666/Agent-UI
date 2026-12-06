@@ -1,0 +1,579 @@
+"use client"
+
+import * as React from "react"
+import { CheckIcon, CopyIcon, RefreshCwIcon, TriangleAlertIcon, WrapTextIcon } from "lucide-react"
+
+import { cn } from "@/registry/lib/utils"
+import { Button } from "@/registry/ui/button"
+import { MarkdownView } from "@/registry/ui/markdown-view"
+
+import { PdfPages } from "./document-pdf"
+import { SheetPreview } from "./document-sheet"
+import {
+  fileExtension,
+  filePath,
+  keywordLanguage,
+  mediaTypeFor,
+  readFrontmatter,
+  relativeAssetPaths,
+  rendererLabel,
+  rendererSupportsWrap,
+  renderersFor,
+  sanitizeHtml,
+  siblingAddress,
+  tokenizeLine,
+  type DocumentBytes,
+  type DocumentFileStat,
+  type DocumentFileTransfer,
+  type DocumentPreviewReader,
+  type DocumentRendererId,
+} from "./document-source"
+
+const LINE_FLASH_MS = 2000
+
+export function DocumentPreview({
+  address,
+  line,
+  nav = 0,
+  reader,
+  codeToolsEnabled = false,
+  onOpenDirectory,
+  onOpenExternal,
+  onTransferFile,
+}: {
+  address: string
+  line?: number
+  nav?: number
+  reader: DocumentPreviewReader
+  codeToolsEnabled?: boolean
+  onOpenDirectory?: (path: string) => void
+  onOpenExternal?: (address: string) => void
+  onTransferFile?: (file: DocumentFileTransfer) => void
+}) {
+  const path = filePath(address) ?? address
+  const name = path.split("/").pop() ?? path
+  const [stat, setStat] = React.useState<DocumentFileStat | undefined>(undefined)
+  const [text, setText] = React.useState("")
+  const [eof, setEof] = React.useState(false)
+  const [bytes, setBytes] = React.useState<DocumentBytes | undefined>(undefined)
+  const [failure, setFailure] = React.useState<string | undefined>(undefined)
+  const [loading, setLoading] = React.useState(true)
+  const [reloadKey, setReloadKey] = React.useState(0)
+  const [renderer, setRenderer] = React.useState<DocumentRendererId | undefined>(undefined)
+  const [wrap, setWrap] = React.useState(true)
+  const [fontsOpen, setFontsOpen] = React.useState(false)
+  const versionRef = React.useRef<string | undefined>(undefined)
+  const directoryRef = React.useRef(onOpenDirectory)
+  directoryRef.current = onOpenDirectory
+  const options = renderersFor(name)
+  const active = renderer !== undefined && options.includes(renderer) ? renderer : options[0]
+  const extension = fileExtension(name)
+  const textSheet = active === "sheet" && (extension === "csv" || extension === "tsv")
+  const byteSheet = active === "sheet" && !textSheet
+
+  React.useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setFailure(undefined)
+    void reader.stat(address, controller.signal).then((next) => {
+      if (controller.signal.aborted) return
+      setStat(next)
+      versionRef.current = next.version
+      if (next.kind === "directory") directoryRef.current?.(next.path)
+      if (next.kind !== "file") setLoading(false)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) {
+        setFailure(error instanceof Error ? error.message : "无法读取文件")
+        setLoading(false)
+      }
+    })
+    return () => controller.abort()
+  }, [address, reader, reloadKey])
+
+  React.useEffect(() => {
+    if (stat?.kind !== "file" || active === undefined) return
+    const controller = new AbortController()
+    const wantsText = active === "text" || active === "code" || active === "markdown" || textSheet
+    const wantsBytes = active === "image" || active === "pdf" || active === "html" || active === "office" || byteSheet
+    if (wantsText) {
+      void reader.readText(address, 1, controller.signal).then((page) => {
+        if (controller.signal.aborted) return
+        setText(page.text)
+        setEof(page.eof)
+        versionRef.current = page.version
+        setLoading(false)
+      }).catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setFailure(error instanceof Error ? error.message : "无法读取文本")
+          setLoading(false)
+        }
+      })
+    }
+    if (wantsBytes) {
+      void reader.readBytes(address, controller.signal).then((payload) => {
+        if (controller.signal.aborted) return
+        setBytes(payload)
+        versionRef.current = payload.version
+        setLoading(false)
+      }).catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setFailure(error instanceof Error ? error.message : "无法读取文件")
+          setLoading(false)
+        }
+      })
+    }
+    return () => controller.abort()
+  }, [active, address, byteSheet, reader, reloadKey, stat, textSheet])
+
+  React.useEffect(() => {
+    if (reader.watch === undefined) return
+    return reader.watch(address, (version) => {
+      if (version !== versionRef.current) setReloadKey((value) => value + 1)
+    })
+  }, [address, reader])
+
+  const loadMore = () => {
+    if (eof) return
+    const offset = text.split("\n").length + 1
+    const controller = new AbortController()
+    void reader.readText(address, offset, controller.signal).then((page) => {
+      setText((current) => `${current}${current.endsWith("\n") || current.length === 0 ? "" : "\n"}${page.text}`)
+      setEof(page.eof)
+    })
+  }
+
+  if (stat?.kind === "missing") {
+    return <Notice title="找不到这个文件" detail={path} />
+  }
+  if (stat?.kind === "binary" || (stat?.kind === "file" && options.length === 0)) {
+    return (
+      <Notice title="这个文件不能预览" detail={name}>
+        {onOpenExternal ? (
+          <Button type="button" variant="outline" size="sm" onClick={() => onOpenExternal(address)}>
+            用系统应用打开
+          </Button>
+        ) : null}
+      </Notice>
+    )
+  }
+  if (failure !== undefined && text.length === 0 && bytes === undefined) {
+    return (
+      <Notice title="没有读出来" detail={failure}>
+        <Button type="button" variant="outline" size="sm" onClick={() => setReloadKey((value) => value + 1)}>重试</Button>
+      </Notice>
+    )
+  }
+
+  return (
+    <div data-slot="document-preview" className="flex min-h-0 flex-1 flex-col">
+      <header data-slot="document-preview-header" className="flex h-12 shrink-0 items-center gap-1.5 border-b px-2.5">
+        <p title={path} className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+          <span className="text-foreground">{name}</span>
+          <span className="ml-2">{path}</span>
+        </p>
+        {bytes?.missingFonts !== undefined && bytes.missingFonts.length > 0 ? (
+          <div className="relative">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`缺少 ${bytes.missingFonts.length} 种字体`}
+              title={`缺少 ${bytes.missingFonts.length} 种字体`}
+              onClick={() => setFontsOpen((open) => !open)}
+            >
+              <TriangleAlertIcon className="text-warning" />
+            </Button>
+            {fontsOpen ? (
+              <ul className="absolute top-9 right-0 z-20 w-48 rounded-md border bg-popover p-2 text-xs text-popover-foreground shadow-md">
+                {bytes.missingFonts.map((font) => <li key={font}>{font}</li>)}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+        {active !== undefined && rendererSupportsWrap(active) ? (
+          <Button
+            type="button"
+            variant={wrap ? "secondary" : "ghost"}
+            size="icon-sm"
+            aria-pressed={wrap}
+            aria-label={wrap ? "关闭换行" : "打开换行"}
+            onClick={() => setWrap((value) => !value)}
+          >
+            <WrapTextIcon />
+          </Button>
+        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="重新载入"
+          onClick={() => setReloadKey((value) => value + 1)}
+        >
+          <RefreshCwIcon />
+        </Button>
+        {options.length > 1 && active !== undefined ? (
+          <label className="sr-only" htmlFor={`${address}-renderer`}>渲染器</label>
+        ) : null}
+        {options.length > 1 && active !== undefined ? (
+          <select
+            id={`${address}-renderer`}
+            value={active}
+            onChange={(event) => setRenderer(event.target.value as DocumentRendererId)}
+            className="h-7 rounded-md border bg-background px-2 text-xs"
+          >
+            {options.map((id) => (
+              <option key={id} value={id}>{rendererLabel(id)}</option>
+            ))}
+          </select>
+        ) : null}
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        {loading && text.length === 0 && bytes === undefined ? (
+          <p className="p-4 text-sm text-muted-foreground">正在读取…</p>
+        ) : null}
+        {active === "markdown" ? <MarkdownBody source={text} wrap={wrap} line={line} nav={nav} /> : null}
+        {active === "code" || active === "text" ? (
+          <CodeBody
+            source={text}
+            name={name}
+            wrap={wrap}
+            line={line}
+            nav={nav}
+            numbered={active === "code" || active === "text"}
+            colored={active === "code" && keywordLanguage(name) === "code"}
+            eof={eof}
+            onLoadMore={loadMore}
+          />
+        ) : null}
+        {active === "image" && bytes !== undefined ? (
+          <ImageBody
+            name={name}
+            bytes={bytes.data}
+            mediaType={mediaTypeFor(name)}
+            onTransfer={onTransferFile ? () => onTransferFile({
+              address,
+              name,
+              bytes: bytes.data,
+              mediaType: mediaTypeFor(name),
+            }) : undefined}
+          />
+        ) : null}
+        {active === "pdf" && bytes !== undefined ? (
+          <ZoomBody>{(scale) => <PdfPages data={bytes.data} scale={scale} />}</ZoomBody>
+        ) : null}
+        {active === "office" && bytes !== undefined ? (
+          <ZoomBody>{(scale) => <PdfPages data={bytes.data} scale={scale} />}</ZoomBody>
+        ) : null}
+        {active === "html" && bytes !== undefined ? (
+          <HtmlBody
+            address={address}
+            bytes={bytes.data}
+            reader={reader}
+            interactive={codeToolsEnabled}
+          />
+        ) : null}
+        {active === "sheet" ? (
+          <SheetPreview
+            title={name}
+            {...(fileExtension(name) === "csv" || fileExtension(name) === "tsv"
+              ? { text, delimiter: fileExtension(name) === "tsv" ? "\t" as const : "," as const }
+              : { bytes: bytes?.data, legacy: fileExtension(name) === "xls" })}
+            {...(onOpenExternal ? { onOpenExternal: () => onOpenExternal(address) } : {})}
+          />
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function Notice({ title, detail, children }: { title: string; detail?: string; children?: React.ReactNode }) {
+  return (
+    <div className="flex flex-1 flex-col items-start gap-2 p-4">
+      <h2 className="text-sm font-medium">{title}</h2>
+      {detail ? <p className="text-xs text-muted-foreground break-all">{detail}</p> : null}
+      {children}
+    </div>
+  )
+}
+
+function MarkdownBody({ source, wrap, line, nav }: { source: string; wrap: boolean; line?: number; nav: number }) {
+  const front = readFrontmatter(source)
+  const scroller = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const node = scroller.current
+    if (node === null || line === undefined) return
+    const total = Math.max(1, source.split("\n").length)
+    node.scrollTop = ((line - 1) / total) * node.scrollHeight
+  }, [line, nav, source])
+  return (
+    <div ref={scroller} className={cn("min-h-0 flex-1 overflow-auto p-4", wrap ? "break-words" : "overflow-x-auto")}>
+      {front.fields !== undefined ? (
+        <dl data-slot="document-frontmatter" className="mb-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border bg-muted/40 p-3 text-xs">
+          {front.fields.map((field) => (
+            <React.Fragment key={field.key}>
+              <dt className="font-medium text-muted-foreground">{field.key}</dt>
+              <dd className="whitespace-pre-wrap">{field.value}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      ) : null}
+      {front.raw !== undefined && front.fields === undefined ? (
+        <pre className="mb-4 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs">{front.raw}</pre>
+      ) : null}
+      <MarkdownView source={front.body} headingOffset={2} />
+    </div>
+  )
+}
+
+function CodeBody({
+  source,
+  name,
+  wrap,
+  line,
+  nav,
+  numbered,
+  colored,
+  eof,
+  onLoadMore,
+}: {
+  source: string
+  name: string
+  wrap: boolean
+  line?: number
+  nav: number
+  numbered: boolean
+  colored: boolean
+  eof: boolean
+  onLoadMore: () => void
+}) {
+  const lines = source.split("\n")
+  const scroller = React.useRef<HTMLDivElement>(null)
+  const [copied, setCopied] = React.useState(false)
+  const [flash, setFlash] = React.useState<number | undefined>(undefined)
+  React.useEffect(() => {
+    if (line === undefined) return
+    const target = scroller.current?.querySelector<HTMLElement>(`[data-line="${line}"]`)
+    target?.scrollIntoView({ block: "center" })
+    setFlash(line)
+    const timer = window.setTimeout(() => setFlash(undefined), LINE_FLASH_MS)
+    return () => window.clearTimeout(timer)
+  }, [line, nav])
+  const copy = () => {
+    void navigator.clipboard?.writeText(source).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1200)
+    })
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center justify-between border-b px-2 py-1">
+        <span className="text-xs text-muted-foreground">{name}</span>
+        <Button type="button" variant="ghost" size="sm" onClick={copy}>
+          {copied ? <CheckIcon /> : <CopyIcon />}
+          {copied ? "已复制" : "复制"}
+        </Button>
+      </div>
+      <div
+        ref={scroller}
+        className="min-h-0 flex-1 overflow-auto"
+        onScroll={(event) => {
+          const node = event.currentTarget
+          if (!eof && node.scrollTop + node.clientHeight > node.scrollHeight - 48) onLoadMore()
+        }}
+      >
+        <div className={cn("min-w-full py-2 font-mono text-xs leading-6", wrap ? "whitespace-pre-wrap" : "w-max whitespace-pre")}>
+          {lines.map((row, index) => {
+            const number = index + 1
+            return (
+              <div
+                key={number}
+                data-slot="document-line"
+                data-line={number}
+                data-flash={flash === number ? "on" : "off"}
+                className={cn(
+                  "grid grid-cols-[3rem_minmax(0,1fr)] gap-3 px-2",
+                  flash === number && "research-line-flash",
+                )}
+              >
+                {numbered ? (
+                  <span className="text-right text-muted-foreground tabular-nums select-none">{number}</span>
+                ) : <span />}
+                <span>
+                  {colored
+                    ? tokenizeLine(row).map((token, tokenIndex) => (
+                      <span
+                        key={`${number}-${tokenIndex}`}
+                        className={cn(
+                          token.tone === "comment" && "text-muted-foreground",
+                          token.tone === "string" && "text-primary",
+                          token.tone === "keyword" && "text-foreground font-medium",
+                        )}
+                      >
+                        {token.text}
+                      </span>
+                    ))
+                    : row.length > 0 ? row : " "}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+        {!eof ? (
+          <div className="px-3 py-2">
+            <Button type="button" variant="outline" size="sm" onClick={onLoadMore}>加载更多</Button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function ImageBody({
+  name,
+  bytes,
+  mediaType,
+  onTransfer,
+}: {
+  name: string
+  bytes: Uint8Array
+  mediaType: string
+  onTransfer?: () => void
+}) {
+  const url = React.useMemo(() => URL.createObjectURL(new Blob([bytes.slice()], { type: mediaType })), [bytes, mediaType])
+  const [natural, setNatural] = React.useState(0)
+  React.useEffect(() => () => URL.revokeObjectURL(url), [url])
+  return (
+    <ZoomBody>
+      {(scale) => (
+        <img
+          src={url}
+          alt={name}
+          draggable
+          onLoad={(event) => setNatural(event.currentTarget.naturalWidth)}
+          onDragStart={(event) => {
+            const frame = event.currentTarget.parentElement
+            const overflows = frame !== null && (frame.scrollWidth > frame.clientWidth + 2 || frame.scrollHeight > frame.clientHeight + 2)
+            if (overflows) {
+              event.preventDefault()
+              return
+            }
+            const file = new File([Uint8Array.from(bytes)], name, { type: mediaType })
+            event.dataTransfer.effectAllowed = "copy"
+            event.dataTransfer.items.add(file)
+            onTransfer?.()
+          }}
+          style={scale === "fit" || natural === 0
+            ? { maxWidth: "100%", height: "auto" }
+            : { width: natural * scale, maxWidth: "none", height: "auto" }}
+          className="mx-auto"
+        />
+      )}
+    </ZoomBody>
+  )
+}
+
+function ZoomBody({ children }: { children: React.ReactNode | ((scale: number | "fit") => React.ReactNode) }) {
+  const [scale, setScale] = React.useState<number | "fit">("fit")
+  const scroller = React.useRef<HTMLDivElement>(null)
+  const drag = React.useRef<{ x: number; y: number; left: number; top: number } | null>(null)
+  const percent = scale === "fit" ? "适应宽度" : `${Math.round(scale * 100)}%`
+  const step = (direction: -1 | 1) => {
+    const current = scale === "fit" ? 1 : scale
+    const next = Math.min(4, Math.max(0.25, Math.round((current + direction * 0.25) * 100) / 100))
+    setScale(next)
+  }
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center justify-end gap-1 border-b px-2 py-1">
+        <Button type="button" variant={scale === "fit" ? "secondary" : "ghost"} size="sm" onClick={() => setScale("fit")}>
+          适应宽度
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => step(-1)} aria-label="缩小">−</Button>
+        <span className="w-16 text-center text-xs tabular-nums">{percent}</span>
+        <Button type="button" variant="ghost" size="sm" onClick={() => step(1)} aria-label="放大">+</Button>
+      </div>
+      <div
+        ref={scroller}
+        className="min-h-0 flex-1 overflow-auto p-3"
+        onPointerDown={(event) => {
+          if (event.button !== 0) return
+          const node = event.currentTarget
+          const overflows = node.scrollWidth > node.clientWidth + 2 || node.scrollHeight > node.clientHeight + 2
+          if (!overflows) return
+          drag.current = { x: event.clientX, y: event.clientY, left: node.scrollLeft, top: node.scrollTop }
+          node.setPointerCapture(event.pointerId)
+        }}
+        onPointerMove={(event) => {
+          const state = drag.current
+          const node = scroller.current
+          if (state === null || node === null) return
+          node.scrollLeft = state.left - (event.clientX - state.x)
+          node.scrollTop = state.top - (event.clientY - state.y)
+        }}
+        onPointerUp={() => {
+          drag.current = null
+        }}
+      >
+        {typeof children === "function" ? children(scale) : (
+          <div style={scale === "fit" ? undefined : { width: `${scale * 100}%` }}>{children}</div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function HtmlBody({
+  address,
+  bytes,
+  reader,
+  interactive,
+}: {
+  address: string
+  bytes: Uint8Array
+  reader: DocumentPreviewReader
+  interactive: boolean
+}) {
+  const [html, setHtml] = React.useState<string>("")
+  React.useEffect(() => {
+    const source = new TextDecoder().decode(bytes)
+    const controller = new AbortController()
+    if (!interactive) {
+      setHtml(sanitizeHtml(source))
+      return () => controller.abort()
+    }
+    void inlineAssets(address, source, reader, controller.signal).then((next) => {
+      if (!controller.signal.aborted) setHtml(next)
+    })
+    return () => controller.abort()
+  }, [address, bytes, interactive, reader])
+  const url = React.useMemo(() => URL.createObjectURL(new Blob([html], { type: "text/html" })), [html])
+  React.useEffect(() => () => URL.revokeObjectURL(url), [url])
+  return (
+    <iframe
+      title="HTML 预览"
+      sandbox={interactive ? "allow-scripts" : ""}
+      src={url}
+      className="min-h-0 w-full flex-1 bg-background"
+    />
+  )
+}
+
+async function inlineAssets(address: string, source: string, reader: DocumentPreviewReader, signal: AbortSignal): Promise<string> {
+  let next = source
+    .replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>/gi, "")
+    .replace(/<link\b[^>]*\bhref\s*=\s*["'][^"']+["'][^>]*>/gi, "")
+  const paths = relativeAssetPaths(source).slice(0, 64)
+  let total = 0
+  for (const relative of paths) {
+    const target = siblingAddress(address, relative)
+    if (target === undefined) continue
+    const payload = await reader.readBytes(target, signal)
+    if (payload.data.byteLength > 4 * 1024 * 1024) throw new Error("关联文件太大")
+    total += payload.data.byteLength
+    if (total > 32 * 1024 * 1024) throw new Error("关联文件总量太大")
+    const text = new TextDecoder().decode(payload.data)
+    if (relative.endsWith(".css")) next = `${next}<style>${text}</style>`
+    if (relative.endsWith(".js")) next = `${next}<script>${text}</script>`
+  }
+  return next
+}

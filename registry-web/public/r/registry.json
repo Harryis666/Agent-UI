@@ -2827,6 +2827,80 @@
       ]
     },
     {
+      "name": "block-document-pdf",
+      "type": "registry:block",
+      "title": "block-document-pdf",
+      "dependencies": [
+        "pdfjs-dist"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/document-pdf.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/document-pdf.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-document-preview",
+      "type": "registry:block",
+      "title": "block-document-preview",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-document-pdf",
+        "block-document-sheet",
+        "block-document-source",
+        "button",
+        "markdown-view",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/document-preview.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/document-preview.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-document-sheet",
+      "type": "registry:block",
+      "title": "block-document-sheet",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-document-source",
+        "block-xlsx-read",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/document-sheet.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/document-sheet.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-document-source",
+      "type": "registry:block",
+      "title": "block-document-source",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/document-source.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/document-source.ts"
+        }
+      ]
+    },
+    {
       "name": "block-research-agent-hub",
       "type": "registry:block",
       "title": "block-research-agent-hub",
@@ -2938,8 +3012,10 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-document-preview",
         "block-research-types",
         "button",
+        "context-menu",
         "empty",
         "utils"
       ],
@@ -3221,7 +3297,9 @@
       "type": "registry:block",
       "title": "block-research-types",
       "dependencies": [],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "block-document-source"
+      ],
       "files": [
         {
           "path": "registry/blocks/agent-ui/research-workbench/research-types.ts",
@@ -3239,6 +3317,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-document-source",
         "block-research-agent-row",
         "block-research-canvas-view",
         "block-research-capabilities",
@@ -3262,6 +3341,22 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-workbench.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-workbench.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-xlsx-read",
+      "type": "registry:block",
+      "title": "block-xlsx-read",
+      "dependencies": [
+        "fflate"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/xlsx-read.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/xlsx-read.ts"
         }
       ]
     },

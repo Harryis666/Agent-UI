@@ -25,7 +25,9 @@ import {
   DEMO_RUNNING_AGENT_IDS,
   DEMO_TOPICS,
 } from "@/registry/blocks/agent-ui/research-workbench/research-data"
+import { splitFileLocation } from "@/registry/blocks/agent-ui/research-workbench/document-source"
 import { ResearchWorkbench } from "@/registry/blocks/agent-ui/research-workbench/research-workbench"
+import { createDemoDocumentReader } from "@/app/research-workbench/demo-documents"
 import type {
   ResearchDetailGuide,
   ResearchDetailTab,
@@ -36,6 +38,10 @@ import type {
 } from "@/registry/blocks/agent-ui/research-workbench/research-types"
 
 /** 演示：插件经贡献点注册的「开始」入口（文献子插件的三枚胶囊）。 */
+const SUPERVISOR_SESSION = "session-supervisor"
+const LITERATURE_SESSION = "session-literature"
+const documentReader = createDemoDocumentReader()
+
 const DEMO_PLUGIN_GUIDES: ResearchDetailGuide[] = [
   {
     id: "lit:survey",
@@ -354,6 +360,9 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   const [tabs, setTabs] = React.useState<ResearchDetailTab[]>([])
   const [activeTabId, setActiveTabId] = React.useState<string | undefined>(undefined)
   const [detailOpen, setDetailOpen] = React.useState(false)
+  const [sessionId, setSessionId] = React.useState(SUPERVISOR_SESSION)
+  const [pendingFile, setPendingFile] = React.useState<{ nonce: number; address: string; line?: number } | undefined>(undefined)
+  const [transferNote, setTransferNote] = React.useState<string | undefined>(undefined)
   const timers = React.useRef<number[]>([])
 
   const activeMessages = lineage ? childMessages : supervisorMessages
@@ -378,6 +387,12 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   }
 
   function openHref(href: string) {
+    const file = splitFileLocation(href)
+    if (file !== undefined) {
+      setPendingFile({ nonce: Date.now(), address: file.address, ...(file.line !== undefined ? { line: file.line } : {}) })
+      setDetailOpen(true)
+      return
+    }
     const tab = tabForHref(href)
     if (tab !== undefined) openTab(tab)
   }
@@ -409,12 +424,14 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       parentLabel: "小准 · 课题总控",
       currentLabel: `${dispatch.agentName} · ${dispatch.nodeTitle ?? "子会话"}`,
     })
+    setSessionId(LITERATURE_SESSION)
     setScreen("stream")
   }
 
   function handleReturnToParent() {
     setLineage(undefined)
     setActiveAgentId("werden-supervisor")
+    setSessionId(SUPERVISOR_SESSION)
     setScreen("stream")
   }
 
@@ -487,6 +504,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     const picked = DEMO_AGENTS.find((item) => item.id === agentId) ?? activeAgent
     setLineage(undefined)
     setActiveAgentId(agentId)
+    setSessionId(`session-${agentId}-${Date.now()}`)
     setActiveTopicId((current) => current ?? topics[0]?.id)
     setSupervisorMessages([
       {
@@ -552,6 +570,12 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   }
 
   return (
+    <div className="relative h-full min-h-0">
+    {transferNote ? (
+      <p role="status" className="absolute top-2 left-1/2 z-40 -translate-x-1/2 rounded-md border bg-popover px-3 py-1.5 text-xs text-popover-foreground shadow-md">
+        {transferNote}
+      </p>
+    ) : null}
     <ResearchWorkbench
       renderAgentHub={(view) => <TeamHubDemo activeView={view} hideHeader />}
       agentHubCount={5}
@@ -559,6 +583,11 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       {...(className !== undefined ? { className } : {})}
       demo
       screen={screen}
+      sessionId={sessionId}
+      documentReader={documentReader}
+      pendingFile={pendingFile}
+      onTransferFile={(file) => setTransferNote(`已把 ${file.name} 交给输入框（演示）`)}
+      onOpenExternal={(address) => setTransferNote(`用系统应用打开 ${address}`)}
       onScreenChange={setScreen}
       activeAgentId={activeAgentId}
       onActiveAgentChange={(agent) => {
@@ -620,6 +649,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       onNewSession={handleNewSession}
       onCreateTopic={handleCreateTopic}
     />
+    </div>
   )
 }
 
