@@ -94,7 +94,7 @@ export function QuestionPanel({
     <form
       data-slot="question-panel"
       className={cn(
-        "flex w-full min-w-0 flex-col gap-3 rounded-2xl border bg-card p-3 text-card-foreground",
+        "flex w-full min-w-0 flex-col gap-1.5 text-xs text-card-foreground",
         className
       )}
       onSubmit={(event) => {
@@ -102,27 +102,24 @@ export function QuestionPanel({
         submit()
       }}
     >
-      <p className="text-sm font-medium">需要你确认</p>
-      {questions.map((question, index) => {
+      {questions.map((question) => {
         const draft = draftFor(question.id)
         return (
           <fieldset
             key={question.id}
             disabled={draft.skipped}
-            className="min-w-0 space-y-1.5 rounded-xl border bg-background/60 p-2.5"
+            className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
           >
-            <legend className="px-1 text-xs font-medium break-words">
-              {index + 1}. {question.prompt}
-            </legend>
-            <div className="flex flex-col gap-1">
+            <legend className="truncate px-0 text-xs font-medium">{question.prompt}</legend>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               {question.options.map((option) => {
                 const checked = draft.optionIds.includes(option.id)
                 return (
                   <label
                     key={option.id}
                     className={cn(
-                      "flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs",
-                      checked && "bg-accent text-accent-foreground"
+                      "flex cursor-pointer items-center gap-1.5 text-xs",
+                      checked && "text-foreground"
                     )}
                   >
                     <input
@@ -142,7 +139,7 @@ export function QuestionPanel({
                 value={draft.customText}
                 onChange={(event) => update(question.id, { customText: event.target.value })}
                 placeholder="其他回答"
-                className="w-full rounded-lg border bg-background px-2 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-6 w-28 rounded-md border bg-background px-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             ) : null}
             <button

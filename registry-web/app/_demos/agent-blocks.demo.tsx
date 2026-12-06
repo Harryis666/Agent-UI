@@ -539,47 +539,9 @@ function ComposerPanelInteractive() {
           试着在输入框键入 <code>@</code> 或 <code>/</code>，或点开左下角{" "}
           <code>+</code> 开关 MCP、右下角切换厂商与 Effort 滑块：
         </span>
-        <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="xs" onClick={simulateUpload}>
-            模拟上传进度环
-          </Button>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => setContextPct((p) => (p >= 80 ? 57 : 86))}
-          >
-            水位: {contextPct}%
-          </Button>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() =>
-              setStatus((s) => (s === "idle" ? "streaming" : "idle"))
-            }
-          >
-            {status === "streaming" ? "流式生成中" : "空闲待命"}
-          </Button>
-          <Button
-            variant={takeoverKind === "approval" ? "secondary" : "outline"}
-            size="xs"
-            onClick={() =>
-              setTakeoverKind((current) => (current === "approval" ? null : "approval"))
-            }
-          >
-            批准接管
-          </Button>
-          <Button
-            variant={takeoverKind === "question" ? "secondary" : "outline"}
-            size="xs"
-            onClick={() =>
-              setTakeoverKind((current) => (current === "question" ? null : "question"))
-            }
-          >
-            提问接管
-          </Button>
-        </div>
       </div>
 
+      <div className="pt-10">
       <ComposerPanel
         value={text}
         onValueChange={setText}
@@ -637,6 +599,45 @@ function ComposerPanelInteractive() {
         }}
         onStop={() => setStatus("idle")}
       />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button variant="outline" size="xs" onClick={simulateUpload}>
+          模拟上传进度环
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => setContextPct((p) => (p >= 80 ? 57 : 86))}
+        >
+          水位: {contextPct}%
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => setStatus((s) => (s === "idle" ? "streaming" : "idle"))}
+        >
+          {status === "streaming" ? "流式生成中" : "空闲待命"}
+        </Button>
+        <Button
+          variant={takeoverKind === "approval" ? "secondary" : "outline"}
+          size="xs"
+          onClick={() =>
+            setTakeoverKind((current) => (current === "approval" ? null : "approval"))
+          }
+        >
+          批准接管
+        </Button>
+        <Button
+          variant={takeoverKind === "question" ? "secondary" : "outline"}
+          size="xs"
+          onClick={() =>
+            setTakeoverKind((current) => (current === "question" ? null : "question"))
+          }
+        >
+          提问接管
+        </Button>
+      </div>
 
       {lastSubmitSummary && (
         <div className="rounded-xl border bg-muted/40 px-3 py-2 font-mono text-xs text-muted-foreground">

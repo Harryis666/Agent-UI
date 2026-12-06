@@ -2246,7 +2246,8 @@ export function ComposerPanel({
         </div>
       )}
 
-      {/* 模块 1：顶部内缩环境状态耳标 */}
+      <div className="relative">
+      {/* 模块 1：顶部内缩环境状态耳标。排队和待办浮在这一层上，不插入输入框上方。 */}
       {statusTab === undefined ? (
         <ComposerStatusTab
           {...(folders ? { folders } : {})}
@@ -2258,43 +2259,45 @@ export function ComposerPanel({
         statusTab
       )}
 
-      {todos && todos.length > 0 ? <TodoStrip items={todos} className="mb-2" /> : null}
-      {queue && queue.length > 0 ? (
-        <QueueDock
-          items={queue}
-          className="mb-2"
-          {...(onEditQueue ? { onEdit: onEditQueue } : {})}
-          {...(onRemoveQueue ? { onRemove: onRemoveQueue } : {})}
-          {...(onSteerQueue ? { onSteer: onSteerQueue } : {})}
-        />
-      ) : null}
-
       {/* 主圆角输入舱卡片（流式生成时呈现克制的 --glow 呼吸边框高亮） */}
       <div
         className={cn(
-          "flex w-full flex-col rounded-3xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
+          "relative flex w-full flex-col rounded-3xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
           isStreaming && "border-glow/50 ring-2 ring-glow/15"
         )}
       >
-        {takeover?.type === "approval" ? (
-          <ApprovalPanel
-            title={takeover.title}
-            summary={takeover.summary}
-            {...(takeover.detail === undefined ? {} : { detail: takeover.detail })}
-            {...(takeover.onDecision ? { onDecision: takeover.onDecision } : {})}
-          />
+        {(todos && todos.length > 0) || (queue && queue.length > 0) ? (
+          <div className="absolute inset-x-0 bottom-full z-20 flex flex-col gap-1 pb-1">
+            {todos && todos.length > 0 ? <TodoStrip items={todos} /> : null}
+            {queue && queue.length > 0 ? (
+              <QueueDock
+                items={queue}
+                {...(onEditQueue ? { onEdit: onEditQueue } : {})}
+                {...(onRemoveQueue ? { onRemove: onRemoveQueue } : {})}
+                {...(onSteerQueue ? { onSteer: onSteerQueue } : {})}
+              />
+            ) : null}
+          </div>
         ) : null}
-        {takeover?.type === "question" ? (
-          <QuestionPanel
-            questions={takeover.questions}
-            {...(takeover.onSubmit ? { onSubmit: takeover.onSubmit } : {})}
-            {...(takeover.onDismiss ? { onDismiss: takeover.onDismiss } : {})}
-          />
+        {takeover ? (
+          <div className="absolute inset-0 z-10 flex items-start overflow-auto rounded-[inherit] bg-card px-3 py-3">
+            {takeover.type === "approval" ? (
+              <ApprovalPanel
+                title={takeover.title}
+                summary={takeover.summary}
+                {...(takeover.detail === undefined ? {} : { detail: takeover.detail })}
+                {...(takeover.onDecision ? { onDecision: takeover.onDecision } : {})}
+              />
+            ) : (
+              <QuestionPanel
+                questions={takeover.questions}
+                {...(takeover.onSubmit ? { onSubmit: takeover.onSubmit } : {})}
+                {...(takeover.onDismiss ? { onDismiss: takeover.onDismiss } : {})}
+              />
+            )}
+          </div>
         ) : null}
-        <div
-          inert={takeover ? true : undefined}
-          className={cn("flex flex-col", takeover && "hidden")}
-        >
+        <div inert={takeover ? true : undefined} className="flex flex-col">
         {/* 模块 2：56px 多模态附件磁贴条 */}
         <ComposerAttachmentStrip
           attachments={attachments}
@@ -2461,6 +2464,7 @@ export function ComposerPanel({
           </div>
         </div>
         </div>
+      </div>
       </div>
     </div>
   )

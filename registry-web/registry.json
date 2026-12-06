@@ -2075,11 +2075,9 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "badge",
         "button",
         "code-block",
         "collapsible",
-        "separator",
         "spinner",
         "utils"
       ],

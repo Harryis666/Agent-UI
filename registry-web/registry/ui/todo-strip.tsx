@@ -24,12 +24,12 @@ export function TodoStrip({ items, className }: TodoStripProps) {
     <ul
       data-slot="todo-strip"
       className={cn(
-        "flex w-full min-w-0 flex-col gap-1 rounded-2xl border bg-card px-2 py-1.5 text-card-foreground",
+        "flex h-7 w-full min-w-0 items-center gap-3 overflow-hidden rounded-xl border bg-card/95 px-2 text-card-foreground shadow-sm backdrop-blur-sm",
         className
       )}
     >
       {items.map((item) => (
-        <li key={item.id} className="flex min-w-0 items-center gap-2 px-1 py-0.5 text-xs">
+        <li key={item.id} className="flex min-w-0 items-center gap-1.5 text-xs">
           <span
             aria-hidden
             className={cn(

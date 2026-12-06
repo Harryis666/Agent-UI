@@ -26,18 +26,17 @@ export function QueueDock({ items, onEdit, onRemove, onSteer, className }: Queue
     <div
       data-slot="queue-dock"
       className={cn(
-        "flex w-full min-w-0 flex-col gap-1 rounded-2xl border bg-card p-1.5 text-card-foreground",
+        "flex w-full min-w-0 flex-col rounded-xl border bg-card/95 text-card-foreground shadow-sm backdrop-blur-sm",
         className
       )}
     >
-      <p className="px-2 pt-1 text-xs font-medium text-muted-foreground">排队消息</p>
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col">
         {items.map((item) => {
           const sending = item.status === "sending"
           return (
             <li
               key={item.id}
-              className="flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5"
+              className="flex h-7 min-w-0 items-center gap-2 px-2"
             >
               <span
                 className={cn(

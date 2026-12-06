@@ -2,23 +2,18 @@
 
 import * as React from "react"
 import {
-  AlertTriangleIcon,
-  BanIcon,
-  CheckCircle2Icon,
   ChevronDownIcon,
   FileCode2Icon,
   FileTextIcon,
   GlobeIcon,
   MessageCircleQuestionIcon,
   SearchIcon,
-  ShieldAlertIcon,
   TerminalIcon,
   WrenchIcon,
   type LucideIcon,
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
-import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import {
   CodeBlock,
@@ -34,7 +29,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/registry/ui/collapsible"
-import { Separator } from "@/registry/ui/separator"
 import { Spinner } from "@/registry/ui/spinner"
 
 export type ToolCallStatus =
@@ -438,55 +432,6 @@ function humanizeToolName(name: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
-function StatusBadge({ status }: { status: ToolCallStatus }) {
-  switch (status) {
-    case "running":
-      return (
-        <Badge
-          variant="outline"
-          className="gap-1 border-info/30 bg-info/12 text-xs text-info"
-        >
-          <Spinner className="size-3" />
-          <span>执行中</span>
-        </Badge>
-      )
-    case "approval-requested":
-      return (
-        <Badge
-          variant="outline"
-          className="gap-1 border-warning/35 bg-warning/15 text-xs text-warning"
-        >
-          <ShieldAlertIcon className="size-3" />
-          <span>待审批</span>
-        </Badge>
-      )
-    case "completed":
-      return (
-        <Badge
-          variant="outline"
-          className="gap-1 border-success/30 bg-success/12 text-xs text-success"
-        >
-          <CheckCircle2Icon className="size-3" />
-          <span>已完成</span>
-        </Badge>
-      )
-    case "denied":
-      return (
-        <Badge variant="secondary" className="gap-1 text-xs text-muted-foreground">
-          <BanIcon className="size-3" />
-          <span>已拒绝</span>
-        </Badge>
-      )
-    case "error":
-      return (
-        <Badge variant="destructive" className="gap-1 text-xs">
-          <AlertTriangleIcon className="size-3" />
-          <span>异常</span>
-        </Badge>
-      )
-  }
-}
-
 export function ToolCallCard({
   toolName,
   title,
@@ -561,93 +506,67 @@ export function ToolCallCard({
           : WrenchIcon
       : presentationIcon(resolved)
 
+  const rowTitle = title ?? humanizeToolName(toolName)
+  const summary =
+    filePath ||
+    searchQuery ||
+    webQuery ||
+    command ||
+    questions?.[0]?.prompt ||
+    (typeof output === "string" ? output : "")
+
   return (
     <div
       data-slot="tool-call-card"
       data-status={status}
+      data-tool={toolName}
       className={cn(
-        "w-full max-w-full min-w-0 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xs transition-colors",
-        isApproval && "border-warning/45 bg-warning/5",
-        isError && "border-destructive/40 bg-destructive/5",
+        "w-full max-w-full min-w-0 text-xs text-muted-foreground",
+        isError && "text-destructive",
+        isApproval && "text-warning",
         className
       )}
       {...props}
     >
       <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex min-w-0 items-center justify-between gap-2 px-3.5 py-2.5">
-          <CollapsibleTrigger
-            disabled={!hasBody}
-            className={cn(
-              "group/tool-trigger flex min-w-0 flex-1 items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              hasBody && "cursor-pointer"
-            )}
-          >
-            <span
-              className={cn(
-                "flex size-7 shrink-0 items-center justify-center rounded-lg border bg-background text-muted-foreground",
-                isApproval && "border-warning/35 text-warning",
-                isError && "border-destructive/35 text-destructive"
-              )}
-            >
-              <LeadingIcon className="size-3.5" />
+        <CollapsibleTrigger
+          disabled={!hasBody}
+          className={cn(
+            "flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            hasBody && "cursor-pointer hover:bg-muted/50"
+          )}
+        >
+          <LeadingIcon aria-hidden className="size-3.5 shrink-0" />
+          <span className="shrink-0 truncate text-foreground">{rowTitle}</span>
+          {summary ? (
+            <>
+              <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
+              <span className="min-w-0 flex-1 truncate">{summary}</span>
+            </>
+          ) : (
+            <span className="min-w-0 flex-1 truncate font-mono">{toolName}</span>
+          )}
+          {duration ? <span className="shrink-0 tabular-nums">{duration}</span> : null}
+          {status === "running" ? <Spinner className="size-3 shrink-0" /> : null}
+          {diffStats && (diffStats.added > 0 || diffStats.removed > 0) ? (
+            <span className="flex shrink-0 items-center gap-1 font-mono tabular-nums">
+              {diffStats.added > 0 ? <span className="text-success">+{diffStats.added}</span> : null}
+              {diffStats.removed > 0 ? (
+                <span className="text-destructive">-{diffStats.removed}</span>
+              ) : null}
             </span>
-
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-xs font-medium text-foreground">
-                  {title ?? humanizeToolName(toolName)}
-                </span>
-                <code className="hidden shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline">
-                  {toolName}
-                </code>
-              </span>
-            </span>
-          </CollapsibleTrigger>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {diffStats && (diffStats.added > 0 || diffStats.removed > 0) && (
-              <span className="flex items-center gap-1 font-mono text-xs tabular-nums">
-                {diffStats.added > 0 && (
-                  <span className="text-success">+{diffStats.added}</span>
-                )}
-                {diffStats.removed > 0 && (
-                  <span className="text-destructive">-{diffStats.removed}</span>
-                )}
-              </span>
-            )}
-
-            {duration && (
-              <span className="hidden font-mono text-xs text-muted-foreground tabular-nums sm:inline">
-                {duration}
-              </span>
-            )}
-
-            <StatusBadge status={status} />
-
-            {hasBody && (
-              <CollapsibleTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={open ? "收起工具详情" : "展开工具详情"}
-                >
-                  <ChevronDownIcon
-                    className={cn(
-                      "size-3.5 text-muted-foreground transition-transform duration-200",
-                      open && "rotate-180"
-                    )}
-                  />
-                </Button>
-              </CollapsibleTrigger>
-            )}
-          </div>
-        </div>
+          ) : null}
+          {hasBody ? (
+            <ChevronDownIcon
+              aria-hidden
+              className={cn("size-3 shrink-0 transition-transform duration-200", open && "rotate-180")}
+            />
+          ) : null}
+        </CollapsibleTrigger>
 
         {hasBody && (
           <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-            <Separator />
-            <div className="flex flex-col gap-3 p-3">
+            <div className="flex flex-col gap-2 py-1.5 ps-5">
               <PresentationBody
                 presentation={resolved}
                 {...(questions === undefined ? {} : { questions })}

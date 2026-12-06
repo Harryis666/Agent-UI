@@ -26,23 +26,15 @@ export function ApprovalPanel({
     <div
       data-slot="approval-panel"
       className={cn(
-        "flex w-full min-w-0 flex-col gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-3 text-foreground",
+        "flex w-full min-w-0 flex-col gap-1.5 text-xs text-foreground",
         className
       )}
     >
-      <div className="flex min-w-0 items-start gap-2">
-        <ShieldAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-        <div className="min-w-0">
-          <p className="text-sm font-medium break-words">{title}</p>
-          <p className="mt-1 text-xs break-words text-muted-foreground">{summary}</p>
-        </div>
-      </div>
-      {detail ? (
-        <pre className="max-h-36 overflow-auto rounded-xl border bg-background p-2.5 font-mono text-xs whitespace-pre-wrap text-foreground">
-          {detail}
-        </pre>
-      ) : null}
-      <div className="flex flex-wrap items-center justify-end gap-1.5">
+      <div className="flex min-w-0 items-center gap-2">
+        <ShieldAlertIcon aria-hidden className="size-3.5 shrink-0 text-warning" />
+        <span className="min-w-0 truncate font-medium">{title}</span>
+        <span className="hidden min-w-0 flex-1 truncate text-muted-foreground sm:inline">{summary}</span>
+        <div className="flex shrink-0 items-center gap-1">
         <Button type="button" variant="outline" size="xs" onClick={() => onDecision?.("deny")}>
           拒绝
         </Button>
@@ -57,7 +49,9 @@ export function ApprovalPanel({
         <Button type="button" size="xs" onClick={() => onDecision?.("allow-once")}>
           允许一次
         </Button>
+        </div>
       </div>
+      {detail ? <p className="truncate font-mono text-muted-foreground">{detail}</p> : null}
     </div>
   )
 }

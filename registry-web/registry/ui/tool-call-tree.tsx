@@ -23,7 +23,7 @@ export function ToolCallTree({ calls, onDecision, className }: ToolCallTreeProps
   if (calls.length === 0) return null
 
   return (
-    <div data-slot="tool-call-tree" className={cn("flex w-full min-w-0 flex-col gap-1.5", className)}>
+    <div data-slot="tool-call-tree" className={cn("flex w-full min-w-0 flex-col gap-0.5", className)}>
       {calls.map((call) => {
         const { id, children, ...card } = call
         return (
