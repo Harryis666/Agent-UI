@@ -739,7 +739,7 @@ export function StarBorder({
       {...rest}
       ref={setRoot}
       data-slot="fx-star-border"
-      className={cn("fx-star-border", className)}
+      className={cn("fx-star-border inline-flex items-center justify-center", className)}
       style={{
         boxShadow: `inset 0 0 0 ${Math.max(0.5, thickness)}px var(--border)`,
         ...style,

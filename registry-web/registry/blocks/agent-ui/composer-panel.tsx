@@ -33,6 +33,10 @@ import {
 
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
+import {
+  AgentLimitsCard,
+  type AgentLimitsCardProps,
+} from "@/registry/motion/surfaces/agent-limits-card"
 import { StarBorder } from "@/registry/motion/surfaces/star-border"
 import { ApprovalPanel, type ApprovalDecision } from "@/registry/ui/approval-panel"
 import { Badge } from "@/registry/ui/badge"
@@ -602,85 +606,77 @@ function ContextUsageRing({ percent }: { percent: number }) {
   )
 }
 
+function parseTokenLabel(value: string | undefined): number {
+  if (!value) return 0
+  const match = /([\d.]+)\s*([kKmM])?/.exec(value)
+  if (!match) return 0
+  const amount = Number(match[1])
+  if (!Number.isFinite(amount)) return 0
+  const unit = match[2]?.toLowerCase()
+  if (unit === "m") return Math.round(amount * 1_000_000)
+  if (unit === "k") return Math.round(amount * 1_000)
+  return Math.round(amount)
+}
+
+function contextFromBreakdown(
+  breakdown: ContextBreakdown | undefined,
+  percent: number
+): AgentLimitsCardProps["context"] | undefined {
+  if (!breakdown) return undefined
+  const segments = [
+    { label: "未缓存输入", tokens: parseTokenLabel(breakdown.uncachedInput) },
+    { label: "输出", tokens: parseTokenLabel(breakdown.output) },
+    { label: "缓存读取", tokens: parseTokenLabel(breakdown.cacheRead) },
+    { label: "缓存写入", tokens: parseTokenLabel(breakdown.cacheWrite) },
+  ].filter((segment) => segment.tokens > 0)
+  if (segments.length === 0) return undefined
+  const used = segments.reduce((sum, segment) => sum + segment.tokens, 0)
+  const max = percent > 0 ? Math.round(used / (percent / 100)) : used
+  return { max, segments }
+}
+
 function ContextUsageControl({
   percent,
-  tokensLabel,
-  breakdown,
   showValue = false,
+  breakdown,
+  usageCard,
 }: {
   percent: number
-  tokensLabel: string
-  breakdown?: ContextBreakdown
   showValue?: boolean
+  breakdown?: ContextBreakdown
+  usageCard?: Pick<AgentLimitsCardProps, "context" | "plan" | "planHref" | "limits">
 }) {
   const isHigh = percent >= 80
-  const trigger = (
-    <button
-      type="button"
-      aria-label={`上下文占用 ${percent}%`}
-      className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-mono text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        showValue ? "gap-1.5 px-2 py-0.5" : "size-8",
-        isHigh && "bg-warning/15 text-warning"
-      )}
-    >
-      <ContextUsageRing percent={percent} />
-      {showValue ? <span>{percent}%</span> : null}
-    </button>
-  )
-  const details = (
-    <>
-      <p className="text-xs font-medium">上下文占用</p>
-      <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">{tokensLabel}</p>
-      {breakdown ? (
-        <dl className="mt-2 flex flex-col gap-1 text-xs">
-          {breakdown.uncachedInput ? (
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">未缓存输入</dt>
-              <dd className="tabular-nums">{breakdown.uncachedInput}</dd>
-            </div>
-          ) : null}
-          {breakdown.output ? (
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">输出</dt>
-              <dd className="tabular-nums">{breakdown.output}</dd>
-            </div>
-          ) : null}
-          {breakdown.cacheRead ? (
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">缓存读取</dt>
-              <dd className="tabular-nums">{breakdown.cacheRead}</dd>
-            </div>
-          ) : null}
-          {breakdown.cacheWrite ? (
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">缓存写入</dt>
-              <dd className="tabular-nums">{breakdown.cacheWrite}</dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
-    </>
-  )
-
-  if (breakdown) {
-    return (
-      <Popover>
-        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-        <PopoverContent side="top" align="end" className="w-56 rounded-2xl p-3">
-          {details}
-        </PopoverContent>
-      </Popover>
-    )
-  }
-
+  const context = usageCard?.context ?? contextFromBreakdown(breakdown, percent)
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-        <TooltipContent side="top">上下文窗口占用：{tokensLabel}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`上下文占用 ${percent}%`}
+          className={cn(
+            "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-mono text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            showValue ? "gap-1.5 px-2 py-0.5" : "size-8",
+            isHigh && "bg-warning/15 text-warning"
+          )}
+        >
+          <ContextUsageRing percent={percent} />
+          {showValue ? <span>{percent}%</span> : null}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        className="w-96 max-w-[calc(100vw-2rem)] border-0 bg-transparent p-0 shadow-lg"
+      >
+        <AgentLimitsCard
+          {...(context ? { context } : {})}
+          {...(usageCard?.plan ? { plan: usageCard.plan } : {})}
+          {...(usageCard?.planHref ? { planHref: usageCard.planHref } : {})}
+          {...(usageCard?.limits ? { limits: usageCard.limits } : {})}
+        />
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -709,7 +705,6 @@ export function ComposerStatusTab({
   onSelectFolder,
   branch,
   contextPercent = 57,
-  contextTokensLabel = "114K / 200K Tokens",
   contextBreakdown,
   className,
 }: ComposerStatusTabProps) {
@@ -810,7 +805,6 @@ export function ComposerStatusTab({
 
       <ContextUsageControl
         percent={contextPercent}
-        tokensLabel={contextTokensLabel}
         {...(contextBreakdown ? { breakdown: contextBreakdown } : {})}
         showValue
       />
@@ -848,7 +842,7 @@ export function ComposerAttachmentTile({
   const inFlight =
     typeof item.progress === "number" && item.progress < 100
   const frameClass =
-    "group/tile relative flex size-14 shrink-0 flex-col justify-between rounded-xl bg-muted/45 p-1.5 transition-colors hover:bg-muted/70"
+    "group/tile relative box-border flex size-14 shrink-0 flex-col items-stretch justify-between overflow-hidden rounded-xl border bg-muted/45 p-1.5 transition-colors hover:bg-muted/70"
 
   const body = (
     <>
@@ -867,7 +861,7 @@ export function ComposerAttachmentTile({
           <div className={cn("flex items-center justify-between", inFlight && "opacity-65")}>
             <AttachmentKindIcon kind={item.kind} />
           </div>
-          <span className="truncate font-mono text-xs leading-none text-muted-foreground">
+          <span className="block w-full min-w-0 truncate font-mono text-xs leading-none text-muted-foreground">
             {item.name.split(".")[0]}
           </span>
         </>
@@ -902,7 +896,11 @@ export function ComposerAttachmentTile({
         clickPulse={false}
         className={frameClass}
       >
-        <div data-slot="composer-attachment-tile" className="contents">
+        <div
+          data-slot="composer-attachment-tile"
+          title={item.name}
+          className="flex size-full min-h-0 min-w-0 flex-col justify-between"
+        >
           {body}
         </div>
       </StarBorder>
@@ -910,11 +908,7 @@ export function ComposerAttachmentTile({
   }
 
   return (
-    <div
-      data-slot="composer-attachment-tile"
-      title={item.name}
-      className={cn(frameClass, "overflow-hidden border")}
-    >
+    <div data-slot="composer-attachment-tile" title={item.name} className={frameClass}>
       {body}
     </div>
   )
@@ -2511,7 +2505,6 @@ export function ComposerPanel({
             {conversation ? (
               <ContextUsageControl
                 percent={contextPercent}
-                tokensLabel={contextTokensLabel ?? "114K / 200K Tokens"}
                 {...(contextBreakdown ? { breakdown: contextBreakdown } : {})}
               />
             ) : null}

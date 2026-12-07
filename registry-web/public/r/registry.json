@@ -2206,6 +2206,26 @@
       ]
     },
     {
+      "name": "fx-agent-limits-card",
+      "type": "registry:ui",
+      "title": "fx-agent-limits-card",
+      "dependencies": [
+        "lucide-react",
+        "motion"
+      ],
+      "registryDependencies": [
+        "chart-card",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/surfaces/agent-limits-card.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/surfaces/agent-limits-card.tsx"
+        }
+      ]
+    },
+    {
       "name": "fx-spotlight-card",
       "type": "registry:ui",
       "title": "fx-spotlight-card",
@@ -2230,10 +2250,7 @@
       "css": {
         ".fx-star-border": {
           "position": "relative",
-          "isolation": "isolate",
-          "display": "inline-flex",
-          "align-items": "center",
-          "justify-content": "center"
+          "isolation": "isolate"
         },
         ".fx-star-border-light": {
           "position": "absolute",
@@ -2649,14 +2666,9 @@
       "name": "block-agent-limits-card",
       "type": "registry:block",
       "title": "block-agent-limits-card",
-      "dependencies": [
-        "lucide-react",
-        "motion"
-      ],
+      "dependencies": [],
       "registryDependencies": [
-        "chart-card",
-        "template-copy",
-        "utils"
+        "fx-agent-limits-card"
       ],
       "files": [
         {
@@ -2933,6 +2945,7 @@
         "approval-panel",
         "badge",
         "button",
+        "fx-agent-limits-card",
         "fx-star-border",
         "kbd",
         "model-providers",
