@@ -27,6 +27,9 @@ import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showc
 import { UploadDocuments } from "@/registry/blocks/agent-ui/screens/upload-documents"
 import { WorkflowCanvas } from "@/registry/blocks/agent-ui/screens/workflow-canvas"
 import { DshSkeletonThread } from "@/app/_demos/dsh-skeleton-thread"
+import { ApprovalPanel } from "@/registry/ui/approval-panel"
+import { PlanReviewPanel } from "@/registry/ui/plan-review-panel"
+import { QuestionPanel } from "@/registry/ui/question-panel"
 import { AiProfileShell } from "@/registry/blocks/agent-ui/ai-profile/ai-profile-shell"
 import { AgentCreator } from "@/registry/blocks/agent-ui/agent-creator/agent-editor"
 import { INITIAL_AGENTS } from "@/registry/blocks/agent-ui/agent-creator/data"
@@ -653,6 +656,44 @@ function AuthCardInteractive() {
   )
 }
 
+function TakeoverCardsDemo() {
+  return (
+    <div className="mx-auto flex w-full max-w-[748px] flex-col gap-6 py-2">
+      <ApprovalPanel
+        title="执行鉴权连接池回归测试"
+        summary="将在本地运行 pnpm test，可能写入测试缓存。"
+        detail="pnpm --filter auth-service test session-pool.test.ts"
+      />
+      <QuestionPanel
+        questions={[
+          {
+            id: "timeout",
+            prompt: "获取连接超时设为多少？",
+            allowCustom: true,
+            options: [
+              { id: "1s", label: "1 秒", description: "失败更快，适合交互请求。" },
+              { id: "3s", label: "3 秒", description: "和 Tarn 的默认建议一致。" },
+            ],
+          },
+          {
+            id: "scope",
+            prompt: "这次改动应用到哪些环境？",
+            multiple: true,
+            options: [
+              { id: "dev", label: "开发" },
+              { id: "staging", label: "预发" },
+            ],
+          },
+        ]}
+      />
+      <PlanReviewPanel
+        title="为连接池补上获取超时"
+        description="在 session.ts 增加 acquireTimeoutMillis: 3_000，并把空闲回收从 30 秒收紧到 15 秒。批准后才会改文件。"
+      />
+    </div>
+  )
+}
+
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
   {
     id: "block-research-agent-hub", group: "L2 · 智能体复合块", navTitle: "我的团队", title: "科研团队配置", sourceOrigin: "custom-block",
@@ -761,6 +802,23 @@ import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
 
 <ResearchWorkbench composer={<ComposerPanel />} thread={<AgentChatThread messages={[]} />} />`,
     render: () => <ResearchWorkbenchDemo />,
+  },
+  {
+    id: "block-composer-takeovers",
+    group: "L2 · 智能体复合块",
+    navTitle: "弹出接管",
+    title: "弹出接管 · 批准 / 提问 / 计划",
+    badge: "接管",
+    sourceOrigin: "custom-block",
+    registryName: "approval-panel",
+    sourcePath: "registry-web/registry/ui/approval-panel.tsx",
+    description:
+      "盖住输入舱的三类弹出卡。批准卡有警告条和右对齐决策；提问卡一次一题，带序号选项和页码；计划卡用同一条警告带，只留讨论和批准。",
+    keywords: "approval question plan takeover composer 批准 提问 计划 接管",
+    usageSnippet: `import { ApprovalPanel } from "@/components/ui/approval-panel"
+import { QuestionPanel } from "@/components/ui/question-panel"
+import { PlanReviewPanel } from "@/components/ui/plan-review-panel"`,
+    render: () => <TakeoverCardsDemo />,
   },
   {
     id: "block-agent-chat-thread",

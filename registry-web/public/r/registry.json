@@ -614,9 +614,7 @@
       "name": "approval-panel",
       "type": "registry:ui",
       "title": "approval-panel",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "button",
         "utils"
@@ -1475,6 +1473,22 @@
       ]
     },
     {
+      "name": "plan-review-panel",
+      "type": "registry:ui",
+      "title": "plan-review-panel",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/plan-review-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "popover",
       "type": "registry:ui",
       "title": "popover",
@@ -1526,7 +1540,9 @@
       "name": "question-panel",
       "type": "registry:ui",
       "title": "question-panel",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
         "button",
         "utils"

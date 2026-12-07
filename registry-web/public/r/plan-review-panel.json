@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "plan-review-panel",
+  "title": "plan-review-panel",
+  "dependencies": [],
+  "registryDependencies": [
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/plan-review-panel.tsx",
+      "content": "\"use client\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\n\nexport interface PlanReviewPanelProps {\n  title: string\n  description?: string\n  header?: string\n  discussLabel?: string\n  approveLabel?: string\n  onDiscuss?: () => void\n  onApprove?: () => void\n  className?: string\n}\n\nexport function PlanReviewPanel({\n  title,\n  description,\n  header = \"计划待确认\",\n  discussLabel = \"先讨论\",\n  approveLabel = \"批准计划\",\n  onDiscuss,\n  onApprove,\n  className,\n}: PlanReviewPanelProps) {\n  return (\n    <section\n      data-slot=\"plan-review-panel\"\n      aria-label={title}\n      className={cn(\n        \"w-full overflow-hidden rounded-xl bg-card text-card-foreground shadow-md\",\n        className\n      )}\n    >\n      <div className=\"flex items-center gap-2 bg-warning/15 px-4 py-3 text-sm text-warning\">\n        <span aria-hidden className=\"size-1.5 shrink-0 rounded-full bg-warning\" />\n        {header}\n      </div>\n      <div className=\"px-4 pt-3.5 pb-3\">\n        <h2 className=\"truncate text-[15px] leading-[22px] font-medium text-foreground\">{title}</h2>\n        {description ? (\n          <p className=\"mt-2 line-clamp-2 text-sm leading-6 text-muted-foreground\">{description}</p>\n        ) : null}\n      </div>\n      <div className=\"flex items-center justify-end gap-2 px-4 pt-2 pb-3\">\n        <Button type=\"button\" variant=\"outline\" size=\"sm\" onClick={onDiscuss}>\n          {discussLabel}\n        </Button>\n        <Button type=\"button\" size=\"sm\" onClick={onApprove}>\n          {approveLabel}\n        </Button>\n      </div>\n    </section>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

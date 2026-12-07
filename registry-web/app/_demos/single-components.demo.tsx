@@ -1676,7 +1676,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/approval-panel.tsx",
-    description: "盖住输入草稿的批准卡，保留拒绝、本会话允许和允许一次。",
+    description: "盖住输入舱的批准卡：警告条、标题、说明、等宽命令，决策右对齐。",
     keywords: "approval takeover 批准 接管",
     usageSnippet: `import { ApprovalPanel } from "@/components/ui/approval-panel"
 
@@ -1696,7 +1696,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/question-panel.tsx",
-    description: "盖住输入草稿的确认题，支持单选、多选、自定义回答和跳过。",
+    description: "盖住输入舱的提问卡：一次一题，序号选项、自定义回答、页码和跳过。",
     keywords: "question panel ask 提问 确认",
     usageSnippet: `import { QuestionPanel } from "@/components/ui/question-panel"
 

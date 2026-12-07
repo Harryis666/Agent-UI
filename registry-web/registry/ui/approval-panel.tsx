@@ -1,7 +1,5 @@
 "use client"
 
-import { ShieldAlertIcon } from "lucide-react"
-
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 
@@ -11,6 +9,8 @@ export interface ApprovalPanelProps {
   title: string
   summary: string
   detail?: string
+  /** 顶栏短句，默认「等待批准」。 */
+  waitingLabel?: string
   onDecision?: (decision: ApprovalDecision) => void
   className?: string
 }
@@ -19,39 +19,41 @@ export function ApprovalPanel({
   title,
   summary,
   detail,
+  waitingLabel = "等待批准",
   onDecision,
   className,
 }: ApprovalPanelProps) {
   return (
-    <div
+    <section
       data-slot="approval-panel"
+      aria-label={title}
       className={cn(
-        "flex w-full min-w-0 flex-col gap-1.5 text-xs text-foreground",
+        "w-full overflow-hidden rounded-xl border border-warning/40 bg-card text-card-foreground shadow-md",
         className
       )}
     >
-      <div className="flex min-w-0 items-center gap-2">
-        <ShieldAlertIcon aria-hidden className="size-3.5 shrink-0 text-warning" />
-        <span className="min-w-0 truncate font-medium">{title}</span>
-        <span className="hidden min-w-0 flex-1 truncate text-muted-foreground sm:inline">{summary}</span>
-        <div className="flex shrink-0 items-center gap-1">
-        <Button type="button" variant="outline" size="xs" onClick={() => onDecision?.("deny")}>
+      <div className="flex items-center gap-2 bg-warning/15 px-4 py-2.5 text-[13px] leading-[18px] text-warning">
+        <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
+        {waitingLabel}
+      </div>
+      <div className="flex flex-col gap-1.5 px-4 pt-3">
+        <div className="text-[15px] font-medium leading-6 text-foreground">{title}</div>
+        <p className="text-[13px] leading-5 text-muted-foreground">{summary}</p>
+        {detail ? (
+          <p className="font-mono text-[13px] leading-5 break-all text-muted-foreground">{detail}</p>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap justify-end gap-2 px-4 py-3.5">
+        <Button type="button" variant="outline" size="sm" onClick={() => onDecision?.("deny")}>
           拒绝
         </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="xs"
-          onClick={() => onDecision?.("allow-session")}
-        >
-          本会话始终允许
-        </Button>
-        <Button type="button" size="xs" onClick={() => onDecision?.("allow-once")}>
+        <Button type="button" variant="outline" size="sm" onClick={() => onDecision?.("allow-once")}>
           允许一次
         </Button>
-        </div>
+        <Button type="button" size="sm" onClick={() => onDecision?.("allow-session")}>
+          本会话始终允许
+        </Button>
       </div>
-      {detail ? <p className="truncate font-mono text-muted-foreground">{detail}</p> : null}
-    </div>
+    </section>
   )
 }
