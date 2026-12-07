@@ -281,7 +281,7 @@ flowchart TD
 | 助手 Markdown | `markdown-view` | `registry-web/registry/ui/markdown-view.tsx` |
 | 图片与文件附件 | `attachment` | `registry-web/registry/ui/attachment.tsx` |
 | 回合尾的交付物 | `deliverable-card` | `registry-web/registry/ui/deliverable-card.tsx` |
-| 子智能体派发卡 | `subagent-dispatch-card` | `registry-web/registry/ui/subagent-dispatch-card.tsx` |
+| 子智能体调用与回执 | `tool-call-card`、`block-agent-chat-thread` | `subagent` 与 `send_message` 是工具行；`agent-message` 与 `subagent-settled` 在消息轴上 |
 | 运行中文字微光 | `fx-agent-thinking` | [`registry-web/registry/motion/text/agent-thinking.tsx`](../../registry-web/registry/motion/text/agent-thinking.tsx) |
 | 过程步骤树 | `fx-agent-task-list` | [`registry-web/registry/motion/text/agent-task-list.tsx`](../../registry-web/registry/motion/text/agent-task-list.tsx) |
 
@@ -301,7 +301,7 @@ flowchart TD
 | 回到底部 | `message-scroller` 有回到底部。`turn-rail` 按用户消息刻度，点击 `scrollIntoView`。没有语义锚点和历史分页补偿 |
 | 输入舱里的模型、权限、`@`、`/`、附件 | `block-composer-panel` 另有 `queue-dock`、`todo-strip` 和上下文分项。编辑器仍是 textarea，芯片不是原子装饰节点 |
 | 运行中状态 | `fx-agent-thinking` 是文字微光。官方运行状态是 `TextShimmer` 加鲸鱼尾，减少动效时换成静态 SVG |
-| 子智能体 | `subagent-dispatch-card` 是一张派发卡。官方还有标题世系、会话面板里的子会话树，以及只读子会话输入舱 |
+| 子智能体 | 父会话用工具行和来源消息。官方还有标题世系、会话面板里的子会话树，以及只读子会话输入舱 |
 | 交付物 | `deliverable-card` 是回合尾列表。官方 `present` 工具行和改动对比页是另一路 |
 
 ### 8.3 官方有而本库没有

@@ -8,7 +8,7 @@ import {
   AgentChatThread,
   type AgentThreadMessage,
   type CitationAnchorItem,
-  type SubagentDispatchItem,
+  type AgentChildSession,
   type TurnDeliverableItem,
 } from "@/registry/blocks/agent-ui/agent-chat-thread"
 import { ComposerPanel } from "@/registry/blocks/agent-ui/composer-panel"
@@ -212,23 +212,18 @@ const SUPERVISOR_MESSAGES: AgentThreadMessage[] = [
         text: "该问题同时涉及气动热峰值下降幅度与升阻比损失比例。不同论文对前缘钝化半径 R 的无量纲基准不同，先派发「文献情报」分身拉取原文第 4 页与第 7 页定量表格，通过出处审计后再汇总。",
       },
       {
-        type: "subagent-dispatch",
+        type: "tool-call",
         id: "dispatch-lit-1",
-        item: {
-          dispatchId: "disp-lit-01",
+        toolName: "subagent",
+        status: "completed",
+        title: "文献情报",
+        command: "subagent preset=werden-literature task=heat-flux",
+        output: "sess-literature-01",
+        childSession: {
           parentSessionId: "sess-supervisor",
           childSessionId: "sess-literature-01",
           agentName: "文献情报",
-          presetId: "werden-literature@v4",
           nodeTitle: "乘波体前缘热流文献调研",
-          task: "检索 Ma 6–7 乘波体前缘钝化半径对驻点热流与升阻比影响的定量实验/CFD 数据，定位原文页码并执行出处审计。",
-          summary:
-            "已筛查 12 篇候选论文，精读 2 篇本地全文并定位页级/块级锚点；1 篇外文新刊仅获取摘要已显式标黄。",
-          status: "completed",
-          tone: 2,
-          duration: "14.2s",
-          tokens: 6840,
-          verifiedCitations: 2,
         },
       },
       {
@@ -449,13 +444,13 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     openTab(line !== undefined ? focusPaperTab(target, line) : target)
   }
 
-  function handleOpenSubagentSession(dispatch: SubagentDispatchItem) {
+  function handleOpenSubagentSession(session: AgentChildSession) {
     setActiveTopicId((current) => current ?? topics[0]?.id)
     setActiveAgentId("werden-literature")
     setLineage({
-      parentSessionId: dispatch.parentSessionId,
+      parentSessionId: session.parentSessionId,
       parentLabel: "小准 · 课题总控",
-      currentLabel: `${dispatch.agentName} · ${dispatch.nodeTitle ?? "子会话"}`,
+      currentLabel: `${session.agentName} · ${session.nodeTitle ?? "子会话"}`,
     })
     setSessionId(LITERATURE_SESSION)
     setScreen("stream")

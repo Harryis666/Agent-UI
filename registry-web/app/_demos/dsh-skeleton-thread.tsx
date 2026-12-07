@@ -154,20 +154,7 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
         status: "completed",
         title: "小准",
         command: "subagent preset=literature task=pool-degrade",
-      },
-      {
-        type: "subagent-dispatch",
-        id: "sub-4",
-        item: {
-          dispatchId: "disp-4",
-          parentSessionId: "sess-main",
-          childSessionId: "sess-lit",
-          agentName: "小准",
-          presetId: "literature",
-          task: "检索连接池耗尽时的降级策略",
-          status: "completed",
-          duration: "2m 05s",
-        },
+        output: "sess-lit",
       },
       {
         type: "tool-call",

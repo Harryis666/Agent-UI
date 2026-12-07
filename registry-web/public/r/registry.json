@@ -1868,25 +1868,6 @@
       ]
     },
     {
-      "name": "subagent-dispatch-card",
-      "type": "registry:ui",
-      "title": "subagent-dispatch-card",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "button",
-        "spinner",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/subagent-dispatch-card.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "survey-question-card",
       "type": "registry:ui",
       "title": "survey-question-card",
@@ -2365,7 +2346,6 @@
         "marker",
         "message",
         "message-scroller",
-        "subagent-dispatch-card",
         "thread-notice",
         "tool-call-card",
         "tool-call-tree",

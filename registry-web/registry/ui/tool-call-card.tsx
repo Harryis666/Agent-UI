@@ -131,6 +131,8 @@ export interface ToolCallCardProps
   defaultOpen?: boolean
   /** 审批闸门回调：拒绝 / 允许一次 / 本会话始终允许 */
   onDecision?: (decision: ToolCallDecision) => void
+  /** 子会话入口。放在工具行尾，不另起卡片。 */
+  onOpenSession?: () => void
 }
 
 function formatJsonValue(value: unknown): string {
@@ -574,6 +576,7 @@ export function ToolCallCard({
   errorMessage,
   defaultOpen,
   onDecision,
+  onOpenSession,
   className,
   ...props
 }: ToolCallCardProps) {
@@ -651,10 +654,11 @@ export function ToolCallCard({
       {...props}
     >
       <Collapsible open={open} onOpenChange={setOpen} className="group/tool">
+        <div className="flex h-6 min-w-0 items-center gap-2">
         <CollapsibleTrigger
           disabled={!hasBody}
           className={cn(
-            "flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-md text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
             hasBody && "cursor-pointer"
           )}
         >
@@ -736,6 +740,16 @@ export function ToolCallCard({
             </span>
           ) : null}
         </CollapsibleTrigger>
+        {onOpenSession ? (
+          <button
+            type="button"
+            className="shrink-0 cursor-pointer text-xs text-foreground underline decoration-dotted underline-offset-4"
+            onClick={onOpenSession}
+          >
+            进入子会话
+          </button>
+        ) : null}
+        </div>
 
         {hasBody && (
           <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
