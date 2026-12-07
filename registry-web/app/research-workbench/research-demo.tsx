@@ -638,6 +638,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       onTopicChange={setActiveTopicId}
       composer={
         <ComposerPanel
+          conversation
           value={draft}
           onValueChange={setDraft}
           status={status}
