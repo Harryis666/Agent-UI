@@ -2919,6 +2919,7 @@
         "button",
         "kbd",
         "model-providers",
+        "plan-review-panel",
         "popover",
         "question-panel",
         "queue-dock",

@@ -28,7 +28,7 @@ export function ApprovalPanel({
       data-slot="approval-panel"
       aria-label={title}
       className={cn(
-        "w-full overflow-hidden rounded-xl border border-warning/40 bg-card text-card-foreground shadow-md",
+        "w-full overflow-hidden rounded-xl border border-warning/40 bg-card text-card-foreground shadow-md [--composer-text-max-height:336px]",
         className
       )}
     >
@@ -36,7 +36,7 @@ export function ApprovalPanel({
         <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
         {waitingLabel}
       </div>
-      <div className="flex flex-col gap-1.5 px-4 pt-3">
+      <div className="flex max-h-(--composer-text-max-height) flex-col gap-1.5 overflow-y-auto px-4 pt-3">
         <div className="text-[15px] font-medium leading-6 text-foreground">{title}</div>
         <p className="text-[13px] leading-5 text-muted-foreground">{summary}</p>
         {detail ? (

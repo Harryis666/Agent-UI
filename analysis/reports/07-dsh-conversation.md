@@ -296,7 +296,7 @@ flowchart TD
 | 官方能力 | 本库现状 |
 | :--- | :--- |
 | 按工具名分成读、搜、网页、命令、改文件、提问 | `tool-call-tree` 按线上名字分发：`read`、`grep`、`bash`、`edit`、`web_search`、`ask_user_question`。未登记名字走通用卡。办公、待办、源码和技能仍未单列 |
-| 批准请求盖住输入舱 | `approval-panel` 可盖住 `ComposerPanel` 草稿。卡片内的就地批准按钮仍保留 |
+| 批准、提问、计划确认换下输入条 | `ComposerPanel` 的座位在有待处理项时把输入条设为不占排版，草稿仍挂载。优先级是计划 2、提问 1、批准 0。卡片内的就地批准按钮仍保留 |
 | 推理折叠，以及 Compact 到 Verbose 四档 | `AgentChatThread` 的 `detail` 为 `compact`、`standard`、`detailed`、`verbose`。已结束且有回答的过程片段收进「过程」折叠。没有滚动折叠时钟 |
 | 回到底部 | `message-scroller` 有回到底部。`turn-rail` 按用户消息刻度，点击 `scrollIntoView`。没有语义锚点和历史分页补偿 |
 | 输入舱里的模型、权限、`@`、`/`、附件 | `block-composer-panel` 另有 `queue-dock`、`todo-strip` 和上下文分项。编辑器仍是 textarea，芯片不是原子装饰节点 |
@@ -312,7 +312,7 @@ flowchart TD
 - 四层分组（交换、输入、回合、过程）。四档过程折叠已接到 `AgentChatThread`，但没有官方的分组树。
 - 回合轨已有刻度与点击定位。继承历史、压缩、重试、配额、停止、输出上限由 `thread-notice` 按数据画出。增量系统提示仍只有原有的上下文注入折叠。
 - 队列坞和待办条已接到输入舱。目标坞、用量与活动统计条还没有。上下文环已能打开未缓存输入、输出、缓存读、缓存写。
-- 提问接管已有。计划芯片与计划预览、只读子会话输入舱、团队任务板、工作流嵌套折叠还没有。
+- 提问、批准和计划确认已共用输入座位。计划芯片、只读子会话输入舱、团队任务板、工作流嵌套折叠还没有。
 - 回合尾的动作卡片、赞踩与反馈弹窗、已发送文本里的凭据遮挡。
 - 围栏层：数学、diff、patch，以及被藏起的动作卡片源码。
 - Trajectory 作为与 Chat 并列的 `conversation.view`。

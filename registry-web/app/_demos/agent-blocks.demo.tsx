@@ -107,47 +107,67 @@ function ComposerPanelInteractive() {
     { id: "t1", label: "收紧空闲连接回收", status: "done" },
     { id: "t2", label: "补上获取超时", status: "active" },
   ]
-  const [takeoverKind, setTakeoverKind] = React.useState<"approval" | "question" | null>(
-    null
-  )
-  const takeover: ComposerTakeover | null =
+  const [takeoverKind, setTakeoverKind] = React.useState<
+    "approval" | "question" | "plan" | "contested" | null
+  >(null)
+  const approvalTakeover: ComposerTakeover = {
+    type: "approval",
+    title: "执行鉴权连接池回归测试",
+    summary: "将在本地运行 pnpm test，可能写入测试缓存。",
+    detail: "pnpm --filter auth-service test session-pool.test.ts",
+    onDecision: (decision) => {
+      setTakeoverKind(null)
+      setLastSubmitSummary(`批准决策：${decision}`)
+    },
+  }
+  const questionTakeover: ComposerTakeover = {
+    type: "question",
+    questions: [
+      {
+        id: "timeout",
+        prompt: "获取连接超时设为多少？",
+        options: [
+          { id: "1s", label: "1 秒" },
+          { id: "3s", label: "3 秒" },
+        ],
+        allowCustom: true,
+      },
+    ],
+    onSubmit: (answers) => {
+      setTakeoverKind(null)
+      const answer = answers[0]
+      setLastSubmitSummary(
+        answer?.skipped
+          ? "已跳过提问"
+          : `已回答：${answer?.customText ?? answer?.optionIds.join(",") ?? ""}`
+      )
+    },
+    onDismiss: () => setTakeoverKind(null),
+  }
+  const planTakeover: ComposerTakeover = {
+    type: "plan",
+    title: "为连接池补上获取超时",
+    description:
+      "在 session.ts 增加 acquireTimeoutMillis: 3_000，并把空闲回收从 30 秒收紧到 15 秒。批准后才会改文件。",
+    onDiscuss: () => {
+      setTakeoverKind(null)
+      setLastSubmitSummary("先讨论这份计划")
+    },
+    onApprove: () => {
+      setTakeoverKind(null)
+      setLastSubmitSummary("已批准计划")
+    },
+  }
+  const takeover: ComposerTakeover | readonly ComposerTakeover[] | null =
     takeoverKind === "approval"
-      ? {
-          type: "approval",
-          title: "执行鉴权连接池回归测试",
-          summary: "将在本地运行 pnpm test，可能写入测试缓存。",
-          detail: "pnpm --filter auth-service test session-pool.test.ts",
-          onDecision: (decision) => {
-            setTakeoverKind(null)
-            setLastSubmitSummary(`批准决策：${decision}`)
-          },
-        }
+      ? approvalTakeover
       : takeoverKind === "question"
-        ? {
-            type: "question",
-            questions: [
-              {
-                id: "timeout",
-                prompt: "获取连接超时设为多少？",
-                options: [
-                  { id: "1s", label: "1 秒" },
-                  { id: "3s", label: "3 秒" },
-                ],
-                allowCustom: true,
-              },
-            ],
-            onSubmit: (answers) => {
-              setTakeoverKind(null)
-              const answer = answers[0]
-              setLastSubmitSummary(
-                answer?.skipped
-                  ? "已跳过提问"
-                  : `已回答：${answer?.customText ?? answer?.optionIds.join(",") ?? ""}`
-              )
-            },
-            onDismiss: () => setTakeoverKind(null),
-          }
-        : null
+        ? questionTakeover
+        : takeoverKind === "plan"
+          ? planTakeover
+          : takeoverKind === "contested"
+            ? [approvalTakeover, questionTakeover, planTakeover]
+            : null
 
   function simulateUpload() {
     const id = `upload-${Date.now()}`
@@ -273,6 +293,24 @@ function ComposerPanelInteractive() {
           }
         >
           提问接管
+        </Button>
+        <Button
+          variant={takeoverKind === "plan" ? "secondary" : "outline"}
+          size="xs"
+          onClick={() =>
+            setTakeoverKind((current) => (current === "plan" ? null : "plan"))
+          }
+        >
+          计划接管
+        </Button>
+        <Button
+          variant={takeoverKind === "contested" ? "secondary" : "outline"}
+          size="xs"
+          onClick={() =>
+            setTakeoverKind((current) => (current === "contested" ? null : "contested"))
+          }
+        >
+          三者同时，座位给计划
         </Button>
       </div>
 
@@ -813,7 +851,7 @@ import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
     registryName: "approval-panel",
     sourcePath: "registry-web/registry/ui/approval-panel.tsx",
     description:
-      "盖住输入舱的三类弹出卡。批准卡有警告条和右对齐决策；提问卡一次一题，带序号选项和页码；计划卡用同一条警告带，只留讨论和批准。",
+      "三类弹出卡换下输入条，而不是盖在输入框里。批准卡有警告条和右对齐决策；提问卡一次一题，带序号选项和页码；计划卡用同一条警告带，只留讨论和批准。",
     keywords: "approval question plan takeover composer 批准 提问 计划 接管",
     usageSnippet: `import { ApprovalPanel } from "@/components/ui/approval-panel"
 import { QuestionPanel } from "@/components/ui/question-panel"

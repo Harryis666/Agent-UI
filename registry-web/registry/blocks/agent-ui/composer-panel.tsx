@@ -37,6 +37,7 @@ import { ApprovalPanel, type ApprovalDecision } from "@/registry/ui/approval-pan
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import { Kbd } from "@/registry/ui/kbd"
+import { PlanReviewPanel } from "@/registry/ui/plan-review-panel"
 import {
   QuestionPanel,
   type QuestionAnswer,
@@ -1915,6 +1916,8 @@ export function ComposerMicButton({
 export type ComposerTakeover =
   | {
       type: "approval"
+      /** 跨类优先级。缺省 0，数字越大越先占座。 */
+      precedence?: number
       title: string
       summary: string
       detail?: string
@@ -1922,10 +1925,95 @@ export type ComposerTakeover =
     }
   | {
       type: "question"
+      /** 跨类优先级。缺省 1，数字越大越先占座。 */
+      precedence?: number
       questions: readonly QuestionItem[]
       onSubmit?: (answers: QuestionAnswer[]) => void
       onDismiss?: () => void
     }
+  | {
+      type: "plan"
+      /** 跨类优先级。缺省 2，数字越大越先占座。 */
+      precedence?: number
+      title: string
+      description?: string
+      header?: string
+      discussLabel?: string
+      approveLabel?: string
+      onDiscuss?: () => void
+      onApprove?: () => void
+    }
+
+function defaultTakeoverPrecedence(takeover: ComposerTakeover): number {
+  switch (takeover.type) {
+    case "approval":
+      return 0
+    case "question":
+      return 1
+    case "plan":
+      return 2
+    default: {
+      const unreachable: never = takeover
+      return unreachable
+    }
+  }
+}
+
+/** 同一座位只留一个待处理项。传入数组时按优先级选举，相同优先级保留较后者。 */
+export function electComposerTakeover(
+  takeover: ComposerTakeover | readonly ComposerTakeover[] | null | undefined
+): ComposerTakeover | null {
+  if (takeover == null) return null
+  const items = Array.isArray(takeover) ? takeover : [takeover]
+  let winner: ComposerTakeover | null = null
+  let rank = Number.NEGATIVE_INFINITY
+  for (const item of items) {
+    const next = item.precedence ?? defaultTakeoverPrecedence(item)
+    if (winner === null || next >= rank) {
+      winner = item
+      rank = next
+    }
+  }
+  return winner
+}
+
+function ComposerTakeoverCard({ takeover }: { takeover: ComposerTakeover }) {
+  switch (takeover.type) {
+    case "approval":
+      return (
+        <ApprovalPanel
+          title={takeover.title}
+          summary={takeover.summary}
+          {...(takeover.detail === undefined ? {} : { detail: takeover.detail })}
+          {...(takeover.onDecision ? { onDecision: takeover.onDecision } : {})}
+        />
+      )
+    case "question":
+      return (
+        <QuestionPanel
+          questions={takeover.questions}
+          {...(takeover.onSubmit ? { onSubmit: takeover.onSubmit } : {})}
+          {...(takeover.onDismiss ? { onDismiss: takeover.onDismiss } : {})}
+        />
+      )
+    case "plan":
+      return (
+        <PlanReviewPanel
+          title={takeover.title}
+          {...(takeover.description === undefined ? {} : { description: takeover.description })}
+          {...(takeover.header === undefined ? {} : { header: takeover.header })}
+          {...(takeover.discussLabel === undefined ? {} : { discussLabel: takeover.discussLabel })}
+          {...(takeover.approveLabel === undefined ? {} : { approveLabel: takeover.approveLabel })}
+          {...(takeover.onDiscuss ? { onDiscuss: takeover.onDiscuss } : {})}
+          {...(takeover.onApprove ? { onApprove: takeover.onApprove } : {})}
+        />
+      )
+    default: {
+      const unreachable: never = takeover
+      return unreachable
+    }
+  }
+}
 
 export interface ComposerPanelProps {
   value?: string
@@ -1955,8 +2043,11 @@ export interface ComposerPanelProps {
   onRemoveQueue?: (id: string) => void
   onSteerQueue?: (id: string) => void
   todos?: readonly TodoStripItem[]
-  /** 盖住草稿。草稿节点保持挂载，关闭后原文还在。 */
-  takeover?: ComposerTakeover | null
+  /**
+   * 占住输入座位的待处理项。传入数组时按优先级选举：计划 2、提问 1、批准 0。
+   * 输入条改为不占排版，草稿节点仍挂载，关闭后原文还在。
+   */
+  takeover?: ComposerTakeover | readonly ComposerTakeover[] | null
   /** 56px 附件磁贴列表 */
   attachments?: ComposerAttachmentItem[]
   onRemoveAttachment?: (id: string) => void
@@ -2181,11 +2272,22 @@ export function ComposerPanel({
     }
   }
 
+  const elected = electComposerTakeover(takeover)
+
   return (
     <div
       data-slot="block-composer-panel"
-      className={cn("@container/composer relative flex w-full flex-col", className)}
+      data-composer-seat=""
+      {...(elected ? { "data-takeover": elected.type } : {})}
+      className={cn(
+        "@container/composer relative flex w-full flex-col [--composer-text-max-height:336px]",
+        className
+      )}
     >
+      <div
+        data-chain-overlay-fallback=""
+        className={elected ? "hidden" : "contents"}
+      >
       {/* 悬浮 @ 引用 / 斜杠指令候选菜单 */}
       {triggerMatch && matchedSuggestions.length > 0 && (
         <div
@@ -2279,25 +2381,7 @@ export function ComposerPanel({
             ) : null}
           </div>
         ) : null}
-        {takeover ? (
-          <div className="absolute inset-0 z-10 flex items-start overflow-auto rounded-[inherit] bg-card px-3 py-3">
-            {takeover.type === "approval" ? (
-              <ApprovalPanel
-                title={takeover.title}
-                summary={takeover.summary}
-                {...(takeover.detail === undefined ? {} : { detail: takeover.detail })}
-                {...(takeover.onDecision ? { onDecision: takeover.onDecision } : {})}
-              />
-            ) : (
-              <QuestionPanel
-                questions={takeover.questions}
-                {...(takeover.onSubmit ? { onSubmit: takeover.onSubmit } : {})}
-                {...(takeover.onDismiss ? { onDismiss: takeover.onDismiss } : {})}
-              />
-            )}
-          </div>
-        ) : null}
-        <div inert={takeover ? true : undefined} className="flex flex-col">
+        <div className="flex flex-col">
         {/* 模块 2：56px 多模态附件磁贴条 */}
         <ComposerAttachmentStrip
           attachments={attachments}
@@ -2466,6 +2550,14 @@ export function ComposerPanel({
         </div>
       </div>
       </div>
+      </div>
+      {elected ? (
+        <div className="flex w-full justify-center px-4 pt-1.5 pb-2.5">
+          <div className="w-full min-w-0">
+            <ComposerTakeoverCard takeover={elected} />
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
