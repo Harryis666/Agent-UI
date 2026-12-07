@@ -531,9 +531,6 @@
 .fx-star-border {
   position: relative;
   isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .fx-star-border-light {
