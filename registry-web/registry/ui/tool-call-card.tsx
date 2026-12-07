@@ -52,6 +52,7 @@ export type ToolCallPresentation =
   | "command"
   | "edit"
   | "question"
+  | "job"
 
 /** 线上工具名到行种类。未登记的名字走通用卡。 */
 const TOOL_NAME_PRESENTATION: Record<string, ToolCallPresentation> = {
@@ -65,6 +66,9 @@ const TOOL_NAME_PRESENTATION: Record<string, ToolCallPresentation> = {
   web_search: "web",
   web_fetch: "web",
   ask_user_question: "question",
+  job_output: "job",
+  job_list: "job",
+  job_kill: "job",
 }
 
 export function resolveToolPresentation(toolName: string): ToolCallPresentation {
@@ -126,6 +130,8 @@ export interface ToolCallCardProps
   defaultOpen?: boolean
   /** 审批闸门回调：拒绝 / 允许一次 / 本会话始终允许 */
   onDecision?: (decision: ToolCallDecision) => void
+  /** 替换默认展开体。网页搜索用来挂弧形任务树。 */
+  expandedContent?: React.ReactNode
 }
 
 function formatJsonValue(value: unknown): string {
@@ -151,6 +157,8 @@ function presentationIcon(presentation: ToolCallPresentation): LucideIcon {
       return FileCode2Icon
     case "question":
       return MessageCircleQuestionIcon
+    case "job":
+      return TerminalIcon
     case "generic":
       return WrenchIcon
     default: {
@@ -172,7 +180,7 @@ function DiffPreview({
   diffLines: ToolCallDiffLine[]
 }) {
   return (
-    <CodeBlock size="sm">
+    <CodeBlock size="sm" className="my-1 ml-1">
       <CodeBlockHeader>
         <CodeBlockTitle>
           <FileCode2Icon />
@@ -204,29 +212,60 @@ function CommandPreview({
 }) {
   if (!command && !terminalOutput) return null
   return (
-    <div
-      data-theme="mono"
-      className="flex flex-col gap-1.5 rounded-xl border bg-muted/45 p-3 font-mono text-xs"
-    >
+    <div className="my-1 ml-1 overflow-hidden rounded-lg border-[0.5px] border-border bg-muted font-mono text-xs">
       {command ? (
-        <div className="flex items-center justify-between gap-2 text-foreground">
+        <div className="flex items-center justify-between gap-2 px-4 py-2 text-foreground">
           <span className="truncate">$ {command}</span>
           {typeof exitCode === "number" ? (
-            <span
-              className={cn(
-                "shrink-0 tabular-nums",
-                exitCode === 0 ? "text-success" : "text-destructive"
-              )}
-            >
+            <span className={cn("shrink-0 tabular-nums", exitCode === 0 ? "text-success" : "text-destructive")}>
               exit {exitCode}
             </span>
           ) : null}
         </div>
       ) : null}
       {terminalOutput ? (
-        <pre className="max-h-40 overflow-auto whitespace-pre-wrap text-muted-foreground">
+        <pre className="max-h-56 overflow-auto px-4 pb-3 whitespace-pre-wrap text-muted-foreground">
           {terminalOutput}
         </pre>
+      ) : null}
+    </div>
+  )
+}
+
+function ReadCard({
+  filePath,
+  startLine,
+  readEndLine,
+  readExcerpt,
+}: {
+  filePath?: string
+  startLine: number
+  readEndLine?: number
+  readExcerpt?: string
+}) {
+  if (!filePath && !readExcerpt) return null
+  const lines = (readExcerpt ?? "").split("\n")
+  const range =
+    readEndLine !== undefined ? `  ${startLine}–${readEndLine}` : ""
+  return (
+    <div className="my-1 ml-1 overflow-hidden rounded-lg bg-muted font-mono text-xs">
+      {filePath ? (
+        <div className="truncate px-4 pt-2.5 pb-1 text-muted-foreground">
+          {filePath}
+          {range}
+        </div>
+      ) : null}
+      {readExcerpt ? (
+        <div className="max-h-64 overflow-auto px-4 pt-1 pb-3">
+          {lines.map((text, index) => (
+            <div key={index} className="flex min-h-5">
+              <span className="mr-3 w-8 shrink-0 text-right text-muted-foreground tabular-nums select-none">
+                {startLine + index}
+              </span>
+              <span className="min-w-0 whitespace-pre-wrap break-words text-foreground">{text}</span>
+            </div>
+          ))}
+        </div>
       ) : null}
     </div>
   )
@@ -272,44 +311,32 @@ function PresentationBody({
   const view = (() => {
   switch (presentation) {
     case "read":
+      if (!filePath && !readExcerpt) return null
       return (
-        <div className="flex flex-col gap-2">
-          {filePath ? (
-            <p className="truncate font-mono text-xs text-foreground">
-              {filePath}
-              {readEndLine !== undefined ? (
-                <span className="text-muted-foreground tabular-nums">
-                  {" "}
-                  :{startLine}–{readEndLine}
-                </span>
-              ) : null}
-            </p>
-          ) : null}
-          {readExcerpt ? (
-            <pre className="max-h-40 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs whitespace-pre-wrap text-foreground">
-              {readExcerpt}
-            </pre>
-          ) : null}
-        </div>
+        <ReadCard
+          startLine={startLine}
+          {...(filePath === undefined ? {} : { filePath })}
+          {...(readEndLine === undefined ? {} : { readEndLine })}
+          {...(readExcerpt === undefined ? {} : { readExcerpt })}
+        />
       )
     case "search":
+      if (!searchQuery && !(searchHits && searchHits.length > 0)) return null
       return (
-        <div className="flex flex-col gap-2">
+        <div className="my-1 ml-1 overflow-hidden rounded-lg bg-muted font-mono text-xs">
           {searchQuery ? (
-            <p className="text-xs text-muted-foreground">
-              查询 <span className="font-mono text-foreground">{searchQuery}</span>
-            </p>
+            <div className="truncate px-4 pt-2.5 pb-1 text-muted-foreground">{searchQuery}</div>
           ) : null}
-          <ul className="flex flex-col gap-1.5">
+          <ul className="max-h-64 overflow-auto px-4 py-2">
             {(searchHits ?? []).map((hit, index) => (
-              <li key={`${hit.path}-${index}`} className="min-w-0 rounded-lg border bg-muted/30 px-2.5 py-1.5">
-                <p className="truncate font-mono text-xs text-foreground">
+              <li key={`${hit.path}-${index}`} className="min-w-0 py-0.5">
+                <p className="truncate text-foreground">
                   {hit.path}
                   {hit.line !== undefined ? (
                     <span className="text-muted-foreground tabular-nums">:{hit.line}</span>
                   ) : null}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">{hit.snippet}</p>
+                <p className="truncate text-muted-foreground">{hit.snippet}</p>
               </li>
             ))}
           </ul>
@@ -363,7 +390,20 @@ function PresentationBody({
           ))}
         </ul>
       )
+    case "job":
+      if (!command && !terminalOutput && output === undefined) return null
+      return (
+        <div className="my-1 ml-1 overflow-hidden rounded-lg border-[0.5px] border-border bg-muted font-mono text-xs">
+          <div className="px-4 py-2 text-muted-foreground">
+            {command ?? toolName}
+          </div>
+          <pre className="max-h-56 overflow-auto px-4 pb-3 whitespace-pre-wrap text-foreground">
+            {terminalOutput ?? (output === undefined ? "" : formatJsonValue(output))}
+          </pre>
+        </div>
+      )
     case "command":
+      if (!command && !terminalOutput) return null
       return (
         <CommandPreview
           {...(command === undefined ? {} : { command })}
@@ -372,15 +412,17 @@ function PresentationBody({
         />
       )
     case "edit":
-      return diffLines && diffLines.length > 0 ? (
+      if (!diffLines || diffLines.length === 0) return null
+      return (
         <DiffPreview
           toolName={toolName}
           startLine={startLine}
           diffLines={diffLines}
           {...(filePath === undefined ? {} : { filePath })}
         />
-      ) : null
+      )
     case "generic":
+      if (!diffLines?.length && !command && !terminalOutput) return null
       return (
         <>
           {diffLines && diffLines.length > 0 ? (
@@ -404,12 +446,8 @@ function PresentationBody({
     }
   }
   })()
-  return (
-    <>
-      {view}
-      <IoPanels input={input} output={output} />
-    </>
-  )
+  if (view) return view
+  return <IoCard input={input} output={output} />
 }
 
 function humanizeToolName(name: string): string {
@@ -445,24 +483,40 @@ export function MobiusMark({ className }: { className?: string }) {
   )
 }
 
-function IoPanels({ input, output }: { input?: unknown; output?: unknown }) {
+function IoCard({
+  input,
+  output,
+  error,
+}: {
+  input?: unknown
+  output?: unknown
+  error?: boolean
+}) {
   if (input === undefined && output === undefined) return null
   return (
-    <div className="grid grid-cols-1 gap-2.5">
+    <div className="my-1 ml-1 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3.5 overflow-hidden rounded-lg border-[0.5px] border-border bg-muted font-mono text-xs">
       {input !== undefined ? (
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-muted-foreground">入参 (Input)</span>
-          <pre className="max-h-36 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
+        <div className="col-span-2 grid max-h-36 grid-cols-subgrid items-start overflow-y-auto px-4 py-3">
+          <span className="sticky top-0 text-muted-foreground">IN</span>
+          <span className="min-w-0 whitespace-pre-wrap break-words text-muted-foreground">
             {formatJsonValue(input)}
-          </pre>
+          </span>
         </div>
       ) : null}
+      {input !== undefined && output !== undefined ? (
+        <span aria-hidden className="col-span-2 h-px bg-border" />
+      ) : null}
       {output !== undefined ? (
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-muted-foreground">返回结果 (Output)</span>
-          <pre className="max-h-36 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
+        <div className="col-span-2 grid max-h-36 grid-cols-subgrid items-start overflow-y-auto px-4 py-3">
+          <span className="sticky top-0 text-muted-foreground">OUT</span>
+          <span
+            className={cn(
+              "min-w-0 whitespace-pre-wrap break-words",
+              error ? "text-destructive" : "text-muted-foreground"
+            )}
+          >
             {formatJsonValue(output)}
-          </pre>
+          </span>
         </div>
       ) : null}
     </div>
@@ -476,6 +530,7 @@ const ROW_LABEL: Record<ToolCallPresentation, string> = {
   command: "Bash",
   edit: "Edit",
   question: "Ask",
+  job: "Job",
   generic: "Tool",
 }
 
@@ -503,6 +558,7 @@ export function ToolCallCard({
   errorMessage,
   defaultOpen,
   onDecision,
+  expandedContent,
   className,
   ...props
 }: ToolCallCardProps) {
@@ -668,7 +724,8 @@ export function ToolCallCard({
 
         {hasBody && (
           <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-            <div className="mt-1 flex flex-col gap-2 rounded-2xl border bg-muted/30 px-3 py-2">
+            <div className="flex flex-col">
+              {expandedContent ?? (
               <PresentationBody
                 presentation={resolved}
                 {...(questions === undefined ? {} : { questions })}
@@ -688,6 +745,7 @@ export function ToolCallCard({
                 input={input}
                 output={output}
               />
+              )}
 
               {/* 错误信息告警块 */}
               {errorMessage && (

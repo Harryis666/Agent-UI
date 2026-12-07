@@ -420,6 +420,10 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
         toolName: "web_search",
         status: "completed",
         webQuery: "conversation column width",
+        webResults: [
+          { title: "Chat column rhythm", url: "https://example.com/chat-column", snippet: "748px centered column" },
+          { title: "Tool row density", url: "https://example.com/tool-row", snippet: "24px disclosure" },
+        ],
       },
       {
         type: "tool-call",
@@ -437,9 +441,18 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
       },
       {
         type: "tool-call",
+        id: "t-job-8",
+        toolName: "job_output",
+        status: "completed",
+        command: "job session-pool",
+        terminalOutput: "✓ tests/auth/session-pool.test.ts (8 tests) 812ms\nidle recycle ok",
+      },
+      {
+        type: "tool-call",
         id: "t-lint-8",
         toolName: "lint_repo",
         status: "completed",
+        input: { target: "src" },
         output: "ok",
       },
       {

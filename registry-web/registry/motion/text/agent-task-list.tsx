@@ -415,7 +415,7 @@ function TaskStepItem({
             label={step.label || "进行中"}
             className="text-xs"
           />
-        ) : step.content ? null : (
+        ) : step.content || !step.label ? null : (
           <span className={cn(active && animate && "fx-thinking-shimmer motion-reduce:animate-none")}>
             {step.label}
           </span>

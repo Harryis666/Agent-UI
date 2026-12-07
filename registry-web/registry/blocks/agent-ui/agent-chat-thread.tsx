@@ -61,6 +61,7 @@ import {
 import { ThreadNotice, type ThreadNoticeKind } from "@/registry/ui/thread-notice"
 import {
   resolveToolPresentation,
+  ToolCallCard,
   type ToolCallDecision,
   type ToolCallDiffLine,
   type ToolCallPresentation,
@@ -82,10 +83,7 @@ import {
   LiteratureToolCard,
   type LiteratureToolMeta,
 } from "@/registry/ui/literature-tool-card"
-import {
-  SubagentDispatchCard,
-  type SubagentDispatchItem,
-} from "@/registry/ui/subagent-dispatch-card"
+import { type SubagentDispatchItem } from "@/registry/ui/subagent-dispatch-card"
 
 export type {
   CitationAnchorItem,
@@ -159,6 +157,41 @@ function ThreadAttachments({ files }: Pick<AgentAttachmentPart, "files">) {
   )
 }
 
+function ContextBody({ part }: { part: AgentContextInjectionPart }) {
+  if (part.form === "relay") {
+    return (
+      <div className="my-1 ml-1 rounded-lg bg-muted px-4 py-3 text-[13px]">
+        <div className="text-xs text-muted-foreground">
+          {part.producer ?? "agent"}
+          {part.senderSessionId ? ` · ${part.senderSessionId}` : ""}
+        </div>
+        <p className="mt-1 text-foreground">{part.summary}</p>
+        {part.details.map((line) => (
+          <p key={line} className="mt-1 text-muted-foreground">{line}</p>
+        ))}
+      </div>
+    )
+  }
+  if (part.form === "notice") {
+    return (
+      <p className="my-1 ml-1 text-[13px] text-muted-foreground">
+        {part.summary}
+        {part.stopReason ? ` · ${part.stopReason}` : ""}
+      </p>
+    )
+  }
+  return (
+    <dl className="my-1 ml-1 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3.5 rounded-lg bg-muted px-4 py-3 text-xs">
+      {part.details.map((line) => (
+        <div key={line} className="col-span-2 grid grid-cols-subgrid py-0.5">
+          <dt className="text-muted-foreground">{part.kind ?? part.source}</dt>
+          <dd className="min-w-0 truncate text-foreground">{line}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function ContextInjection({ part }: { part: AgentContextInjectionPart }) {
   const [open, setOpen] = React.useState(false)
   const kind = part.kind ?? part.source
@@ -181,13 +214,7 @@ function ContextInjection({ part }: { part: AgentContextInjectionPart }) {
           <span className="shrink-0 font-mono">{part.stopReason}</span>
         ) : null}
       </button>
-      {open ? (
-        <pre className="mt-1 h-36 overflow-auto rounded-xl bg-muted p-3 font-mono text-xs whitespace-pre-wrap text-foreground">
-          {[part.senderSessionId ? `sender ${part.senderSessionId}` : "", ...part.details]
-            .filter(Boolean)
-            .join("\n")}
-        </pre>
-      ) : null}
+      {open ? <ContextBody part={part} /> : null}
     </div>
   )
 }
@@ -762,6 +789,8 @@ function toolCategory(part: AgentToolCallPart): { key: string; label: string; ic
       return { key: "edit", label: "编辑文件", icon: FileCode2Icon }
     case "question":
       return { key: "ask", label: "提问", icon: MessageCircleQuestionIcon }
+    case "job":
+      return { key: "job", label: "后台任务", icon: TerminalIcon }
     case "generic":
       return { key: "tool", label: "调用工具", icon: WrenchIcon }
     default: {
@@ -940,16 +969,6 @@ function ProcessGroup({
             label: liveLabel(part),
             running: partIsLive(part),
             content: renderPart(part),
-            ...(part.type === "tool-call" && part.webResults && part.webResults.length > 0
-              ? {
-                  sources: part.webResults.map((result) => ({
-                    title: result.title,
-                    domain: result.url,
-                    href: result.url,
-                    kind: "web" as const,
-                  })),
-                }
-              : {}),
           })),
         },
       ]}
@@ -1086,6 +1105,86 @@ function partKey(part: AgentMessagePart, index: number): string {
   }
 }
 
+function siteHost(url: string): string {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return url
+  }
+}
+
+function WebSearchArc({
+  query,
+  results,
+}: {
+  query?: string
+  results?: ToolCallWebResult[]
+}) {
+  const sources = (results ?? []).map((result) => ({
+    title: result.title,
+    domain: siteHost(result.url),
+    href: result.url,
+    kind: "web" as const,
+  }))
+  return (
+    <div className="my-1 ml-1">
+      <AgentTaskList
+        run={false}
+        revealed={2}
+        workingLabel={false}
+        collapseOnComplete={false}
+        tasks={[
+          {
+            title: query ? `检索 ${query}` : "网页搜索",
+            steps: [{ label: "", sources }],
+          },
+        ]}
+      />
+    </div>
+  )
+}
+
+function ThreadToolCall({
+  part,
+  onDecision,
+}: {
+  part: AgentToolCallPart
+  onDecision?: (decision: ToolCallDecision) => void
+}) {
+  const node = toToolNode(part)
+  const { id: _id, children, ...card } = node
+  const presentation = part.presentation ?? resolveToolPresentation(part.toolName)
+  const web = presentation === "web" && part.toolName !== "web_fetch"
+  return (
+    <div className="min-w-0">
+      <ToolCallCard
+        {...card}
+        {...(web
+          ? {
+              expandedContent: (
+                <WebSearchArc
+                  {...(part.webQuery === undefined ? {} : { query: part.webQuery })}
+                  {...(part.webResults === undefined ? {} : { results: part.webResults })}
+                />
+              ),
+            }
+          : {})}
+        {...(onDecision ? { onDecision } : {})}
+      />
+      {children && children.length > 0 ? (
+        <div className="ms-4 border-s border-border ps-3 pt-1">
+          <ToolCallTree
+            calls={children}
+            {...(onDecision
+              ? { onDecision: (_id: string, decision: ToolCallDecision) => onDecision(decision) }
+              : {})}
+          />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function SubagentRow({
   part,
   onOpenChildSession,
@@ -1120,12 +1219,28 @@ function SubagentRow({
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-        <div className="py-1 ps-5">
-          <SubagentDispatchCard
-            item={part.item}
-            {...(onOpenChildSession ? { onOpenChildSession } : {})}
-            {...(onLocateInCanvas ? { onLocateInCanvas } : {})}
-          />
+        <div className="my-1 ml-5 rounded-lg bg-muted px-4 py-3 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-foreground">{part.item.agentName}</span>
+            <span className="text-muted-foreground">{part.item.status}</span>
+          </div>
+          <div className="mt-1 font-mono text-muted-foreground">{part.item.childSessionId}</div>
+          {part.item.presetId ? (
+            <div className="mt-1 text-muted-foreground">{part.item.presetId}</div>
+          ) : null}
+          <p className="mt-2 text-foreground">{part.item.task}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {onLocateInCanvas && part.item.nodeId ? (
+              <Button type="button" variant="ghost" size="xs" onClick={() => onLocateInCanvas(part.item)}>
+                在画布定位
+              </Button>
+            ) : null}
+            {onOpenChildSession && part.item.childSessionId ? (
+              <Button type="button" variant="outline" size="xs" onClick={() => onOpenChildSession(part.item)}>
+                进入分身会话
+              </Button>
+            ) : null}
+          </div>
         </div>
       </CollapsibleContent>
     </Collapsible>
@@ -1384,12 +1499,12 @@ export function AgentChatThread({
                             )
                           case "tool-call":
                             return (
-                              <ToolCallTree
+                              <ThreadToolCall
                                 key={part.id}
-                                calls={[toToolNode(part)]}
+                                part={part}
                                 {...(onToolDecision && part.approvalId?.trim()
                                   ? {
-                                      onDecision: (_id: string, decision: ToolCallDecision) =>
+                                      onDecision: (decision) =>
                                         onToolDecision(msg.id, part.approvalId!, decision),
                                     }
                                   : {})}
