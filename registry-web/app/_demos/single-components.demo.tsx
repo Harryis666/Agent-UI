@@ -66,10 +66,17 @@ import {
   type AgentThinkingVariant,
 } from "@/registry/motion/text/agent-thinking"
 import { CountUp } from "@/registry/motion/text/count-up"
+import { ApprovalPanel } from "@/registry/ui/approval-panel"
+import { QuestionPanel } from "@/registry/ui/question-panel"
+import { QueueDock } from "@/registry/ui/queue-dock"
+import { ThreadNotice } from "@/registry/ui/thread-notice"
+import { TodoStrip } from "@/registry/ui/todo-strip"
+import { TurnRail } from "@/registry/ui/turn-rail"
 import {
   ToolCallCard,
   type ToolCallStatus,
 } from "@/registry/ui/tool-call-card"
+import { ToolCallTree } from "@/registry/ui/tool-call-tree"
 import { CitationBadge } from "@/registry/ui/citation-badge"
 import { TurnDeliverableCard } from "@/registry/ui/deliverable-card"
 import { LiteratureToolCard } from "@/registry/ui/literature-tool-card"
@@ -638,24 +645,15 @@ function AgentTaskListMicro() {
         <AgentTaskList
           key={replayKey}
           stepInterval={620}
-          workingLabel="正在定位根因…"
+          workingLabel={false}
+          revealed={3}
+          run={false}
           tasks={[
             {
-              runningTitle: "正在扫描鉴权上下文…",
-              title: "已定位 2 个核心文件",
+              title: "思考、读取文件",
               steps: [
-                {
-                  label: "检查路由守卫",
-                  chips: [{ label: "middleware.ts" }],
-                },
-                {
-                  label: "检索连接池文档",
-                  sources: [
-                    { title: "Node Redis Pool", domain: "redis.io", kind: "web" },
-                    { title: "Architecture Spec", domain: "docs/auth.md", kind: "doc" },
-                    { title: "session.ts", domain: "src/lib", kind: "code" },
-                  ],
-                },
+                { label: "先确认连接池没有获取超时" },
+                { label: "读取 src/lib/session.ts", chips: [{ label: "session.ts" }] },
               ],
             },
           ]}
@@ -682,18 +680,12 @@ function ToolCallCardMicro() {
   return (
     <div className="w-full max-w-[270px]">
       <ToolCallCard
-        toolName="run_command"
-        title="运行集成回归测试"
+        toolName="bash"
         status={status}
-        duration={status === "completed" ? "640ms" : undefined}
         command="pnpm test auth/session"
-        terminalOutput={
-          status === "completed" ? "✓ 6 passed (640ms)" : undefined
-        }
+        terminalOutput={status === "completed" ? "✓ 6 passed (640ms)" : undefined}
         exitCode={status === "completed" ? 0 : undefined}
-        onDecision={(d) =>
-          setStatus(d === "deny" ? "denied" : "completed")
-        }
+        onDecision={(d) => setStatus(d === "deny" ? "denied" : "completed")}
       />
     </div>
   )
@@ -1069,7 +1061,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/deliverable-card.tsx",
-    description: "对话回合末尾的科研产物卡片：展示综述/文献类型、修订版次、已核验锚点数与降级提示，点击打开右侧详情栏。",
+    description: "回合末尾的 60px 文件卡：图标、文件名和一行说明，悬停改成 Preview。",
     keywords: "deliverable artifact card survey paper 交付物 产物 综述 卡片",
     usageSnippet: `import { TurnDeliverableCard } from "@/components/ui/deliverable-card"
 
@@ -1097,7 +1089,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/subagent-dispatch-card.tsx",
-    description: "总控派发专业分身会话的双向桥接卡片：呈现星芒身份、目标节点、核验锚点数，点击直接将主舞台切入子会话。",
+    description: "派活把手：只有代理名、会话 id、任务和状态。子会话正文不写在这张卡上。",
     keywords: "subagent dispatch specialist session 分身 派活 子会话 总控",
     usageSnippet: `import { SubagentDispatchCard } from "@/components/ui/subagent-dispatch-card"
 
@@ -1112,11 +1104,8 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
             agentName: "文献情报",
             nodeTitle: "前缘热流文献调研",
             task: "检索 Ma 6 乘波体前缘钝化定量数据并核验页码锚点。",
-            summary: "已精读 2 篇全文并锁定第 4、7 页锚点。",
             status: "completed",
             tone: 2,
-            duration: "14.2s",
-            verifiedCitations: 2,
           }}
           onOpenChildSession={() => undefined}
         />
@@ -1480,7 +1469,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "motion",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/motion/text/agent-task-list.tsx",
-    description: "SVG 圆角树干逐行接力绘制、流光标题切换、文件胶囊与叠放溯源徽标。",
+    description: "过程组的弧形树：组头是类别名，枝上是思考和工具摘要。网页搜索结果不要挂在这棵树上。",
     keywords: "task-list agent-log tree stream sources 任务树 流式 日志 溯源 动效",
     usageSnippet: `import { AgentTaskList } from "@/components/motion/text/agent-task-list"
 
@@ -1497,17 +1486,237 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/tool-call-card.tsx",
-    description: "统一承载行级代码 Diff、终端输出、JSON 入参出参与三态安全审批闸门。",
+    description: "24px 工具行。读取是行号代码面，编辑是 diff，命令和 job 是终端，通用工具是 IN/OUT 卡。",
     keywords: "tool-call diff terminal approval mcp 工具调用 审批 终端 差异",
     usageSnippet: `import { ToolCallCard } from "@/components/ui/tool-call-card"
 
 <ToolCallCard
-  toolName="run_command"
-  status="approval-requested"
+  toolName="bash"
+  status="completed"
   command="pnpm test"
-  onDecision={(decision) => handleToolApproval(decision)}
+  terminalOutput="8 passed"
 />`,
     render: () => <ToolCallCardMicro />,
+  },
+  {
+    id: "single-tool-call-tree",
+    title: "按工具名分发的调用树",
+    registryName: "tool-call-tree",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/tool-call-tree.tsx",
+    description: "按线上工具名分发。网页搜索展开是网站列表，编辑是 diff，job 是终端回执，未登记名字走 IN/OUT。",
+    keywords: "tool call tree read grep bash edit web_search ask_user_question 工具 分发",
+    usageSnippet: `import { ToolCallTree } from "@/components/ui/tool-call-tree"
+
+<ToolCallTree calls={[{ id: "1", toolName: "read", status: "completed", filePath: "src/lib/session.ts" }]} />`,
+    render: () => (
+      <ToolCallTree
+        className="w-full max-w-full"
+        calls={[
+          {
+            id: "read",
+            toolName: "read",
+            status: "completed",
+            title: "读取 session.ts",
+            filePath: "src/lib/session.ts",
+            startLine: 16,
+            readEndLine: 20,
+            readExcerpt: "max: 20",
+          },
+          {
+            id: "grep",
+            toolName: "grep",
+            status: "completed",
+            searchQuery: "acquireTimeoutMillis",
+            searchHits: [{ path: "src/lib/session.ts", line: 18, snippet: "idleTimeoutMillis" }],
+          },
+          {
+            id: "bash",
+            toolName: "bash",
+            status: "completed",
+            command: "pnpm test",
+            exitCode: 0,
+            terminalOutput: "8 passed",
+            children: [
+              {
+                id: "edit",
+                toolName: "edit",
+                status: "completed",
+                filePath: "src/lib/session.ts",
+                diffLines: [
+                  { text: "  idleTimeoutMillis: 30_000,", variant: "removed" },
+                  { text: "  acquireTimeoutMillis: 3_000,", variant: "added" },
+                ],
+              },
+            ],
+          },
+          {
+            id: "web",
+            toolName: "web_search",
+            status: "completed",
+            webQuery: "pool timeout",
+            webResults: [{ title: "Tarn.js", url: "https://github.com/vincit/tarn.js", snippet: "acquire timeout" }],
+          },
+          {
+            id: "ask",
+            toolName: "ask_user_question",
+            status: "completed",
+            questions: [{ prompt: "超时设为多少？", options: ["1 秒", "3 秒"], answer: "3 秒" }],
+          },
+          {
+            id: "generic",
+            toolName: "lint_repo",
+            status: "completed",
+            input: { target: "src" },
+            output: { ok: true },
+          },
+          {
+            id: "job",
+            toolName: "job_output",
+            status: "completed",
+            command: "job session-pool",
+            terminalOutput: "8 passed",
+          },
+        ]}
+      />
+    ),
+  },
+  {
+    id: "single-turn-rail",
+    title: "回合轨",
+    registryName: "turn-rail",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/turn-rail.tsx",
+    description: "按用户消息列出回合刻度，点选后由宿主滚动到对应消息。",
+    keywords: "turn rail navigator 回合 导航",
+    usageSnippet: `import { TurnRail } from "@/components/ui/turn-rail"
+
+<TurnRail items={[{ id: "u1", label: "排查连接池" }]} activeId="u1" onSelect={scrollTo} />`,
+    render: () => (
+      <TurnRail
+        className="h-28 w-7"
+        items={[
+          { id: "u1", label: "排查连接池挂起", excerpt: "当前池没有获取超时。" },
+          { id: "u2", label: "确认超时阈值", excerpt: "3 秒后快速失败。" },
+        ]}
+        activeId="u2"
+      />
+    ),
+  },
+  {
+    id: "single-thread-notice",
+    title: "对话状态行",
+    registryName: "thread-notice",
+    category: "feedback-display",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/thread-notice.tsx",
+    description: "继承历史、压缩、重试、配额、停止和输出上限的单行提示。",
+    keywords: "notice compaction quota retry 状态 配额 压缩",
+    usageSnippet: `import { ThreadNotice } from "@/components/ui/thread-notice"
+
+<ThreadNotice kind="quota" title="额度已用尽" summary="本轮已停止，请稍后再试。" />`,
+    render: () => (
+      <div className="flex w-full max-w-full flex-col gap-2">
+        <ThreadNotice kind="inherited" title="上方为继承历史" summary="这条会话从分支复制而来。" />
+        <ThreadNotice kind="quota" title="额度已用尽" summary="本轮已停止，请稍后再试。" />
+      </div>
+    ),
+  },
+  {
+    id: "single-queue-dock",
+    title: "排队坞",
+    registryName: "queue-dock",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/queue-dock.tsx",
+    description: "输入舱上方的排队消息，发送中禁用编辑、移除和插话。",
+    keywords: "queue dock steer 排队 插话",
+    usageSnippet: `import { QueueDock } from "@/components/ui/queue-dock"
+
+<QueueDock items={[{ id: "q1", text: "稍后补充说明", status: "queued" }]} onSteer={steer} />`,
+    render: () => (
+      <QueueDock
+        className="w-full max-w-full"
+        items={[
+          { id: "q1", text: "稍后补一份超时降级说明", status: "queued" },
+          { id: "q2", text: "正在发送的补充", status: "sending" },
+        ]}
+      />
+    ),
+  },
+  {
+    id: "single-todo-strip",
+    title: "待办条",
+    registryName: "todo-strip",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/todo-strip.tsx",
+    description: "贴在输入舱上方的静态待办，完成项使用删除线。",
+    keywords: "todo strip plan 待办",
+    usageSnippet: `import { TodoStrip } from "@/components/ui/todo-strip"
+
+<TodoStrip items={[{ id: "t1", label: "补超时", status: "active" }]} />`,
+    render: () => (
+      <TodoStrip
+        className="w-full max-w-full"
+        items={[
+          { id: "t1", label: "收紧空闲连接回收", status: "done" },
+          { id: "t2", label: "补上获取超时", status: "active" },
+          { id: "t3", label: "补监控告警", status: "pending" },
+        ]}
+      />
+    ),
+  },
+  {
+    id: "single-approval-panel",
+    title: "批准接管",
+    registryName: "approval-panel",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/approval-panel.tsx",
+    description: "盖住输入舱的批准卡：警告条、标题、说明、等宽命令，决策右对齐。",
+    keywords: "approval takeover 批准 接管",
+    usageSnippet: `import { ApprovalPanel } from "@/components/ui/approval-panel"
+
+<ApprovalPanel title="运行测试" summary="将写入本地缓存" onDecision={decide} />`,
+    render: () => (
+      <ApprovalPanel
+        className="w-full max-w-full"
+        title="执行鉴权连接池回归测试"
+        summary="将在本地运行 pnpm test，可能写入测试缓存。"
+      />
+    ),
+  },
+  {
+    id: "single-question-panel",
+    title: "提问接管",
+    registryName: "question-panel",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/question-panel.tsx",
+    description: "盖住输入舱的提问卡：一次一题，序号选项、自定义回答、页码和跳过。",
+    keywords: "question panel ask 提问 确认",
+    usageSnippet: `import { QuestionPanel } from "@/components/ui/question-panel"
+
+<QuestionPanel questions={[{ id: "q", prompt: "超时？", options: [{ id: "3s", label: "3 秒" }] }]} onSubmit={save} />`,
+    render: () => (
+      <QuestionPanel
+        className="w-full max-w-full"
+        questions={[
+          {
+            id: "timeout",
+            prompt: "获取连接超时设为多少？",
+            allowCustom: true,
+            options: [
+              { id: "1s", label: "1 秒" },
+              { id: "3s", label: "3 秒" },
+            ],
+          },
+        ]}
+      />
+    ),
   },
   {
     id: "single-branched-menu",

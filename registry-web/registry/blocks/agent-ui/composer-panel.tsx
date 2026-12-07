@@ -33,9 +33,18 @@ import {
 
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
+import { ApprovalPanel, type ApprovalDecision } from "@/registry/ui/approval-panel"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
 import { Kbd } from "@/registry/ui/kbd"
+import { PlanReviewPanel } from "@/registry/ui/plan-review-panel"
+import {
+  QuestionPanel,
+  type QuestionAnswer,
+  type QuestionItem,
+} from "@/registry/ui/question-panel"
+import { QueueDock, type QueueDockItem } from "@/registry/ui/queue-dock"
+import { TodoStrip, type TodoStripItem } from "@/registry/ui/todo-strip"
 import { modelProviderMark } from "@/registry/ui/model-providers"
 import {
   Popover,
@@ -592,6 +601,13 @@ function ContextUsageRing({ percent }: { percent: number }) {
   )
 }
 
+export interface ContextBreakdown {
+  uncachedInput?: string
+  output?: string
+  cacheRead?: string
+  cacheWrite?: string
+}
+
 export interface ComposerStatusTabProps {
   folders?: ComposerWorkspaceFolder[]
   selectedFolderId?: string
@@ -600,6 +616,7 @@ export interface ComposerStatusTabProps {
   /** 上下文占用百分比 (0~100) */
   contextPercent?: number
   contextTokensLabel?: string
+  contextBreakdown?: ContextBreakdown
   className?: string
 }
 
@@ -610,6 +627,7 @@ export function ComposerStatusTab({
   branch,
   contextPercent = 57,
   contextTokensLabel = "114K / 200K Tokens",
+  contextBreakdown,
   className,
 }: ComposerStatusTabProps) {
   const [open, setOpen] = React.useState(false)
@@ -708,24 +726,73 @@ export function ComposerStatusTab({
         )}
       </div>
 
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div
+      {contextBreakdown ? (
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
               className={cn(
-                "inline-flex shrink-0 cursor-default items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-xs tabular-nums",
+                "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isHighContext && "bg-warning/15 text-warning"
               )}
             >
               <ContextUsageRing percent={contextPercent} />
               <span>{contextPercent}%</span>
-            </div>
-          </TooltipTrigger>
-          <TooltipContent side="top">
-            上下文窗口占用：{contextTokensLabel}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent side="top" align="end" className="w-56 rounded-2xl p-3">
+            <p className="text-xs font-medium">上下文占用</p>
+            <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
+              {contextTokensLabel}
+            </p>
+            <dl className="mt-2 flex flex-col gap-1 text-xs">
+              {contextBreakdown.uncachedInput ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">未缓存输入</dt>
+                  <dd className="tabular-nums">{contextBreakdown.uncachedInput}</dd>
+                </div>
+              ) : null}
+              {contextBreakdown.output ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">输出</dt>
+                  <dd className="tabular-nums">{contextBreakdown.output}</dd>
+                </div>
+              ) : null}
+              {contextBreakdown.cacheRead ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">缓存读取</dt>
+                  <dd className="tabular-nums">{contextBreakdown.cacheRead}</dd>
+                </div>
+              ) : null}
+              {contextBreakdown.cacheWrite ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">缓存写入</dt>
+                  <dd className="tabular-nums">{contextBreakdown.cacheWrite}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </PopoverContent>
+        </Popover>
+      ) : (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div
+                className={cn(
+                  "inline-flex shrink-0 cursor-default items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-xs tabular-nums",
+                  isHighContext && "bg-warning/15 text-warning"
+                )}
+              >
+                <ContextUsageRing percent={contextPercent} />
+                <span>{contextPercent}%</span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="top">
+              上下文窗口占用：{contextTokensLabel}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
     </div>
   )
 }
@@ -1846,6 +1913,108 @@ export function ComposerMicButton({
  * 8. 旗舰级主组件：AI 对话与智能体指令输入舱 (ComposerPanel)
  * ============================================================================ */
 
+export type ComposerTakeover =
+  | {
+      type: "approval"
+      /** 跨类优先级。缺省 0，数字越大越先占座。 */
+      precedence?: number
+      title: string
+      summary: string
+      detail?: string
+      onDecision?: (decision: ApprovalDecision) => void
+    }
+  | {
+      type: "question"
+      /** 跨类优先级。缺省 1，数字越大越先占座。 */
+      precedence?: number
+      questions: readonly QuestionItem[]
+      onSubmit?: (answers: QuestionAnswer[]) => void
+      onDismiss?: () => void
+    }
+  | {
+      type: "plan"
+      /** 跨类优先级。缺省 2，数字越大越先占座。 */
+      precedence?: number
+      title: string
+      description?: string
+      header?: string
+      discussLabel?: string
+      approveLabel?: string
+      onDiscuss?: () => void
+      onApprove?: () => void
+    }
+
+function defaultTakeoverPrecedence(takeover: ComposerTakeover): number {
+  switch (takeover.type) {
+    case "approval":
+      return 0
+    case "question":
+      return 1
+    case "plan":
+      return 2
+    default: {
+      const unreachable: never = takeover
+      return unreachable
+    }
+  }
+}
+
+/** 同一座位只留一个待处理项。传入数组时按优先级选举，相同优先级保留较后者。 */
+export function electComposerTakeover(
+  takeover: ComposerTakeover | readonly ComposerTakeover[] | null | undefined
+): ComposerTakeover | null {
+  if (takeover == null) return null
+  const items = Array.isArray(takeover) ? takeover : [takeover]
+  let winner: ComposerTakeover | null = null
+  let rank = Number.NEGATIVE_INFINITY
+  for (const item of items) {
+    const next = item.precedence ?? defaultTakeoverPrecedence(item)
+    if (winner === null || next >= rank) {
+      winner = item
+      rank = next
+    }
+  }
+  return winner
+}
+
+function ComposerTakeoverCard({ takeover }: { takeover: ComposerTakeover }) {
+  switch (takeover.type) {
+    case "approval":
+      return (
+        <ApprovalPanel
+          title={takeover.title}
+          summary={takeover.summary}
+          {...(takeover.detail === undefined ? {} : { detail: takeover.detail })}
+          {...(takeover.onDecision ? { onDecision: takeover.onDecision } : {})}
+        />
+      )
+    case "question":
+      return (
+        <QuestionPanel
+          questions={takeover.questions}
+          {...(takeover.onSubmit ? { onSubmit: takeover.onSubmit } : {})}
+          {...(takeover.onDismiss ? { onDismiss: takeover.onDismiss } : {})}
+        />
+      )
+    case "plan":
+      return (
+        <PlanReviewPanel
+          title={takeover.title}
+          {...(takeover.description === undefined ? {} : { description: takeover.description })}
+          {...(takeover.header === undefined ? {} : { header: takeover.header })}
+          {...(takeover.discussLabel === undefined ? {} : { discussLabel: takeover.discussLabel })}
+          {...(takeover.approveLabel === undefined ? {} : { approveLabel: takeover.approveLabel })}
+          {...(takeover.onDiscuss ? { onDiscuss: takeover.onDiscuss } : {})}
+          {...(takeover.onApprove ? { onApprove: takeover.onApprove } : {})}
+        />
+      )
+    default: {
+      const unreachable: never = takeover
+      return unreachable
+    }
+  }
+}
+
 export interface ComposerPanelProps {
   value?: string
   defaultValue?: string
@@ -1868,6 +2037,17 @@ export interface ComposerPanelProps {
   folders?: ComposerWorkspaceFolder[]
   contextPercent?: number
   contextTokensLabel?: string
+  contextBreakdown?: ContextBreakdown
+  queue?: readonly QueueDockItem[]
+  onEditQueue?: (id: string) => void
+  onRemoveQueue?: (id: string) => void
+  onSteerQueue?: (id: string) => void
+  todos?: readonly TodoStripItem[]
+  /**
+   * 占住输入座位的待处理项。传入数组时按优先级选举：计划 2、提问 1、批准 0。
+   * 输入条改为不占排版，草稿节点仍挂载，关闭后原文还在。
+   */
+  takeover?: ComposerTakeover | readonly ComposerTakeover[] | null
   /** 56px 附件磁贴列表 */
   attachments?: ComposerAttachmentItem[]
   onRemoveAttachment?: (id: string) => void
@@ -1930,6 +2110,13 @@ export function ComposerPanel({
   folders,
   contextPercent = 57,
   contextTokensLabel,
+  contextBreakdown,
+  queue,
+  onEditQueue,
+  onRemoveQueue,
+  onSteerQueue,
+  todos,
+  takeover,
   attachments = [],
   onRemoveAttachment,
   onAddAttachment,
@@ -2085,11 +2272,22 @@ export function ComposerPanel({
     }
   }
 
+  const elected = electComposerTakeover(takeover)
+
   return (
     <div
       data-slot="block-composer-panel"
-      className={cn("@container/composer relative flex w-full flex-col", className)}
+      data-composer-seat=""
+      {...(elected ? { "data-takeover": elected.type } : {})}
+      className={cn(
+        "@container/composer relative flex w-full flex-col [--composer-text-max-height:336px]",
+        className
+      )}
     >
+      <div
+        data-chain-overlay-fallback=""
+        className={elected ? "hidden" : "contents"}
+      >
       {/* 悬浮 @ 引用 / 斜杠指令候选菜单 */}
       {triggerMatch && matchedSuggestions.length > 0 && (
         <div
@@ -2150,12 +2348,14 @@ export function ComposerPanel({
         </div>
       )}
 
-      {/* 模块 1：顶部内缩环境状态耳标 */}
+      <div className="relative">
+      {/* 模块 1：顶部内缩环境状态耳标。排队和待办浮在这一层上，不插入输入框上方。 */}
       {statusTab === undefined ? (
         <ComposerStatusTab
           {...(folders ? { folders } : {})}
           contextPercent={contextPercent}
           {...(contextTokensLabel === undefined ? {} : { contextTokensLabel })}
+          {...(contextBreakdown === undefined ? {} : { contextBreakdown })}
         />
       ) : (
         statusTab
@@ -2164,10 +2364,24 @@ export function ComposerPanel({
       {/* 主圆角输入舱卡片（流式生成时呈现克制的 --glow 呼吸边框高亮） */}
       <div
         className={cn(
-          "flex w-full flex-col rounded-3xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
+          "relative flex w-full flex-col rounded-3xl border bg-card p-3 text-card-foreground shadow-xs transition-all duration-200 focus-within:border-ring/60 focus-within:ring-2 focus-within:ring-ring/20",
           isStreaming && "border-glow/50 ring-2 ring-glow/15"
         )}
       >
+        {(todos && todos.length > 0) || (queue && queue.length > 0) ? (
+          <div className="absolute inset-x-0 bottom-full z-20 flex flex-col gap-1 pb-1">
+            {todos && todos.length > 0 ? <TodoStrip items={todos} /> : null}
+            {queue && queue.length > 0 ? (
+              <QueueDock
+                items={queue}
+                {...(onEditQueue ? { onEdit: onEditQueue } : {})}
+                {...(onRemoveQueue ? { onRemove: onRemoveQueue } : {})}
+                {...(onSteerQueue ? { onSteer: onSteerQueue } : {})}
+              />
+            ) : null}
+          </div>
+        ) : null}
+        <div className="flex flex-col">
         {/* 模块 2：56px 多模态附件磁贴条 */}
         <ComposerAttachmentStrip
           attachments={attachments}
@@ -2333,7 +2547,17 @@ export function ComposerPanel({
             )}
           </div>
         </div>
+        </div>
       </div>
+      </div>
+      </div>
+      {elected ? (
+        <div className="flex w-full justify-center px-4 pt-1.5 pb-2.5">
+          <div className="w-full min-w-0">
+            <ComposerTakeoverCard takeover={elected} />
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

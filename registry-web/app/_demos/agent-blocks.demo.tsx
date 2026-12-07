@@ -5,7 +5,6 @@ import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   GitBranchIcon,
-  PlayIcon,
   ShieldAlertIcon,
 } from "lucide-react"
 
@@ -27,10 +26,10 @@ import { SettingsModal } from "@/registry/blocks/agent-ui/screens/settings-modal
 import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showcase"
 import { UploadDocuments } from "@/registry/blocks/agent-ui/screens/upload-documents"
 import { WorkflowCanvas } from "@/registry/blocks/agent-ui/screens/workflow-canvas"
-import {
-  AgentChatThread,
-  type AgentThreadMessage,
-} from "@/registry/blocks/agent-ui/agent-chat-thread"
+import { DshSkeletonThread } from "@/app/_demos/dsh-skeleton-thread"
+import { ApprovalPanel } from "@/registry/ui/approval-panel"
+import { PlanReviewPanel } from "@/registry/ui/plan-review-panel"
+import { QuestionPanel } from "@/registry/ui/question-panel"
 import { AiProfileShell } from "@/registry/blocks/agent-ui/ai-profile/ai-profile-shell"
 import { AgentCreator } from "@/registry/blocks/agent-ui/agent-creator/agent-editor"
 import { INITIAL_AGENTS } from "@/registry/blocks/agent-ui/agent-creator/data"
@@ -44,7 +43,10 @@ import {
   type ComposerAttachmentItem as PanelAttachmentItem,
   type ComposerMcpServer,
   type ComposerPermissionMode,
+  type ComposerTakeover,
 } from "@/registry/blocks/agent-ui/composer-panel"
+import { type QueueDockItem } from "@/registry/ui/queue-dock"
+import { type TodoStripItem } from "@/registry/ui/todo-strip"
 import { Button } from "@/registry/ui/button"
 import {
   CodeBlock,
@@ -77,254 +79,6 @@ import {
 
 import type { ShowcaseEntry } from "./types"
 
-function AgentChatThreadInteractive() {
-  const [stage, setStage] = React.useState<
-    "approval" | "running-cmd" | "settled" | "denied"
-  >("approval")
-  const [replaySeed, setReplaySeed] = React.useState(0)
-  const [extraReplies, setExtraReplies] = React.useState<AgentThreadMessage[]>(
-    []
-  )
-
-  function handleReplay() {
-    setStage("approval")
-    setExtraReplies([])
-    setReplaySeed((s) => s + 1)
-  }
-
-  function handleDecision(decision: "allow-once" | "allow-session" | "deny") {
-    if (decision === "deny") {
-      setStage("denied")
-      return
-    }
-    setStage("running-cmd")
-    window.setTimeout(() => {
-      setStage("settled")
-    }, 900)
-  }
-
-  const messages = React.useMemo<AgentThreadMessage[]>(() => {
-    const isSettled = stage === "settled" || stage === "denied"
-    const base: AgentThreadMessage[] = [
-      {
-        id: "m-marker",
-        role: "marker",
-        markerLabel: "今日 16:30 · 已挂载 auth-service 工作区上下文",
-        parts: [],
-      },
-      {
-        id: "m-user-1",
-        role: "user",
-        parts: [
-          {
-            type: "attachment",
-            files: [
-              {
-                id: "f-1",
-                name: "error-spike.csv",
-                meta: "64 KB · 告警采样",
-                kind: "sheet",
-              },
-            ],
-          },
-          {
-            type: "text",
-            text: "帮我排查高并发下鉴权连接池偶发挂起的原因，打上补丁后跑一下单测验证。",
-          },
-        ],
-      },
-      {
-        id: `m-ai-1-${replaySeed}`,
-        role: "assistant",
-        authorLabel: "架构智能体 · Claude 4.5 Sonnet",
-        streaming: !isSettled,
-        metricsLabel: "耗时 2.9s · 消耗 1,380 Tokens",
-        parts: [
-          {
-            type: "reasoning",
-            id: "r-1",
-            status: "done",
-            duration: "1.2s",
-            text: "告警显示请求卡在 session 读取阶段而非下游 DB 慢查询。优先扫描连接池初始化参数，确认是否缺少获取连接超时上限（acquireTimeoutMillis），避免连接耗尽时无限等待。",
-          },
-          {
-            type: "task-list",
-            id: "tl-1",
-            workingLabel:
-              stage === "approval"
-                ? "已完成上下文检索，等待命令执行审批…"
-                : "正在执行回归验证…",
-            tasks: [
-              {
-                runningTitle: "正在检索鉴权与连接池源码…",
-                title: "已定位并交叉验证 3 处上下文",
-                steps: [
-                  {
-                    label: "扫描鉴权中间件与会话池配置",
-                    chips: [
-                      { label: "src/auth/middleware.ts" },
-                      { label: "src/lib/session.ts" },
-                    ],
-                  },
-                  {
-                    label: "查阅连接池超时最佳实践与内部规范",
-                    query: "acquireTimeoutMillis",
-                    sources: [
-                      {
-                        title: "Tarn.js Pool Timeout Spec",
-                        domain: "github.com/vincit",
-                        href: "https://github.com",
-                        kind: "web",
-                      },
-                      {
-                        title: "高并发连接池防雪崩指南",
-                        domain: "docs/reliability.md",
-                        kind: "doc",
-                      },
-                      {
-                        title: "session-pool.test.ts",
-                        domain: "tests/auth",
-                        kind: "code",
-                      },
-                      {
-                        title: "Redis Cluster Failover Notes",
-                        domain: "redis.io/docs",
-                        kind: "web",
-                      },
-                    ],
-                  },
-                  {
-                    label: "确认根因：createPool 未显式声明获取超时阈值",
-                  },
-                ],
-              },
-            ],
-          },
-          {
-            type: "tool-call",
-            id: "tc-diff",
-            toolName: "edit_file",
-            title: "为 session.ts 补充连接池获取超时保护",
-            status: "completed",
-            duration: "180ms",
-            filePath: "src/lib/session.ts",
-            startLine: 16,
-            defaultOpen: stage === "approval",
-            diffLines: [
-              { text: "export const sessionPool = createPool({" },
-              { text: "  max: 20,", variant: "default" },
-              { text: "  idleTimeoutMillis: 30_000,", variant: "removed" },
-              { text: "  idleTimeoutMillis: 15_000,", variant: "added" },
-              { text: "  acquireTimeoutMillis: 3_000,", variant: "added" },
-              { text: "})" },
-            ],
-          },
-          {
-            type: "tool-call",
-            id: "tc-cmd",
-            toolName: "run_command",
-            title: "执行鉴权连接池并发回归单测",
-            status:
-              stage === "approval"
-                ? "approval-requested"
-                : stage === "running-cmd"
-                  ? "running"
-                  : stage === "denied"
-                    ? "denied"
-                    : "completed",
-            duration: stage === "settled" ? "840ms" : undefined,
-            command: "pnpm --filter auth-service test session-pool.test.ts",
-            terminalOutput:
-              stage === "running-cmd"
-                ? "Running vitest v3.1...\n  ⋯ tests/auth/session-pool.test.ts"
-                : stage === "settled"
-                  ? "✓ tests/auth/session-pool.test.ts (8 tests) 812ms\n  ✓ rejects fast after 3000ms when pool is exhausted\n  ✓ recycles idle connections cleanly"
-                  : undefined,
-            exitCode: stage === "settled" ? 0 : undefined,
-          },
-          ...(stage === "settled"
-            ? [
-                {
-                  type: "text" as const,
-                  text: "已完成修复并通过全部 **8 项并发回归测试**（注意上方思考链与只读任务树已自动收拢为摘要行，点击即可随时回看）：\n\n- 在 `src/lib/session.ts` 中新增 `acquireTimeoutMillis: 3_000`，连接池耗尽时将在 3 秒内快速失败触发降级，彻底消除无限挂起。\n- 将空闲回收周期 `idleTimeoutMillis` 从 30s 收紧至 `15_000` ms，加速突发流量后的句柄释放。",
-                },
-              ]
-            : stage === "denied"
-              ? [
-                  {
-                    type: "text" as const,
-                    text: "已按你的指令跳过本地测试命令执行；代码补丁 `src/lib/session.ts` 已保留在工作区，你可以稍后手动运行 `pnpm test` 验证。",
-                  },
-                ]
-              : []),
-        ],
-      },
-      ...extraReplies,
-    ]
-    return base
-  }, [extraReplies, replaySeed, stage])
-
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          体验**轻重双轨 Tool-Call**：先点击下方黄框中的{" "}
-          <strong className="text-foreground">「允许执行」</strong>{" "}
-          观察终端跑通后思考链与任务树**自动整轮收拢** + 正文段落柔光显影：
-        </span>
-        <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="xs" onClick={handleReplay}>
-            <PlayIcon className="size-3" />
-            <span>重播流式与审批全流程</span>
-          </Button>
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={() =>
-              setExtraReplies((prev) => [
-                ...prev,
-                {
-                  id: `u-follow-${Date.now()}`,
-                  role: "user",
-                  parts: [
-                    {
-                      type: "text",
-                      text: "还需要同步检查监控告警阈值吗？",
-                    },
-                  ],
-                },
-                {
-                  id: `a-follow-${Date.now()}`,
-                  role: "assistant",
-                  authorLabel: "架构智能体 · Claude 4.5 Sonnet",
-                  metricsLabel: "耗时 0.8s · 310 Tokens",
-                  parts: [
-                    {
-                      type: "text",
-                      text: "建议在 Prometheus 中新增 `pool_waiting_clients > 5` 持续 30 秒的预警规则，可在彻底超时前提前扩容。",
-                    },
-                  ],
-                },
-              ])
-            }
-          >
-            模拟追加一轮追问 (测吸底滚动)
-          </Button>
-        </div>
-      </div>
-
-      <div className="h-[580px] overflow-hidden rounded-3xl border bg-background shadow-xs">
-        <AgentChatThread
-          messages={messages}
-          onToolDecision={(_msgId, _toolId, decision) =>
-            handleDecision(decision)
-          }
-          onRegenerate={() => handleReplay()}
-        />
-      </div>
-    </div>
-  )
-}
 
 function ComposerPanelInteractive() {
   const [text, setText] = React.useState(
@@ -346,6 +100,74 @@ function ComposerPanelInteractive() {
   const [lastSubmitSummary, setLastSubmitSummary] = React.useState<string | null>(
     null
   )
+  const [queue, setQueue] = React.useState<QueueDockItem[]>([
+    { id: "q1", text: "稍后补一份超时降级说明", status: "queued" },
+  ])
+  const todos: TodoStripItem[] = [
+    { id: "t1", label: "收紧空闲连接回收", status: "done" },
+    { id: "t2", label: "补上获取超时", status: "active" },
+  ]
+  const [takeoverKind, setTakeoverKind] = React.useState<
+    "approval" | "question" | "plan" | "contested" | null
+  >(null)
+  const approvalTakeover: ComposerTakeover = {
+    type: "approval",
+    title: "执行鉴权连接池回归测试",
+    summary: "将在本地运行 pnpm test，可能写入测试缓存。",
+    detail: "pnpm --filter auth-service test session-pool.test.ts",
+    onDecision: (decision) => {
+      setTakeoverKind(null)
+      setLastSubmitSummary(`批准决策：${decision}`)
+    },
+  }
+  const questionTakeover: ComposerTakeover = {
+    type: "question",
+    questions: [
+      {
+        id: "timeout",
+        prompt: "获取连接超时设为多少？",
+        options: [
+          { id: "1s", label: "1 秒" },
+          { id: "3s", label: "3 秒" },
+        ],
+        allowCustom: true,
+      },
+    ],
+    onSubmit: (answers) => {
+      setTakeoverKind(null)
+      const answer = answers[0]
+      setLastSubmitSummary(
+        answer?.skipped
+          ? "已跳过提问"
+          : `已回答：${answer?.customText ?? answer?.optionIds.join(",") ?? ""}`
+      )
+    },
+    onDismiss: () => setTakeoverKind(null),
+  }
+  const planTakeover: ComposerTakeover = {
+    type: "plan",
+    title: "为连接池补上获取超时",
+    description:
+      "在 session.ts 增加 acquireTimeoutMillis: 3_000，并把空闲回收从 30 秒收紧到 15 秒。批准后才会改文件。",
+    onDiscuss: () => {
+      setTakeoverKind(null)
+      setLastSubmitSummary("先讨论这份计划")
+    },
+    onApprove: () => {
+      setTakeoverKind(null)
+      setLastSubmitSummary("已批准计划")
+    },
+  }
+  const takeover: ComposerTakeover | readonly ComposerTakeover[] | null =
+    takeoverKind === "approval"
+      ? approvalTakeover
+      : takeoverKind === "question"
+        ? questionTakeover
+        : takeoverKind === "plan"
+          ? planTakeover
+          : takeoverKind === "contested"
+            ? [approvalTakeover, questionTakeover, planTakeover]
+            : null
 
   function simulateUpload() {
     const id = `upload-${Date.now()}`
@@ -374,29 +196,9 @@ function ComposerPanelInteractive() {
           试着在输入框键入 <code>@</code> 或 <code>/</code>，或点开左下角{" "}
           <code>+</code> 开关 MCP、右下角切换厂商与 Effort 滑块：
         </span>
-        <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="xs" onClick={simulateUpload}>
-            模拟上传进度环
-          </Button>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => setContextPct((p) => (p >= 80 ? 57 : 86))}
-          >
-            水位: {contextPct}%
-          </Button>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() =>
-              setStatus((s) => (s === "idle" ? "streaming" : "idle"))
-            }
-          >
-            {status === "streaming" ? "流式生成中" : "空闲待命"}
-          </Button>
-        </div>
       </div>
 
+      <div className="pt-10">
       <ComposerPanel
         value={text}
         onValueChange={setText}
@@ -405,6 +207,29 @@ function ComposerPanelInteractive() {
         contextTokensLabel={
           contextPct >= 80 ? "172K / 200K Tokens (建议压缩)" : "114K / 200K Tokens"
         }
+        contextBreakdown={{
+          uncachedInput: "42K",
+          output: "18K",
+          cacheRead: contextPct >= 80 ? "98K" : "61K",
+          cacheWrite: "9K",
+        }}
+        queue={queue}
+        onEditQueue={(id) => {
+          const item = queue.find((entry) => entry.id === id)
+          if (!item) return
+          setText(item.text)
+          setQueue((current) => current.filter((entry) => entry.id !== id))
+        }}
+        onRemoveQueue={(id) =>
+          setQueue((current) => current.filter((entry) => entry.id !== id))
+        }
+        onSteerQueue={(id) => {
+          const item = queue.find((entry) => entry.id === id)
+          setQueue((current) => current.filter((entry) => entry.id !== id))
+          if (item) setLastSubmitSummary(`已插话：${item.text}`)
+        }}
+        todos={todos}
+        takeover={takeover}
         attachments={attachments}
         onRemoveAttachment={(id) =>
           setAttachments((prev) => prev.filter((a) => a.id !== id))
@@ -431,6 +256,63 @@ function ComposerPanelInteractive() {
         }}
         onStop={() => setStatus("idle")}
       />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button variant="outline" size="xs" onClick={simulateUpload}>
+          模拟上传进度环
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => setContextPct((p) => (p >= 80 ? 57 : 86))}
+        >
+          水位: {contextPct}%
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => setStatus((s) => (s === "idle" ? "streaming" : "idle"))}
+        >
+          {status === "streaming" ? "流式生成中" : "空闲待命"}
+        </Button>
+        <Button
+          variant={takeoverKind === "approval" ? "secondary" : "outline"}
+          size="xs"
+          onClick={() =>
+            setTakeoverKind((current) => (current === "approval" ? null : "approval"))
+          }
+        >
+          批准接管
+        </Button>
+        <Button
+          variant={takeoverKind === "question" ? "secondary" : "outline"}
+          size="xs"
+          onClick={() =>
+            setTakeoverKind((current) => (current === "question" ? null : "question"))
+          }
+        >
+          提问接管
+        </Button>
+        <Button
+          variant={takeoverKind === "plan" ? "secondary" : "outline"}
+          size="xs"
+          onClick={() =>
+            setTakeoverKind((current) => (current === "plan" ? null : "plan"))
+          }
+        >
+          计划接管
+        </Button>
+        <Button
+          variant={takeoverKind === "contested" ? "secondary" : "outline"}
+          size="xs"
+          onClick={() =>
+            setTakeoverKind((current) => (current === "contested" ? null : "contested"))
+          }
+        >
+          三者同时，座位给计划
+        </Button>
+      </div>
 
       {lastSubmitSummary && (
         <div className="rounded-xl border bg-muted/40 px-3 py-2 font-mono text-xs text-muted-foreground">
@@ -812,6 +694,44 @@ function AuthCardInteractive() {
   )
 }
 
+function TakeoverCardsDemo() {
+  return (
+    <div className="mx-auto flex w-full max-w-[748px] flex-col gap-6 py-2">
+      <ApprovalPanel
+        title="执行鉴权连接池回归测试"
+        summary="将在本地运行 pnpm test，可能写入测试缓存。"
+        detail="pnpm --filter auth-service test session-pool.test.ts"
+      />
+      <QuestionPanel
+        questions={[
+          {
+            id: "timeout",
+            prompt: "获取连接超时设为多少？",
+            allowCustom: true,
+            options: [
+              { id: "1s", label: "1 秒", description: "失败更快，适合交互请求。" },
+              { id: "3s", label: "3 秒", description: "和 Tarn 的默认建议一致。" },
+            ],
+          },
+          {
+            id: "scope",
+            prompt: "这次改动应用到哪些环境？",
+            multiple: true,
+            options: [
+              { id: "dev", label: "开发" },
+              { id: "staging", label: "预发" },
+            ],
+          },
+        ]}
+      />
+      <PlanReviewPanel
+        title="为连接池补上获取超时"
+        description="在 session.ts 增加 acquireTimeoutMillis: 3_000，并把空闲回收从 30 秒收紧到 15 秒。批准后才会改文件。"
+      />
+    </div>
+  )
+}
+
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
   {
     id: "block-research-agent-hub", group: "L2 · 智能体复合块", navTitle: "我的团队", title: "科研团队配置", sourceOrigin: "custom-block",
@@ -922,18 +842,35 @@ import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
     render: () => <ResearchWorkbenchDemo />,
   },
   {
+    id: "block-composer-takeovers",
+    group: "L2 · 智能体复合块",
+    navTitle: "弹出接管",
+    title: "弹出接管 · 批准 / 提问 / 计划",
+    badge: "接管",
+    sourceOrigin: "custom-block",
+    registryName: "approval-panel",
+    sourcePath: "registry-web/registry/ui/approval-panel.tsx",
+    description:
+      "三类弹出卡换下输入条，而不是盖在输入框里。批准卡有警告条和右对齐决策；提问卡一次一题，带序号选项和页码；计划卡用同一条警告带，只留讨论和批准。",
+    keywords: "approval question plan takeover composer 批准 提问 计划 接管",
+    usageSnippet: `import { ApprovalPanel } from "@/components/ui/approval-panel"
+import { QuestionPanel } from "@/components/ui/question-panel"
+import { PlanReviewPanel } from "@/components/ui/plan-review-panel"`,
+    render: () => <TakeoverCardsDemo />,
+  },
+  {
     id: "block-agent-chat-thread",
     group: "L2 · 智能体复合块",
-    navTitle: "轻重双轨智能体对话流",
-    title: "轻重双轨多态 Tool-Call 与智能体对话流 (Agent Chat Thread)",
+    navTitle: "DSH 对话骨架",
+    title: "DSH 对话骨架 · 748px 窄列 (Agent Chat Thread)",
     badge: "核心新块",
     sourceOrigin: "custom-block",
     registryName: "block-agent-chat-thread",
     sourcePath: "registry-web/registry/blocks/agent-ui/agent-chat-thread.tsx",
     description:
-      "融合官方 parts[] 多态消息协议与 task-list 弧形流式引擎：高频只读工具聚合进圆角生长任务树与叠放 Sources 溯源，重型修改/命令/高危审批采用可折叠 Diff 与三态闸门卡片，进入最终回答自动整轮收拢过程日志，配段落柔光显影与悬停零位移操作栏。",
+      "748px 居中列：历史回合收成 Worked，最新回合平铺。过程是 24px 组头，里面有思考行、弧形任务树和按工具名分发的单行工具；答案、交付物和动作行留在组外。",
     keywords:
-      "agent chat thread tool-call task-list reasoning diff approval sources 对话流 工具调用 任务树 审批 溯源",
+      "dsh conversation column worked think tool-call task-list 对话流 窄列 回合 任务树",
     usageSnippet: `import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
 
 <AgentChatThread
@@ -943,7 +880,7 @@ import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
   }}
   onRegenerate={(messageId) => retryTurn(messageId)}
 />`,
-    render: () => <AgentChatThreadInteractive />,
+    render: () => <DshSkeletonThread />,
   },
   {
     id: "block-composer-panel",

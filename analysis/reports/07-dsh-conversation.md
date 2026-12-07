@@ -287,17 +287,19 @@ flowchart TD
 
 `block-agent-chat-thread` 把这些原语收成一条数据驱动的消息列表。官方则是 slot 座位加四层分组。两边都覆盖「一条用户消息、一段推理、若干工具、一段回答」。
 
+对话核心另有这些原语：`turn-rail`、`thread-notice`、`queue-dock`、`todo-strip`、`approval-panel`、`question-panel`。转录和输入舱直接组合它们。
+
 本库另有研究向卡片，官方这条对话流里没有同名表面：`literature-tool-card`、`citation-badge`。它们留在研究工作台，不记成官方缺口。
 
 ### 8.2 只有局部
 
 | 官方能力 | 本库现状 |
 | :--- | :--- |
-| 按工具名分成读、搜、网页、命令、改文件、办公、待办、提问、源码、交付、技能 | `tool-call-card` 用一张卡覆盖状态、Diff、终端和通用 JSON。没有按工具名分发，也没有调用树 |
-| 批准请求盖住输入舱，详情走 `conversation.approval.detail` | 批准按钮做在 `tool-call-card` 里面，决策是 `allow-once` / `allow-session` / `deny` |
-| 推理折叠，以及 Compact 到 Verbose 四档 | `block-agent-chat-thread` 有可折叠推理块。没有工作细节模式，也没有整回合过程折叠 |
-| 回到底部 | `message-scroller` 有回到底部。没有回合轨、语义锚点、历史分页补偿 |
-| 输入舱里的模型、权限、`@`、`/`、附件 | `block-composer-panel` 有这些座位的演示数据。编辑器不是 Lexical，芯片不是原子装饰节点，也没有排队坞和待办坞 |
+| 按工具名分成读、搜、网页、命令、改文件、提问 | `tool-call-tree` 按线上名字分发：`read`、`grep`、`bash`、`edit`、`web_search`、`ask_user_question`。未登记名字走通用卡。办公、待办、源码和技能仍未单列 |
+| 批准、提问、计划确认换下输入条 | `ComposerPanel` 的座位在有待处理项时把输入条设为不占排版，草稿仍挂载。优先级是计划 2、提问 1、批准 0。卡片内的就地批准按钮仍保留 |
+| 推理折叠，以及 Compact 到 Verbose 四档 | `AgentChatThread` 的 `detail` 为 `compact`、`standard`、`detailed`、`verbose`。已结束且有回答的过程片段收进「过程」折叠。没有滚动折叠时钟 |
+| 回到底部 | `message-scroller` 有回到底部。`turn-rail` 按用户消息刻度，点击 `scrollIntoView`。没有语义锚点和历史分页补偿 |
+| 输入舱里的模型、权限、`@`、`/`、附件 | `block-composer-panel` 另有 `queue-dock`、`todo-strip` 和上下文分项。编辑器仍是 textarea，芯片不是原子装饰节点 |
 | 运行中状态 | `fx-agent-thinking` 是文字微光。官方运行状态是 `TextShimmer` 加鲸鱼尾，减少动效时换成静态 SVG |
 | 子智能体 | `subagent-dispatch-card` 是一张派发卡。官方还有标题世系、会话面板里的子会话树，以及只读子会话输入舱 |
 | 交付物 | `deliverable-card` 是回合尾列表。官方 `present` 工具行和改动对比页是另一路 |
@@ -307,10 +309,10 @@ flowchart TD
 - 空白首页：工作区选择、智能体预设、品牌标记，以及包住滚动体、首页结束也不重挂输入舱的 `conversation.hero.frame`。
 - 会话标题栏：世系、操作、工具、角落、视图页签和「更多视图」。
 - 主转录宽度拖柄，以及贴在转录尾侧、不随正文滚动的会话面板。
-- 四层分组（交换、输入、回合、过程）和上一节的四档工作细节。
-- 回合轨、继承历史分隔、压缩行、模型重试行、配额提示、增量系统提示、上下文注入行。
-- 队列坞、待办坞、目标坞、上下文占用环、用量与活动统计。
-- 提问接管、计划芯片与计划预览、只读子会话输入舱、团队任务板、工作流嵌套折叠。
+- 四层分组（交换、输入、回合、过程）。四档过程折叠已接到 `AgentChatThread`，但没有官方的分组树。
+- 回合轨已有刻度与点击定位。继承历史、压缩、重试、配额、停止、输出上限由 `thread-notice` 按数据画出。增量系统提示仍只有原有的上下文注入折叠。
+- 队列坞和待办条已接到输入舱。目标坞、用量与活动统计条还没有。上下文环已能打开未缓存输入、输出、缓存读、缓存写。
+- 提问、批准和计划确认已共用输入座位。计划芯片、只读子会话输入舱、团队任务板、工作流嵌套折叠还没有。
 - 回合尾的动作卡片、赞踩与反馈弹窗、已发送文本里的凭据遮挡。
 - 围栏层：数学、diff、patch，以及被藏起的动作卡片源码。
 - Trajectory 作为与 Chat 并列的 `conversation.view`。

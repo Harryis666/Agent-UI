@@ -3,6 +3,8 @@
 import * as React from "react"
 import {
   AlertTriangleIcon,
+  AtSignIcon,
+  BookOpenIcon,
   BotIcon,
   BrainIcon,
   CheckIcon,
@@ -11,11 +13,19 @@ import {
   FileCode2Icon,
   FileSpreadsheetIcon,
   FileTextIcon,
+  GitBranchIcon,
+  GlobeIcon,
   ImageIcon,
+  ListChecksIcon,
+  MessageCircleQuestionIcon,
   RotateCcwIcon,
+  SearchIcon,
   SparklesIcon,
+  TerminalIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
+  WrenchIcon,
+  type LucideIcon,
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
@@ -23,7 +33,6 @@ import {
   AgentTaskList,
   type AgentTaskGroup,
 } from "@/registry/motion/text/agent-task-list"
-import { AgentThinking } from "@/registry/motion/text/agent-thinking"
 import {
   Attachment,
   AttachmentContent,
@@ -32,7 +41,6 @@ import {
   AttachmentMedia,
   AttachmentTitle,
 } from "@/registry/ui/attachment"
-import { Avatar, AvatarFallback } from "@/registry/ui/avatar"
 import { Bubble, BubbleContent } from "@/registry/ui/bubble"
 import { Button } from "@/registry/ui/button"
 import {
@@ -42,12 +50,7 @@ import {
 } from "@/registry/ui/collapsible"
 import { MarkdownView } from "@/registry/ui/markdown-view"
 import { Marker, MarkerContent, MarkerIcon } from "@/registry/ui/marker"
-import {
-  Message,
-  MessageAvatar,
-  MessageContent,
-  MessageHeader,
-} from "@/registry/ui/message"
+import { Message, MessageContent } from "@/registry/ui/message"
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -55,17 +58,23 @@ import {
   MessageScrollerItem,
   MessageScrollerViewport,
 } from "@/registry/ui/message-scroller"
+import { ThreadNotice, type ThreadNoticeKind } from "@/registry/ui/thread-notice"
 import {
-  ToolCallCard,
+  resolveToolPresentation,
   type ToolCallDecision,
   type ToolCallDiffLine,
+  type ToolCallPresentation,
+  type ToolCallQuestion,
+  type ToolCallSearchHit,
   type ToolCallStatus,
+  type ToolCallWebResult,
 } from "@/registry/ui/tool-call-card"
+import { ToolCallTree, type ToolCallNode } from "@/registry/ui/tool-call-tree"
+import { TurnRail } from "@/registry/ui/turn-rail"
 import {
   type CitationAnchorItem,
 } from "@/registry/ui/citation-badge"
 import {
-  TurnDeliverableCard,
   TurnDeliverableList,
   type DeliverableKind,
   type TurnDeliverableItem,
@@ -101,10 +110,32 @@ export interface AgentAttachmentPart {
   }>
 }
 
+export type ContextSourceKind =
+  | "session-reference"
+  | "agent-instructions"
+  | "skill-invocation"
+  | "agent-message"
+  | "subagent-settled"
+  | "cron"
+  | "developer"
+
+export type ContextForm =
+  | "instructions"
+  | "catalog"
+  | "snapshot"
+  | "notice"
+  | "relay"
+  | "recall"
+
 export interface AgentContextInjectionPart {
   type: "context-injection"
+  /** 来源 kind。不是工具结果。 */
+  kind?: ContextSourceKind
   source: string
   form: string
+  producer?: string
+  senderSessionId?: string
+  stopReason?: string
   summary: string
   details: string[]
 }
@@ -129,15 +160,65 @@ function ThreadAttachments({ files }: Pick<AgentAttachmentPart, "files">) {
   )
 }
 
-function ContextInjection({ part }: { part: AgentContextInjectionPart }) {
+function ContextBody({ part }: { part: AgentContextInjectionPart }) {
+  if (part.form === "relay") {
+    return (
+      <div className="my-1 ml-1 rounded-lg bg-muted px-4 py-3 text-[13px]">
+        <div className="text-xs text-muted-foreground">
+          {part.producer ?? "agent"}
+          {part.senderSessionId ? ` · ${part.senderSessionId}` : ""}
+        </div>
+        <p className="mt-1 text-foreground">{part.summary}</p>
+        {part.details.map((line) => (
+          <p key={line} className="mt-1 text-muted-foreground">{line}</p>
+        ))}
+      </div>
+    )
+  }
+  if (part.form === "notice") {
+    return (
+      <p className="my-1 ml-1 text-[13px] text-muted-foreground">
+        {part.summary}
+        {part.stopReason ? ` · ${part.stopReason}` : ""}
+      </p>
+    )
+  }
   return (
-    <details data-slot="context-injection" className="min-w-0 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs">
-      <summary className="cursor-pointer break-words font-medium">{part.summary}</summary>
-      <p className="mt-2 break-words text-muted-foreground">{part.source} · {part.form}</p>
-      {part.details.length > 0 && <ul className="mt-1 list-disc space-y-1 pl-4">
-        {part.details.map((detail, index) => <li key={index} className="whitespace-pre-wrap break-words">{detail}</li>)}
-      </ul>}
-    </details>
+    <dl className="my-1 ml-1 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3.5 rounded-lg bg-muted px-4 py-3 text-xs">
+      {part.details.map((line) => (
+        <div key={line} className="col-span-2 grid grid-cols-subgrid py-0.5">
+          <dt className="text-muted-foreground">{part.kind ?? part.source}</dt>
+          <dd className="min-w-0 truncate text-foreground">{line}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function ContextInjection({ part }: { part: AgentContextInjectionPart }) {
+  const [open, setOpen] = React.useState(false)
+  const kind = part.kind ?? part.source
+  const who = part.producer ?? part.senderSessionId
+  return (
+    <div data-slot="context-injection" data-kind={kind} data-form={part.form} className="min-w-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 text-left text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <AtSignIcon aria-hidden className="size-4 shrink-0" />
+        <span className="shrink-0 text-foreground/80">{kind}</span>
+        <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
+        <span className="shrink-0">{part.form}</span>
+        {who ? <span className="shrink-0">{who}</span> : null}
+        <span className="min-w-0 flex-1 truncate">{part.summary}</span>
+        {part.stopReason ? (
+          <span className="shrink-0 font-mono">{part.stopReason}</span>
+        ) : null}
+      </button>
+      {open ? <ContextBody part={part} /> : null}
+    </div>
   )
 }
 
@@ -168,8 +249,17 @@ export interface AgentToolCallPart {
   approvalId?: string
   status: ToolCallStatus
   duration?: string
+  presentation?: ToolCallPresentation
   filePath?: string
   startLine?: number
+  readEndLine?: number
+  readExcerpt?: string
+  searchQuery?: string
+  searchHits?: ToolCallSearchHit[]
+  webQuery?: string
+  webResults?: ToolCallWebResult[]
+  questions?: ToolCallQuestion[]
+  children?: AgentToolCallPart[]
   diffLines?: ToolCallDiffLine[]
   command?: string
   terminalOutput?: string
@@ -178,6 +268,15 @@ export interface AgentToolCallPart {
   output?: unknown
   errorMessage?: string
   defaultOpen?: boolean
+}
+
+export interface AgentNoticePart {
+  type: "notice"
+  id: string
+  kind: ThreadNoticeKind
+  title: string
+  summary: string
+  detail?: string
 }
 
 export interface AgentTextPart {
@@ -228,6 +327,7 @@ export interface AgentLiteratureToolPart {
 export type AgentMessagePart =
   | AgentContextInjectionPart
   | AgentAttachmentPart
+  | AgentNoticePart
   | AgentReasoningPart
   | AgentTaskListPart
   | AgentToolCallPart
@@ -236,6 +336,10 @@ export type AgentMessagePart =
   | AgentTextPart
   | AgentArtifactPart
   | AgentDeliverablesPart
+
+export type ThreadDetail = "compact" | "standard" | "detailed" | "verbose"
+export type FoldedReplies = "all" | "final"
+export type TurnOutcome = "worked" | "took" | "failed" | "stopped"
 
 export interface AgentThreadMessage {
   id: string
@@ -250,6 +354,10 @@ export interface AgentThreadMessage {
   streaming?: boolean
   /** 底部统计文案，如 "耗时 3.2s · 1,240 Tokens" */
   metricsLabel?: string
+  /** 历史回合头：Worked / Took / Failed / Stopped */
+  outcome?: TurnOutcome
+  /** 回合头时长，如 "1m 20s"。失败和中断不显示时长。 */
+  durationLabel?: string
   /** 回合错误或中断信息 */
   error?: { code?: string; message: string }
   /** 整条消息共享的 `[[cite:anchorId]]` 原文锚点字典 */
@@ -263,6 +371,10 @@ export interface AgentChatThreadProps {
   loadingBefore?: boolean
   onLoadBefore?: () => void | Promise<void>
   messages: AgentThreadMessage[]
+  /** 过程折叠档位。Verbose 摊开且没有折叠按钮。 */
+  detail?: ThreadDetail
+  /** 过程折叠后保留全部回答，或只留最后一段正文。 */
+  foldedReplies?: FoldedReplies
   /** 当整轮处于刚提交等待首包时的底部状态文案 */
   pendingLabel?: string | null
   /** 工具审批回调 */
@@ -273,6 +385,8 @@ export interface AgentChatThreadProps {
   ) => void
   /** 重新生成某条 AI 回复 */
   onRegenerate?: (messageId: string) => void
+  /** 从这条回答开一个分支 */
+  onBranch?: (messageId: string) => void
   /** 点击产物卡片 */
   onOpenArtifact?: (artifact: AgentArtifactRef) => void
   /** 点击回合末尾交付物卡片 */
@@ -324,53 +438,53 @@ function StreamedMarkdown({
  * 3. 可自动收拢的思考链分片 (ReasoningBlock)
  * ============================================================================ */
 
-function ReasoningBlock({
-  part,
-  autoCollapse,
-}: {
-  part: AgentReasoningPart
-  autoCollapse: boolean
-}) {
-  const [manualOpen, setManualOpen] = React.useState<boolean | null>(null)
-  const isStreaming = part.status === "streaming"
-  const open = manualOpen ?? (isStreaming || !autoCollapse)
+function thinkLine(text: string, streaming: boolean): string {
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+  const source =
+    streaming && paragraphs.length > 1
+      ? paragraphs[paragraphs.length - 2]
+      : paragraphs[paragraphs.length - 1]
+  return (source ?? text).split("\n")[0]?.trim() ?? ""
+}
+
+function ReasoningBlock({ part }: { part: AgentReasoningPart }) {
+  const summary = thinkLine(part.text, part.status === "streaming")
+  const [open, setOpen] = React.useState(false)
+  if (!summary && !part.text.trim()) return null
+  const streaming = part.status === "streaming"
 
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setManualOpen}
-      className="w-full min-w-0"
-    >
-      <CollapsibleTrigger className="group/reason flex w-fit max-w-full cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <BrainIcon
-          className={cn(
-            "size-3.5 shrink-0",
-            isStreaming ? "text-glow" : "text-muted-foreground"
-          )}
-        />
+    <Collapsible open={open} onOpenChange={setOpen} className="w-full min-w-0">
+      <CollapsibleTrigger className="group/think flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 text-left text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="relative size-4 shrink-0">
+          <BrainIcon
+            aria-hidden
+            className={cn("size-4", open ? "opacity-0" : "opacity-100 group-hover/think:opacity-0")}
+          />
+          <ChevronDownIcon
+            aria-hidden
+            className={cn(
+              "absolute inset-0 size-4",
+              open ? "rotate-180 opacity-100" : "opacity-0 group-hover/think:opacity-100"
+            )}
+          />
+        </span>
+        <span className="shrink-0 text-foreground">Think</span>
+        <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
         <span
           className={cn(
-            "truncate font-medium",
-            isStreaming && "fx-thinking-shimmer motion-reduce:animate-none"
+            "min-w-0 flex-1 truncate",
+            streaming && "[mask-image:linear-gradient(to_right,black_72%,transparent)]"
           )}
         >
-          {isStreaming ? "正在深度推理方案…" : "深度推理完成"}
+          {summary}
         </span>
-        {part.duration && (
-          <span className="shrink-0 font-mono text-xs text-muted-foreground/80 tabular-nums">
-            · {part.duration}
-          </span>
-        )}
-        <ChevronDownIcon
-          className={cn(
-            "size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
-            open && "rotate-180"
-          )}
-        />
       </CollapsibleTrigger>
-
       <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-        <div className="mt-1 ml-2.5 border-l border-border pl-3.5 text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
+        <div className="py-1 ps-5 text-[13px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
           {part.text}
         </div>
       </CollapsibleContent>
@@ -394,26 +508,20 @@ function ThreadArtifactCard({
   onOpen?: (artifact: AgentArtifactRef) => void
 }) {
   return (
-    <div data-slot="thread-artifact" className="w-full">
-      <TurnDeliverableCard
-        item={{
+    <TurnDeliverableList
+      items={[
+        {
           id: artifact.id,
           kind: artifact.deliverableKind ?? inferDeliverableKind(artifact.kind),
           title: artifact.title,
           summary: artifact.summary,
           tabId: artifact.tabId,
           ...(artifact.version !== undefined ? { version: artifact.version } : {}),
-          ...(artifact.verifiedCount !== undefined
-            ? { verifiedCount: artifact.verifiedCount }
-            : {}),
-          ...(artifact.degradedReason !== undefined
-            ? { degradedReason: artifact.degradedReason }
-            : {}),
           ...(artifact.address !== undefined ? { address: artifact.address } : {}),
-        }}
-        {...(onOpen ? { onOpen: () => onOpen(artifact) } : {})}
-      />
-    </div>
+        },
+      ]}
+      {...(onOpen ? { onOpen: () => onOpen(artifact) } : {})}
+    />
   )
 }
 
@@ -425,12 +533,16 @@ function MessageActionBar({
   fullText,
   metricsLabel,
   hidden,
+  pinned,
   onRegenerate,
+  onBranch,
 }: {
   fullText: string
   metricsLabel?: string
   hidden?: boolean
+  pinned?: boolean
   onRegenerate?: () => void
+  onBranch?: () => void
 }) {
   const [copied, setCopied] = React.useState(false)
   const [feedback, setFeedback] = React.useState<"up" | "down" | null>(null)
@@ -450,10 +562,12 @@ function MessageActionBar({
     <div
       data-slot="message-action-bar"
       className={cn(
-        "flex min-h-7 w-full items-center justify-between gap-2 pt-0.5 transition-opacity duration-150",
+        "flex h-7 w-full items-center justify-between gap-2 transition-opacity duration-150",
         hidden
           ? "pointer-events-none opacity-0"
-          : "opacity-0 group-focus-within/message:opacity-100 group-hover/message:opacity-100"
+          : pinned
+            ? "opacity-100"
+            : "opacity-0 group-focus-within/message:opacity-100 group-hover/message:opacity-100"
       )}
     >
       <div className="flex items-center gap-0.5">
@@ -470,6 +584,17 @@ function MessageActionBar({
           ) : (
             <CopyIcon className="text-muted-foreground" />
           )}
+        </Button>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label="分支"
+          title="从这条回答开一个分支"
+          onClick={onBranch}
+        >
+          <GitBranchIcon className="text-muted-foreground" />
         </Button>
 
         {onRegenerate && (
@@ -563,8 +688,446 @@ class HistoryBoundary extends React.Component<HistoryBoundaryProps> {
   override render() { return this.props.children }
 }
 
+function toToolNode(part: AgentToolCallPart): ToolCallNode {
+  return {
+    id: part.id,
+    toolName: part.toolName,
+    status: part.status,
+    ...(part.title === undefined ? {} : { title: part.title }),
+    ...(part.duration === undefined ? {} : { duration: part.duration }),
+    ...(part.presentation === undefined ? {} : { presentation: part.presentation }),
+    ...(part.filePath === undefined ? {} : { filePath: part.filePath }),
+    ...(part.startLine === undefined ? {} : { startLine: part.startLine }),
+    ...(part.readEndLine === undefined ? {} : { readEndLine: part.readEndLine }),
+    ...(part.readExcerpt === undefined ? {} : { readExcerpt: part.readExcerpt }),
+    ...(part.searchQuery === undefined ? {} : { searchQuery: part.searchQuery }),
+    ...(part.searchHits === undefined ? {} : { searchHits: part.searchHits }),
+    ...(part.webQuery === undefined ? {} : { webQuery: part.webQuery }),
+    ...(part.webResults === undefined ? {} : { webResults: part.webResults }),
+    ...(part.questions === undefined ? {} : { questions: part.questions }),
+    ...(part.diffLines === undefined ? {} : { diffLines: part.diffLines }),
+    ...(part.command === undefined ? {} : { command: part.command }),
+    ...(part.terminalOutput === undefined ? {} : { terminalOutput: part.terminalOutput }),
+    ...(part.exitCode === undefined ? {} : { exitCode: part.exitCode }),
+    ...(part.input === undefined ? {} : { input: part.input }),
+    ...(part.output === undefined ? {} : { output: part.output }),
+    ...(part.errorMessage === undefined ? {} : { errorMessage: part.errorMessage }),
+    ...(part.defaultOpen === undefined ? {} : { defaultOpen: part.defaultOpen }),
+    ...(part.children === undefined ? {} : { children: part.children.map(toToolNode) }),
+  }
+}
+
+function isProcessPart(part: AgentMessagePart): boolean {
+  switch (part.type) {
+    case "reasoning":
+    case "task-list":
+    case "tool-call":
+    case "literature-tool":
+    case "subagent-dispatch":
+      return true
+    case "context-injection":
+    case "attachment":
+    case "notice":
+    case "text":
+    case "artifact":
+    case "deliverables":
+      return false
+    default: {
+      const unhandled: never = part
+      return unhandled
+    }
+  }
+}
+
+function toolCategory(part: AgentToolCallPart): { key: string; label: string; icon: LucideIcon } {
+  const presentation = part.presentation ?? resolveToolPresentation(part.toolName)
+  switch (presentation) {
+    case "read":
+      return { key: "read", label: "读取文件", icon: FileTextIcon }
+    case "search":
+      return { key: "search", label: "搜索", icon: SearchIcon }
+    case "web":
+      return { key: "web", label: "搜索网页", icon: GlobeIcon }
+    case "command":
+      return { key: "command", label: "运行命令", icon: TerminalIcon }
+    case "edit":
+      return { key: "edit", label: "编辑文件", icon: FileCode2Icon }
+    case "question":
+      return { key: "ask", label: "提问", icon: MessageCircleQuestionIcon }
+    case "job":
+      return { key: "job", label: "后台任务", icon: TerminalIcon }
+    case "generic":
+      return { key: "tool", label: "调用工具", icon: WrenchIcon }
+    default: {
+      const unhandled: never = presentation
+      return unhandled
+    }
+  }
+}
+
+function categoryFor(part: AgentMessagePart): { key: string; label: string; icon: LucideIcon } | null {
+  switch (part.type) {
+    case "reasoning":
+      return { key: "think", label: "思考", icon: BrainIcon }
+    case "task-list":
+      return { key: "plan", label: "计划", icon: ListChecksIcon }
+    case "subagent-dispatch":
+      return { key: "agent", label: "派出智能体", icon: BotIcon }
+    case "literature-tool":
+      return { key: "literature", label: "查阅文献", icon: BookOpenIcon }
+    case "tool-call":
+      return toolCategory(part)
+    case "context-injection":
+    case "attachment":
+    case "notice":
+    case "text":
+    case "artifact":
+    case "deliverables":
+      return null
+    default: {
+      const unhandled: never = part
+      return unhandled
+    }
+  }
+}
+
+function collectCategories(parts: readonly AgentMessagePart[]) {
+  const seen = new Set<string>()
+  const categories: Array<{ key: string; label: string; icon: LucideIcon }> = []
+  for (const part of parts) {
+    const category = categoryFor(part)
+    if (!category || seen.has(category.key)) continue
+    seen.add(category.key)
+    categories.push(category)
+  }
+  return categories
+}
+
+function turnHeaderLabel(message: AgentThreadMessage): string {
+  const outcome = message.outcome ?? (message.error ? "failed" : "worked")
+  if (outcome === "failed") return "Failed"
+  if (outcome === "stopped") return "Stopped"
+  if (outcome === "took") return message.durationLabel ? `Took ${message.durationLabel}` : "Took"
+  return message.durationLabel ? `Worked · ${message.durationLabel}` : "Worked"
+}
+
+function TurnHeader({
+  label,
+  open,
+  locked,
+}: {
+  label: string
+  open: boolean
+  locked?: boolean
+}) {
+  const className =
+    "flex h-8 w-full min-w-0 items-center gap-2 border-b border-muted-foreground/30 text-left text-sm text-muted-foreground"
+  const body = (
+    <>
+      <span className="min-w-0 truncate font-mono tabular-nums">{label}</span>
+      {locked ? null : (
+        <ChevronDownIcon
+          aria-hidden
+          className={cn("ml-auto size-3.5 shrink-0 transition-transform duration-150", open && "rotate-180")}
+        />
+      )}
+    </>
+  )
+  if (locked) {
+    return (
+      <div data-slot="turn-header" className={className}>
+        {body}
+      </div>
+    )
+  }
+  return (
+    <CollapsibleTrigger data-slot="turn-header" className={cn(className, "cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
+      {body}
+    </CollapsibleTrigger>
+  )
+}
+
+function partIsLive(part: AgentMessagePart): boolean {
+  switch (part.type) {
+    case "reasoning":
+      return part.status === "streaming"
+    case "tool-call":
+      return part.status === "running" || part.status === "approval-requested"
+    case "subagent-dispatch":
+      return part.item.status === "running" || part.item.status === "created"
+    case "task-list":
+    case "literature-tool":
+      return false
+    case "context-injection":
+    case "attachment":
+    case "notice":
+    case "text":
+    case "artifact":
+    case "deliverables":
+      return false
+    default: {
+      const unhandled: never = part
+      return unhandled
+    }
+  }
+}
+
+function liveLabel(part: AgentMessagePart): string {
+  switch (part.type) {
+    case "reasoning":
+      return thinkLine(part.text, true) || "思考"
+    case "tool-call":
+      return part.toolName
+    case "subagent-dispatch":
+      return part.item.agentName
+    case "task-list":
+    case "literature-tool":
+    case "context-injection":
+    case "attachment":
+    case "notice":
+    case "text":
+    case "artifact":
+    case "deliverables":
+      return ""
+    default: {
+      const unhandled: never = part
+      return unhandled
+    }
+  }
+}
+
+function ProcessGroup({
+  parts,
+  flat,
+  streaming,
+  renderPart,
+}: {
+  parts: readonly AgentMessagePart[]
+  flat: boolean
+  streaming: boolean
+  renderPart: (part: AgentMessagePart) => React.ReactNode
+}) {
+  const rows = parts.filter((part) => part.type !== "task-list")
+  const categories = collectCategories(parts)
+  const title =
+    categories
+      .slice(0, 3)
+      .map((item) => item.label)
+      .join("、") || "过程"
+
+  if (rows.length === 0) {
+    return <>{parts.map(renderPart)}</>
+  }
+
+  return (
+    <AgentTaskList
+      run={false}
+      revealed={rows.length + 1}
+      collapseOnComplete={false}
+      forceCollapsed={!flat && !streaming}
+      workingLabel={false}
+      tasks={[
+        {
+          title,
+          active: streaming,
+          steps: rows.map((part) => ({
+            label: liveLabel(part),
+            running: partIsLive(part),
+            content: renderPart(part),
+          })),
+        },
+      ]}
+    />
+  )
+}
+
+function answerPart(part: AgentMessagePart): boolean {
+  return part.type === "text" || part.type === "artifact" || part.type === "deliverables"
+}
+
+function isSourcedMessage(message: AgentThreadMessage): boolean {
+  return (
+    message.parts.length > 0 &&
+    message.parts.every((part) => part.type === "context-injection" || part.type === "notice")
+  )
+}
+
+function firstUserLabel(message: AgentThreadMessage): string {
+  const text = message.parts.find((part): part is AgentTextPart => part.type === "text")
+  const value = text?.text.trim()
+  if (!value) return "用户消息"
+  return value.length > 28 ? `${value.slice(0, 28)}…` : value
+}
+
+function AssistantTurn({
+  message,
+  detail,
+  foldedReplies,
+  streaming,
+  isLatest,
+  renderPart,
+  footer,
+}: {
+  message: AgentThreadMessage
+  detail: ThreadDetail
+  foldedReplies: FoldedReplies
+  streaming: boolean
+  isLatest: boolean
+  renderPart: (part: AgentMessagePart, index: number) => React.ReactNode
+  footer?: React.ReactNode
+}) {
+  const parts = message.parts
+  const outcome = message.outcome ?? (message.error ? "failed" : "worked")
+  const locked = outcome === "failed" || outcome === "stopped"
+  const showHeader = !isLatest && !streaming && detail !== "verbose"
+  const canCollapse = showHeader && !locked && detail !== "detailed"
+  const [open, setOpen] = React.useState(!canCollapse)
+
+  React.useEffect(() => {
+    setOpen(!canCollapse)
+  }, [canCollapse])
+
+  const firstProcess = parts.findIndex(isProcessPart)
+  const before = firstProcess === -1 ? parts : parts.slice(0, firstProcess)
+  const processParts = parts.filter(isProcessPart)
+  const after =
+    firstProcess === -1 ? [] : parts.slice(firstProcess).filter((part) => !isProcessPart(part))
+  const lastText = [...after].reverse().find((part) => part.type === "text")
+  const visibleAfter =
+    foldedReplies === "final" && !isLatest
+      ? after.filter((part) => part.type !== "text" || part === lastText)
+      : after
+  const indexed = (part: AgentMessagePart) => renderPart(part, parts.indexOf(part))
+  const flatProcess = detail === "verbose" || isLatest || streaming || locked
+
+  const body = (
+    <div className="flex flex-col">
+      {before.length > 0 ? (
+        <div className="mb-1 flex flex-col gap-1">{before.map(indexed)}</div>
+      ) : null}
+      {processParts.length > 0 ? (
+        <ProcessGroup
+          parts={processParts}
+          flat={flatProcess || detail === "detailed"}
+          streaming={streaming}
+          renderPart={indexed}
+        />
+      ) : null}
+      {visibleAfter.length > 0 ? (
+        <div className={cn("flex flex-col gap-4", processParts.length > 0 && "mt-3")}>
+          {visibleAfter.map((part) => (
+            <div key={partKey(part, parts.indexOf(part))} className={cn(answerPart(part) && "text-sm leading-6")}>
+              {indexed(part)}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {footer ? <div className="mt-4">{footer}</div> : null}
+    </div>
+  )
+
+  if (!showHeader) return <div data-slot="turn-frame" data-open="true">{body}</div>
+
+  if (!canCollapse) {
+    return (
+      <div data-slot="turn-frame" data-open="true">
+        <TurnHeader label={turnHeaderLabel(message)} open locked />
+        <div className="pt-4">{body}</div>
+      </div>
+    )
+  }
+
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} data-slot="turn-frame">
+      <TurnHeader label={turnHeaderLabel(message)} open={open} />
+      <CollapsibleContent className="overflow-hidden pt-4 data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+        {body}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+function partKey(part: AgentMessagePart, index: number): string {
+  switch (part.type) {
+    case "reasoning":
+    case "task-list":
+    case "tool-call":
+    case "literature-tool":
+    case "subagent-dispatch":
+    case "notice":
+    case "deliverables":
+      return part.id
+    case "artifact":
+      return part.artifact.id
+    case "text":
+    case "attachment":
+    case "context-injection":
+      return `${part.type}-${index}`
+    default: {
+      const unhandled: never = part
+      return unhandled
+    }
+  }
+}
+
+function SubagentRow({
+  part,
+  onOpenChildSession,
+  onLocateInCanvas,
+}: {
+  part: AgentSubagentDispatchPart
+  onOpenChildSession?: (item: SubagentDispatchItem) => void
+  onLocateInCanvas?: (item: SubagentDispatchItem) => void
+}) {
+  const [open, setOpen] = React.useState(false)
+  const summary = part.item.nodeTitle ?? part.item.task
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="group/agent flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 text-left text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="relative size-4 shrink-0">
+          <BotIcon
+            aria-hidden
+            className={cn("size-4", open ? "opacity-0" : "opacity-100 group-hover/agent:opacity-0")}
+          />
+          <ChevronDownIcon
+            aria-hidden
+            className={cn(
+              "absolute inset-0 size-4",
+              open ? "rotate-180 opacity-100" : "opacity-0 group-hover/agent:opacity-100"
+            )}
+          />
+        </span>
+        <span className="shrink-0 text-foreground">Agent</span>
+        <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
+        <span className="min-w-0 flex-1 truncate">
+          {part.item.agentName} · {summary}
+        </span>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
+        <div className="py-1 ps-5">
+          <SubagentDispatchCard
+            item={part.item}
+            {...(onOpenChildSession ? { onOpenChildSession } : {})}
+            {...(onLocateInCanvas ? { onLocateInCanvas } : {})}
+          />
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+function WhaleTail({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden className={className} fill="currentColor">
+      <path d="M1.2 9.2c2.2-2.6 4.4-3.6 6.6-3.4 1.2 1.8 2.4 2.8 4 2.6 1.1-.1 2-.8 2.8-1.8-.2 2.2-1.8 3.8-3.8 4.4-2.6.8-5.6.4-9.6-1.8Z" />
+    </svg>
+  )
+}
+
 export function AgentChatThread({
   messages,
+  detail = "standard",
+  foldedReplies = "all",
   hasMoreBefore,
   loadingBefore,
   onLoadBefore,
@@ -572,6 +1135,7 @@ export function AgentChatThread({
   pendingLabel,
   onToolDecision,
   onRegenerate,
+  onBranch,
   onOpenArtifact,
   onOpenDeliverable,
   onOpenSubagentSession,
@@ -585,6 +1149,46 @@ export function AgentChatThread({
 }: AgentChatThreadProps) {
   const viewportRef = React.useRef<HTMLDivElement>(null)
   const request = React.useRef(false)
+  const turns = React.useMemo(
+    () =>
+      messages.flatMap((message, index) => {
+        if (message.role !== "user" || isSourcedMessage(message)) return []
+        const assistant = messages.slice(index + 1).find((item) => item.role === "assistant")
+        const excerpt = assistant
+          ? collectAssistantPlainText(assistant.parts).replace(/\s+/g, " ").trim()
+          : ""
+        return [
+          {
+            id: message.id,
+            label: firstUserLabel(message),
+            ...(excerpt ? { excerpt } : {}),
+          },
+        ]
+      }),
+    [messages]
+  )
+  const [activeTurnId, setActiveTurnId] = React.useState<string | undefined>(turns[0]?.id)
+  const latestAssistantId = [...messages].reverse().find((message) => message.role === "assistant")?.id
+
+  function syncActiveTurn(viewport: HTMLElement) {
+    const edge = viewport.getBoundingClientRect().top + 24
+    let current = turns[0]?.id
+    for (const turn of turns) {
+      const node = viewport.querySelector<HTMLElement>(
+        `[data-message-id="${CSS.escape(turn.id)}"]`
+      )
+      if (node && node.getBoundingClientRect().top <= edge) current = turn.id
+    }
+    setActiveTurnId((previous) => (previous === current ? previous : current))
+  }
+
+  function selectTurn(id: string) {
+    const viewport = viewportRef.current
+    viewport
+      ?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`)
+      ?.scrollIntoView({ block: "start" })
+    setActiveTurnId(id)
+  }
 
   function loadBefore() {
     if (!onLoadBefore || !hasMoreBefore || loadingBefore || request.current) return
@@ -596,15 +1200,18 @@ export function AgentChatThread({
   return (
     <div
       data-slot="block-agent-chat-thread"
-      className={cn("flex h-full min-h-0 w-full flex-col", className)}
+      className={cn("@container/thread flex h-full min-h-0 w-full flex-col", className)}
     >
       {errorBanner && <div role="alert" data-slot="thread-error-banner" className="break-words rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{errorBanner}</div>}
-      <MessageScroller className="flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 justify-center">
+      <div className="flex min-h-0 w-full max-w-[808px]">
+      <MessageScroller className="min-h-0 min-w-0 flex-1">
         <MessageScrollerViewport ref={viewportRef} onScroll={(event) => {
           if (event.currentTarget.scrollTop <= 24) loadBefore()
-        }} className={cn("px-4 pt-5 pb-12", viewportClassName)}>
+          syncActiveTurn(event.currentTarget)
+        }} className={cn("px-4 pt-4 pb-16", viewportClassName)}>
           <HistoryBoundary viewportRef={viewportRef} messages={messages}>
-          <MessageScrollerContent className="mx-auto w-full max-w-3xl gap-6">
+          <MessageScrollerContent className="mx-auto w-full max-w-[748px] gap-4">
             {hasMoreBefore && onLoadBefore && <div className="flex justify-center">
               <Button type="button" variant="ghost" size="sm" disabled={loadingBefore} onClick={loadBefore}>
                 {loadingBefore ? "正在加载历史消息…" : "加载更早的消息"}
@@ -622,6 +1229,28 @@ export function AgentChatThread({
                         {msg.markerLabel ?? "会话上下文节点"}
                       </MarkerContent>
                     </Marker>
+                  </MessageScrollerItem>
+                )
+              }
+
+              if (msg.role === "user" && isSourcedMessage(msg)) {
+                return (
+                  <MessageScrollerItem key={msg.id} data-message-id={msg.id}>
+                    <div className="flex flex-col gap-1">
+                      {msg.parts.map((part, idx) =>
+                        part.type === "context-injection" ? (
+                          <ContextInjection key={idx} part={part} />
+                        ) : part.type === "notice" ? (
+                          <ThreadNotice
+                            key={part.id}
+                            kind={part.kind}
+                            title={part.title}
+                            summary={part.summary}
+                            {...(part.detail === undefined ? {} : { detail: part.detail })}
+                          />
+                        ) : null
+                      )}
+                    </div>
                   </MessageScrollerItem>
                 )
               }
@@ -648,9 +1277,20 @@ export function AgentChatThread({
                           if (part.type === "context-injection") {
                             return <ContextInjection key={idx} part={part} />
                           }
+                          if (part.type === "notice") {
+                            return (
+                              <ThreadNotice
+                                key={part.id}
+                                kind={part.kind}
+                                title={part.title}
+                                summary={part.summary}
+                                {...(part.detail === undefined ? {} : { detail: part.detail })}
+                              />
+                            )
+                          }
                           if (part.type === "text") {
                             return (
-                              <Bubble key={idx} variant="default">
+                              <Bubble key={idx} variant="default" className="max-w-[min(525px,82%)]">
                                 <BubbleContent>{part.text}</BubbleContent>
                               </Bubble>
                             )
@@ -663,45 +1303,48 @@ export function AgentChatThread({
                 )
               }
 
+              if (
+                msg.parts.length > 0 &&
+                msg.parts.every((part) => part.type === "notice")
+              ) {
+                return (
+                  <MessageScrollerItem key={msg.id} data-message-id={msg.id}>
+                    <div className="flex flex-col gap-2">
+                      {msg.parts.map((part) =>
+                        part.type === "notice" ? (
+                          <ThreadNotice
+                            key={part.id}
+                            kind={part.kind}
+                            title={part.title}
+                            summary={part.summary}
+                            {...(part.detail === undefined ? {} : { detail: part.detail })}
+                          />
+                        ) : null
+                      )}
+                    </div>
+                  </MessageScrollerItem>
+                )
+              }
+
               // Assistant 消息：检测是否已有最终回答文本到达或工具调用进入，用于驱动思考链自动收拢
               const plainText = collectAssistantPlainText(msg.parts)
               const hasFinalAnswer = plainText.trim().length > 0
-              const hasStepAfterReasoning =
-                hasFinalAnswer ||
-                msg.parts.some(
-                  (part) =>
-                    part.type === "tool-call" ||
-                    part.type === "literature-tool" ||
-                    part.type === "subagent-dispatch"
-                )
 
               return (
                 <MessageScrollerItem key={msg.id} data-message-id={msg.id}>
                   <Message align="start">
-                    <MessageAvatar className="self-start">
-                      <Avatar className="size-7">
-                        <AvatarFallback className="bg-primary text-xs text-primary-foreground">
-                          <BotIcon className="size-3.5" />
-                        </AvatarFallback>
-                      </Avatar>
-                    </MessageAvatar>
-
-                    <MessageContent className="gap-2.5">
-                      {msg.authorLabel && (
-                        <MessageHeader className="px-1">
-                          {msg.authorLabel}
-                        </MessageHeader>
-                      )}
-
-                      {msg.parts.map((part, idx) => {
+                    <MessageContent>
+                      <AssistantTurn
+                        message={msg}
+                        detail={detail}
+                        foldedReplies={foldedReplies}
+                        streaming={Boolean(msg.streaming)}
+                        isLatest={msg.id === latestAssistantId}
+                        renderPart={(part, idx) => {
                         switch (part.type) {
                           case "reasoning":
                             return (
-                              <ReasoningBlock
-                                key={part.id}
-                                part={part}
-                                autoCollapse={hasStepAfterReasoning}
-                              />
+                              <ReasoningBlock key={part.id} part={part} />
                             )
                           case "task-list":
                             return (
@@ -714,56 +1357,23 @@ export function AgentChatThread({
                                 {...(part.run === undefined
                                   ? {}
                                   : { run: part.run })}
-                                collapseOnComplete="all"
-                                forceCollapsed={hasFinalAnswer}
+                                collapseOnComplete={msg.id === latestAssistantId ? false : "all"}
+                                forceCollapsed={msg.id === latestAssistantId ? false : hasFinalAnswer}
                                 workingLabel={
-                                  hasFinalAnswer
-                                    ? false
-                                    : (part.workingLabel ?? "正在执行只读工具链…")
+                                  msg.id === latestAssistantId
+                                    ? (part.workingLabel ?? false)
+                                    : false
                                 }
                               />
                             )
                           case "tool-call":
                             return (
-                              <ToolCallCard
+                              <ToolCallTree
                                 key={part.id}
-                                toolName={part.toolName}
-                                status={part.status}
-                                {...(part.title === undefined
-                                  ? {}
-                                  : { title: part.title })}
-                                {...(part.duration === undefined
-                                  ? {}
-                                  : { duration: part.duration })}
-                                {...(part.filePath === undefined
-                                  ? {}
-                                  : { filePath: part.filePath })}
-                                {...(part.startLine === undefined
-                                  ? {}
-                                  : { startLine: part.startLine })}
-                                {...(part.diffLines === undefined
-                                  ? {}
-                                  : { diffLines: part.diffLines })}
-                                {...(part.command === undefined
-                                  ? {}
-                                  : { command: part.command })}
-                                {...(part.terminalOutput === undefined
-                                  ? {}
-                                  : { terminalOutput: part.terminalOutput })}
-                                {...(part.exitCode === undefined
-                                  ? {}
-                                  : { exitCode: part.exitCode })}
-                                input={part.input}
-                                output={part.output}
-                                {...(part.errorMessage === undefined
-                                  ? {}
-                                  : { errorMessage: part.errorMessage })}
-                                {...(part.defaultOpen === undefined
-                                  ? {}
-                                  : { defaultOpen: part.defaultOpen })}
-                                {...(onToolDecision && part.approvalId?.trim() && part.status === "approval-requested"
+                                calls={[toToolNode(part)]}
+                                {...(onToolDecision && part.approvalId?.trim()
                                   ? {
-                                      onDecision: (decision: ToolCallDecision) =>
+                                      onDecision: (_id: string, decision: ToolCallDecision) =>
                                         onToolDecision(msg.id, part.approvalId!, decision),
                                     }
                                   : {})}
@@ -784,9 +1394,9 @@ export function AgentChatThread({
                             )
                           case "subagent-dispatch":
                             return (
-                              <SubagentDispatchCard
+                              <SubagentRow
                                 key={part.id}
-                                item={part.item}
+                                part={part}
                                 {...(onOpenSubagentSession
                                   ? { onOpenChildSession: onOpenSubagentSession }
                                   : {})}
@@ -832,13 +1442,24 @@ export function AgentChatThread({
                             return <ThreadAttachments key={idx} files={part.files} />
                           case "context-injection":
                             return <ContextInjection key={idx} part={part} />
+                          case "notice":
+                            return (
+                              <ThreadNotice
+                                key={part.id}
+                                kind={part.kind}
+                                title={part.title}
+                                summary={part.summary}
+                                {...(part.detail === undefined ? {} : { detail: part.detail })}
+                              />
+                            )
                           default: {
                             const unhandled: never = part
                             return unhandled
                           }
                         }
-                      })}
-
+                        }}
+                        footer={
+                          <>
                       {msg.error ? (
                         <div
                           role="alert"
@@ -872,9 +1493,14 @@ export function AgentChatThread({
                           ? {}
                           : { metricsLabel: msg.metricsLabel })}
                         hidden={msg.streaming || !hasFinalAnswer}
+                        pinned={msg.id === latestAssistantId && !msg.streaming}
                         {...(onRegenerate
                           ? { onRegenerate: () => onRegenerate(msg.id) }
                           : {})}
+                        {...(onBranch ? { onBranch: () => onBranch(msg.id) } : {})}
+                      />
+                          </>
+                        }
                       />
                     </MessageContent>
                   </Message>
@@ -884,12 +1510,12 @@ export function AgentChatThread({
 
             {pendingLabel && (
               <MessageScrollerItem>
-                <div className="pl-9">
-                  <AgentThinking
-                    variant="wave"
-                    tone="accent"
-                    label={pendingLabel}
-                  />
+                <div
+                  data-slot="thread-running"
+                  className="flex h-7 items-center gap-2 border-t border-border/70 text-sm text-info"
+                >
+                  <WhaleTail className="size-4" />
+                  <span className="fx-thinking-shimmer motion-reduce:animate-none">{pendingLabel}</span>
                 </div>
               </MessageScrollerItem>
             )}
@@ -897,8 +1523,18 @@ export function AgentChatThread({
           </HistoryBoundary>
         </MessageScrollerViewport>
 
-        <MessageScrollerButton />
+        <MessageScrollerButton className="right-4 left-auto translate-x-0" />
       </MessageScroller>
+      <div className="hidden w-7 shrink-0 @min-[901px]/thread:block">
+        <TurnRail
+          items={turns}
+          {...(activeTurnId === undefined ? {} : { activeId: activeTurnId })}
+          onSelect={selectTurn}
+          className="h-full"
+        />
+      </div>
+      </div>
+      </div>
     </div>
   )
 }

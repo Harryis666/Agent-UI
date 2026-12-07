@@ -101,11 +101,6 @@ const STATUS_STYLE: Record<
   },
 }
 
-function formatTokens(tokens: number): string {
-  if (tokens < 1_000) return `${tokens} Tokens`
-  return `${(tokens / 1_000).toFixed(1).replace(/\.0$/, "")}K Tokens`
-}
-
 function SpecialistGlyph({ tone = 2 }: { tone?: SubagentTone }) {
   return (
     <svg viewBox="0 0 32 32" className="size-5 shrink-0" aria-hidden>
@@ -197,43 +192,9 @@ function SubagentDispatchCard({
         </span>
       </div>
 
-      {!isReport && item.task ? (
-        <div className="flex flex-col gap-1.5 rounded-lg border border-border/60 bg-muted/45 px-3 py-2.5">
-          <p className="text-xs font-medium text-muted-foreground">
-            派发任务指令
-          </p>
-          <p className="text-xs/relaxed text-foreground">{item.task}</p>
-        </div>
-      ) : null}
+      {item.task ? <p className="text-xs text-foreground">{item.task}</p> : null}
 
-      {item.currentToolSummary ? (
-        <div className="flex items-center gap-2 rounded-lg border border-info/30 bg-info/8 px-3 py-1.5 text-xs text-foreground">
-          <Spinner className="size-3 shrink-0 text-info" />
-          <span className="truncate">{item.currentToolSummary}</span>
-        </div>
-      ) : null}
-
-      {item.summary ? (
-        <div className="flex flex-col gap-1 border-l-2 border-primary/40 pl-3">
-          <span className="text-xs font-medium text-muted-foreground">
-            {isReport || item.status === "completed" ? "分身回传摘要" : "当前进展"}
-          </span>
-          <p className="text-xs/relaxed text-card-foreground">{item.summary}</p>
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2">
-        <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground tabular-nums">
-          {item.duration ? <span>耗时 {item.duration}</span> : null}
-          {item.tokens != null ? <span>{formatTokens(item.tokens)}</span> : null}
-          {item.verifiedCitations !== undefined && item.verifiedCitations > 0 ? (
-            <span className="font-medium text-success">
-              已锚定 {item.verifiedCitations} 处原文
-            </span>
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center justify-end gap-1.5">
           {onLocateInCanvas && item.nodeId ? (
             <Button
               type="button"
@@ -258,7 +219,6 @@ function SubagentDispatchCard({
               <ArrowRightIcon aria-hidden />
             </Button>
           ) : null}
-        </div>
       </div>
     </section>
   )

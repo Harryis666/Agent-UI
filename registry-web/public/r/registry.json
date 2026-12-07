@@ -611,6 +611,22 @@
       ]
     },
     {
+      "name": "approval-panel",
+      "type": "registry:ui",
+      "title": "approval-panel",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/approval-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "artifact-card",
       "type": "registry:ui",
       "title": "artifact-card",
@@ -1457,6 +1473,22 @@
       ]
     },
     {
+      "name": "plan-review-panel",
+      "type": "registry:ui",
+      "title": "plan-review-panel",
+      "dependencies": [],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/plan-review-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "popover",
       "type": "registry:ui",
       "title": "popover",
@@ -1500,6 +1532,42 @@
       "files": [
         {
           "path": "registry/ui/progress.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "question-panel",
+      "type": "registry:ui",
+      "title": "question-panel",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/question-panel.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "queue-dock",
+      "type": "registry:ui",
+      "title": "queue-dock",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/queue-dock.tsx",
           "type": "registry:ui"
         }
       ]
@@ -1956,6 +2024,38 @@
       ]
     },
     {
+      "name": "thread-notice",
+      "type": "registry:ui",
+      "title": "thread-notice",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/thread-notice.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "todo-strip",
+      "type": "registry:ui",
+      "title": "todo-strip",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/todo-strip.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "token-input",
       "type": "registry:ui",
       "title": "token-input",
@@ -1989,17 +2089,30 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "badge",
         "button",
         "code-block",
         "collapsible",
-        "separator",
-        "spinner",
         "utils"
       ],
       "files": [
         {
           "path": "registry/ui/tool-call-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "tool-call-tree",
+      "type": "registry:ui",
+      "title": "tool-call-tree",
+      "dependencies": [],
+      "registryDependencies": [
+        "tool-call-card",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/tool-call-tree.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2056,6 +2169,21 @@
       "files": [
         {
           "path": "registry/ui/tree-view.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "turn-rail",
+      "type": "registry:ui",
+      "title": "turn-rail",
+      "dependencies": [],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/turn-rail.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2226,21 +2354,22 @@
       ],
       "registryDependencies": [
         "attachment",
-        "avatar",
         "bubble",
         "button",
         "citation-badge",
         "collapsible",
         "deliverable-card",
         "fx-agent-task-list",
-        "fx-agent-thinking",
         "literature-tool-card",
         "markdown-view",
         "marker",
         "message",
         "message-scroller",
         "subagent-dispatch-card",
+        "thread-notice",
         "tool-call-card",
+        "tool-call-tree",
+        "turn-rail",
         "utils"
       ],
       "files": [
@@ -2785,14 +2914,20 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "approval-panel",
         "badge",
         "button",
         "kbd",
         "model-providers",
+        "plan-review-panel",
         "popover",
+        "question-panel",
+        "queue-dock",
         "scroll-area",
         "separator",
+        "slider",
         "switch",
+        "todo-strip",
         "tooltip",
         "use-motion-config",
         "utils"
