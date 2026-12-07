@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   ChevronDownIcon,
+  BookOpenIcon,
   FileCode2Icon,
   FileTextIcon,
   ExternalLinkIcon,
@@ -54,6 +55,7 @@ export type ToolCallPresentation =
   | "edit"
   | "question"
   | "job"
+  | "literature"
 
 /** 线上工具名到行种类。未登记的名字走通用卡。 */
 const TOOL_NAME_PRESENTATION: Record<string, ToolCallPresentation> = {
@@ -67,6 +69,10 @@ const TOOL_NAME_PRESENTATION: Record<string, ToolCallPresentation> = {
   web_search: "web",
   web_fetch: "web",
   ask_user_question: "question",
+  literature_search: "literature",
+  literature_read: "literature",
+  literature_parse: "literature",
+  literature_audit: "literature",
   job_output: "job",
   job_list: "job",
   job_kill: "job",
@@ -74,6 +80,13 @@ const TOOL_NAME_PRESENTATION: Record<string, ToolCallPresentation> = {
 
 export function resolveToolPresentation(toolName: string): ToolCallPresentation {
   return TOOL_NAME_PRESENTATION[toolName] ?? "generic"
+}
+
+export interface ToolCallLiteratureHit {
+  paperId?: string
+  sourceId?: string
+  title: string
+  detail?: string
 }
 
 export interface ToolCallSearchHit {
@@ -117,6 +130,11 @@ export interface ToolCallCardProps
   searchHits?: ToolCallSearchHit[]
   webQuery?: string
   webResults?: ToolCallWebResult[]
+  /** 文献命中。展开后是标题列表，不是另一张工具卡。 */
+  literatureHits?: ToolCallLiteratureHit[]
+  /** 文献摘录或审计一句。 */
+  literatureNote?: string
+  onOpenLiterature?: (hit: ToolCallLiteratureHit) => void
   questions?: ToolCallQuestion[]
   diffLines?: ToolCallDiffLine[]
   /** 终端命令与输出（用于命令执行与审批视图） */
@@ -160,6 +178,8 @@ function presentationIcon(presentation: ToolCallPresentation): LucideIcon {
       return MessageCircleQuestionIcon
     case "job":
       return TerminalIcon
+    case "literature":
+      return BookOpenIcon
     case "generic":
       return WrenchIcon
     default: {
@@ -283,6 +303,9 @@ function PresentationBody({
   searchHits,
   webQuery,
   webResults,
+  literatureHits,
+  literatureNote,
+  onOpenLiterature,
   questions,
   diffLines,
   command,
@@ -301,6 +324,9 @@ function PresentationBody({
   searchHits?: ToolCallSearchHit[]
   webQuery?: string
   webResults?: ToolCallWebResult[]
+  literatureHits?: ToolCallLiteratureHit[]
+  literatureNote?: string
+  onOpenLiterature?: (hit: ToolCallLiteratureHit) => void
   questions?: ToolCallQuestion[]
   diffLines?: ToolCallDiffLine[]
   command?: string
@@ -429,6 +455,49 @@ function PresentationBody({
           {...(exitCode === undefined ? {} : { exitCode })}
         />
       )
+    case "literature":
+      if (!(literatureHits && literatureHits.length > 0) && !literatureNote) return null
+      return (
+        <div className="my-1 ml-5 flex flex-col">
+          {literatureNote ? (
+            <p className="px-2 py-1 text-xs text-muted-foreground">{literatureNote}</p>
+          ) : null}
+          {literatureHits && literatureHits.length > 0 ? (
+            <ul className="flex flex-col">
+              {literatureHits.map((hit, index) => {
+                const key = hit.paperId ?? hit.sourceId ?? `${hit.title}-${index}`
+                const open = onOpenLiterature ? () => onOpenLiterature(hit) : undefined
+                const row = (
+                  <>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <BookOpenIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="truncate text-foreground">{hit.title}</span>
+                    </span>
+                    {hit.detail ? (
+                      <span className="shrink-0 truncate font-mono text-muted-foreground">{hit.detail}</span>
+                    ) : null}
+                  </>
+                )
+                return (
+                  <li key={key}>
+                    {open ? (
+                      <button
+                        type="button"
+                        onClick={open}
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs hover:bg-muted/65"
+                      >
+                        {row}
+                      </button>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2 px-2 py-1 text-xs">{row}</div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          ) : null}
+        </div>
+      )
     case "edit":
       if (!diffLines || diffLines.length === 0) return null
       return (
@@ -549,6 +618,7 @@ const ROW_LABEL: Record<ToolCallPresentation, string> = {
   edit: "Edit",
   question: "Ask",
   job: "Job",
+  literature: "Paper",
   generic: "Tool",
 }
 
@@ -566,6 +636,9 @@ export function ToolCallCard({
   searchHits,
   webQuery,
   webResults,
+  literatureHits,
+  literatureNote,
+  onOpenLiterature,
   questions,
   diffLines,
   command,
@@ -594,6 +667,8 @@ export function ToolCallCard({
     Boolean(searchHits?.length) ||
     Boolean(webQuery) ||
     Boolean(webResults?.length) ||
+    Boolean(literatureHits?.length) ||
+    Boolean(literatureNote) ||
     Boolean(questions?.length) ||
     input !== undefined ||
     output !== undefined ||
@@ -636,6 +711,7 @@ export function ToolCallCard({
     command ||
     questions?.[0]?.prompt ||
     title ||
+    literatureNote ||
     (typeof output === "string" ? output : "")
   const summaryIsPath = Boolean(filePath) && summary === filePath
 
@@ -766,6 +842,9 @@ export function ToolCallCard({
                 {...(searchHits === undefined ? {} : { searchHits })}
                 {...(webQuery === undefined ? {} : { webQuery })}
                 {...(webResults === undefined ? {} : { webResults })}
+                {...(literatureHits === undefined ? {} : { literatureHits })}
+                {...(literatureNote === undefined ? {} : { literatureNote })}
+                {...(onOpenLiterature ? { onOpenLiterature } : {})}
                 {...(diffLines === undefined ? {} : { diffLines })}
                 {...(command === undefined ? {} : { command })}
                 {...(terminalOutput === undefined ? {} : { terminalOutput })}

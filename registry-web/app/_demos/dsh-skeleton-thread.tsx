@@ -478,6 +478,30 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
     ],
     { outcome: "worked", durationLabel: "1m 04s", metricsLabel: "1m 04s · 3,420 Tokens" }
   ),
+  {
+    id: "m-wake",
+    role: "user",
+    parts: [
+      {
+        type: "context-injection",
+        kind: "subagent-settled",
+        source: "subagent-settled",
+        form: "notice",
+        waking: true,
+        time: "11:33",
+        stopReason: "completed",
+        producer: "小准",
+        senderSessionId: "sess-lit",
+        summary: "子智能体已完成任务",
+        details: [
+          "已记录但未删条的质量提示（不作临床结论）",
+          "",
+          "- 适用条件照录未核验：5 条条件片段未在该组条件引文中逐字出现。",
+          "- README.md 写明了 schema、读取约定与构建命令。",
+        ],
+      },
+    ],
+  },
 ]
 
 const CHILD_MESSAGES: AgentThreadMessage[] = [
@@ -593,7 +617,7 @@ export function DshSkeletonThread() {
         <AgentChatThread
           messages={messages}
           detail={detail}
-          pendingLabel={diving ? "Deep diving · 0:12" : null}
+          pendingLabel={diving ? "正在分析请求" : null}
         />
       </div>
     </div>

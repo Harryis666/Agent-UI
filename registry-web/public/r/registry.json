@@ -299,19 +299,6 @@
       ]
     },
     {
-      "name": "catalog-import-plan",
-      "type": "registry:lib",
-      "title": "catalog-import-plan",
-      "dependencies": [],
-      "registryDependencies": [],
-      "files": [
-        {
-          "path": "registry/lib/catalog-import-plan.ts",
-          "type": "registry:lib"
-        }
-      ]
-    },
-    {
       "name": "markdown-source",
       "type": "registry:lib",
       "title": "markdown-source",
@@ -1280,27 +1267,6 @@
       ]
     },
     {
-      "name": "literature-tool-card",
-      "type": "registry:ui",
-      "title": "literature-tool-card",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "button",
-        "collapsible",
-        "spinner",
-        "tool-call-card",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/literature-tool-card.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "markdown-view",
       "type": "registry:ui",
       "title": "markdown-view",
@@ -2117,24 +2083,6 @@
       ]
     },
     {
-      "name": "trace",
-      "type": "registry:ui",
-      "title": "trace",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "collapsible",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/trace.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "tree-view",
       "type": "registry:ui",
       "title": "tree-view",
@@ -2165,6 +2113,23 @@
       "files": [
         {
           "path": "registry/ui/turn-rail.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "turn-trigger",
+      "type": "registry:ui",
+      "title": "turn-trigger",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/turn-trigger.tsx",
           "type": "registry:ui"
         }
       ]
@@ -2394,7 +2359,6 @@
         "collapsible",
         "deliverable-card",
         "fx-agent-task-list",
-        "literature-tool-card",
         "markdown-view",
         "marker",
         "message",
@@ -2403,6 +2367,7 @@
         "tool-call-card",
         "tool-call-tree",
         "turn-rail",
+        "turn-trigger",
         "utils"
       ],
       "files": [
@@ -2967,30 +2932,6 @@
           "path": "registry/blocks/agent-ui/composer-panel.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/composer-panel.tsx"
-        }
-      ]
-    },
-    {
-      "name": "block-catalog-import-preview",
-      "type": "registry:block",
-      "title": "block-catalog-import-preview",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "badge",
-        "button",
-        "catalog-import-plan",
-        "collapsible",
-        "input",
-        "textarea",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/research-workbench/catalog-import-preview.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/research-workbench/catalog-import-preview.tsx"
         }
       ]
     },
@@ -3710,26 +3651,6 @@
       ]
     },
     {
-      "name": "block-ai-start",
-      "type": "registry:block",
-      "title": "block-ai-start",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "button",
-        "use-motion-config",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/screens/ai-start.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/screens/ai-start.tsx"
-        }
-      ]
-    },
-    {
       "name": "block-create-card-schemes",
       "type": "registry:block",
       "title": "block-create-card-schemes",
@@ -3751,25 +3672,6 @@
           "path": "registry/blocks/agent-ui/screens/create-card-schemes.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/screens/create-card-schemes.tsx"
-        }
-      ]
-    },
-    {
-      "name": "block-record-page",
-      "type": "registry:block",
-      "title": "block-record-page",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "button",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/screens/record-page.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/screens/record-page.tsx"
         }
       ]
     },
@@ -3834,26 +3736,6 @@
           "path": "registry/blocks/agent-ui/screens/upload-documents.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/screens/upload-documents.tsx"
-        }
-      ]
-    },
-    {
-      "name": "block-workflow-canvas",
-      "type": "registry:block",
-      "title": "block-workflow-canvas",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "button",
-        "use-motion-config",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/screens/workflow-canvas.tsx",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/screens/workflow-canvas.tsx"
         }
       ]
     },

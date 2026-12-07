@@ -58,10 +58,12 @@ import {
   MessageScrollerViewport,
 } from "@/registry/ui/message-scroller"
 import { ThreadNotice, type ThreadNoticeKind } from "@/registry/ui/thread-notice"
+import { TurnTrigger, type TurnTriggerKind } from "@/registry/ui/turn-trigger"
 import {
   resolveToolPresentation,
   type ToolCallDecision,
   type ToolCallDiffLine,
+  type ToolCallLiteratureHit,
   type ToolCallPresentation,
   type ToolCallQuestion,
   type ToolCallSearchHit,
@@ -78,15 +80,10 @@ import {
   type DeliverableKind,
   type TurnDeliverableItem,
 } from "@/registry/ui/deliverable-card"
-import {
-  LiteratureToolCard,
-  type LiteratureToolMeta,
-} from "@/registry/ui/literature-tool-card"
 
 export type {
   CitationAnchorItem,
   DeliverableKind,
-  LiteratureToolMeta,
   TurnDeliverableItem,
 }
 
@@ -132,6 +129,36 @@ export interface AgentContextInjectionPart {
   stopReason?: string
   summary: string
   details: string[]
+  /** 这条注入叫醒了下一轮，画成回合触发卡。 */
+  waking?: boolean
+  /** 右侧时钟，如 11:33。 */
+  time?: string
+  provider?: string
+  /** 空续跑：一行小字，不画卡片。 */
+  compact?: boolean
+}
+
+function triggerKind(kind: string | undefined): TurnTriggerKind {
+  switch (kind) {
+    case "request":
+    case "goal":
+    case "agent-message":
+    case "team-message":
+    case "subagent-settled":
+    case "webhook":
+    case "github":
+    case "schedule":
+    case "tool-jobs":
+    case "plugin":
+    case "retry":
+      return kind
+    default:
+      return "request"
+  }
+}
+
+function triggerContent(part: AgentContextInjectionPart): string {
+  return part.details.length > 0 ? part.details.join("\n") : part.summary
 }
 
 function ThreadAttachments({ files }: Pick<AgentAttachmentPart, "files">) {
@@ -252,6 +279,8 @@ export interface AgentToolCallPart {
   searchHits?: ToolCallSearchHit[]
   webQuery?: string
   webResults?: ToolCallWebResult[]
+  literatureHits?: ToolCallLiteratureHit[]
+  literatureNote?: string
   questions?: ToolCallQuestion[]
   children?: AgentToolCallPart[]
   diffLines?: ToolCallDiffLine[]
@@ -314,13 +343,6 @@ export interface AgentDeliverablesPart {
   items: TurnDeliverableItem[]
 }
 
-export interface AgentLiteratureToolPart {
-  type: "literature-tool"
-  id: string
-  meta: LiteratureToolMeta
-  defaultOpen?: boolean
-}
-
 export type AgentMessagePart =
   | AgentContextInjectionPart
   | AgentAttachmentPart
@@ -328,7 +350,6 @@ export type AgentMessagePart =
   | AgentReasoningPart
   | AgentTaskListPart
   | AgentToolCallPart
-  | AgentLiteratureToolPart
   | AgentTextPart
   | AgentArtifactPart
   | AgentDeliverablesPart
@@ -698,6 +719,8 @@ function toToolNode(part: AgentToolCallPart): ToolCallNode {
     ...(part.searchHits === undefined ? {} : { searchHits: part.searchHits }),
     ...(part.webQuery === undefined ? {} : { webQuery: part.webQuery }),
     ...(part.webResults === undefined ? {} : { webResults: part.webResults }),
+    ...(part.literatureHits === undefined ? {} : { literatureHits: part.literatureHits }),
+    ...(part.literatureNote === undefined ? {} : { literatureNote: part.literatureNote }),
     ...(part.questions === undefined ? {} : { questions: part.questions }),
     ...(part.diffLines === undefined ? {} : { diffLines: part.diffLines }),
     ...(part.command === undefined ? {} : { command: part.command }),
@@ -716,7 +739,6 @@ function isProcessPart(part: AgentMessagePart): boolean {
     case "reasoning":
     case "task-list":
     case "tool-call":
-    case "literature-tool":
       return true
     case "context-injection":
     case "attachment":
@@ -749,6 +771,8 @@ function toolCategory(part: AgentToolCallPart): { key: string; label: string; ic
       return { key: "ask", label: "提问", icon: MessageCircleQuestionIcon }
     case "job":
       return { key: "job", label: "后台任务", icon: TerminalIcon }
+    case "literature":
+      return { key: "literature", label: "查阅文献", icon: BookOpenIcon }
     case "generic":
       return { key: "tool", label: "调用工具", icon: WrenchIcon }
     default: {
@@ -764,8 +788,6 @@ function categoryFor(part: AgentMessagePart): { key: string; label: string; icon
       return { key: "think", label: "思考", icon: BrainIcon }
     case "task-list":
       return { key: "plan", label: "计划", icon: ListChecksIcon }
-    case "literature-tool":
-      return { key: "literature", label: "查阅文献", icon: BookOpenIcon }
     case "tool-call":
       return toolCategory(part)
     case "context-injection":
@@ -845,7 +867,6 @@ function partIsLive(part: AgentMessagePart): boolean {
     case "tool-call":
       return part.status === "running" || part.status === "approval-requested"
     case "task-list":
-    case "literature-tool":
       return false
     case "context-injection":
     case "attachment":
@@ -868,7 +889,6 @@ function liveLabel(part: AgentMessagePart): string {
     case "tool-call":
       return part.toolName
     case "task-list":
-    case "literature-tool":
     case "context-injection":
     case "attachment":
     case "notice":
@@ -1039,7 +1059,6 @@ function partKey(part: AgentMessagePart, index: number): string {
     case "reasoning":
     case "task-list":
     case "tool-call":
-    case "literature-tool":
     case "notice":
     case "deliverables":
       return part.id
@@ -1178,7 +1197,19 @@ export function AgentChatThread({
                     <div className="flex flex-col gap-1">
                       {msg.parts.map((part, idx) =>
                         part.type === "context-injection" ? (
-                          <ContextInjection key={idx} part={part} />
+                          part.waking ? (
+                            <TurnTrigger
+                              key={idx}
+                              kind={triggerKind(part.kind ?? part.source)}
+                              {...(part.stopReason === undefined ? {} : { stopReason: part.stopReason })}
+                              {...(part.provider === undefined ? {} : { provider: part.provider })}
+                              {...(part.time === undefined ? {} : { time: part.time })}
+                              {...(part.compact ? { compact: true } : {})}
+                              content={triggerContent(part)}
+                            />
+                          ) : (
+                            <ContextInjection key={idx} part={part} />
+                          )
                         ) : part.type === "notice" ? (
                           <ThreadNotice
                             key={part.id}
@@ -1214,7 +1245,19 @@ export function AgentChatThread({
                             return <ThreadAttachments key={idx} files={part.files} />
                           }
                           if (part.type === "context-injection") {
-                            return <ContextInjection key={idx} part={part} />
+                            return part.waking ? (
+                              <TurnTrigger
+                                key={idx}
+                                kind={triggerKind(part.kind ?? part.source)}
+                                {...(part.stopReason === undefined ? {} : { stopReason: part.stopReason })}
+                                {...(part.provider === undefined ? {} : { provider: part.provider })}
+                                {...(part.time === undefined ? {} : { time: part.time })}
+                                {...(part.compact ? { compact: true } : {})}
+                                content={triggerContent(part)}
+                              />
+                            ) : (
+                              <ContextInjection key={idx} part={part} />
+                            )
                           }
                           if (part.type === "notice") {
                             return (
@@ -1318,6 +1361,14 @@ export function AgentChatThread({
                                           onOpenSession: () => onOpenSubagentSession(session),
                                         }
                                       : {}),
+                                    ...(part.literatureHits && (onSelectPaper || onOpenSource)
+                                      ? {
+                                          onOpenLiterature: (hit: ToolCallLiteratureHit) => {
+                                            if (hit.paperId && onSelectPaper) onSelectPaper(hit.paperId)
+                                            else if (hit.sourceId && onOpenSource) onOpenSource(hit.sourceId)
+                                          },
+                                        }
+                                      : {}),
                                   },
                                 ]}
                                 {...(onToolDecision && part.approvalId?.trim()
@@ -1329,19 +1380,6 @@ export function AgentChatThread({
                               />
                             )
                           }
-                          case "literature-tool":
-                            return (
-                              <LiteratureToolCard
-                                key={part.id}
-                                meta={part.meta}
-                                {...(part.defaultOpen !== undefined
-                                  ? { defaultOpen: part.defaultOpen }
-                                  : {})}
-                                {...(onSelectPaper ? { onSelectPaper } : {})}
-                                {...(onOpenSource ? { onOpenSource } : {})}
-                                {...(onToolDecision ? { onDecision: (id: string, decision: ToolCallDecision) => onToolDecision(msg.id, id, decision) } : {})}
-                              />
-                            )
                           case "text": {
                             const mergedCitations =
                               part.citations || msg.citations
