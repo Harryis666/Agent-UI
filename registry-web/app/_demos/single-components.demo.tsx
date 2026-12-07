@@ -229,6 +229,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/registry/ui/tooltip"
+import { RESEARCH_CANVAS_SINGLE_ITEMS } from "./research-canvas-singles"
 import type { SingleComponentItem } from "./types"
 
 /* ============================================================================
@@ -997,6 +998,7 @@ function TokenInputMicro() {
 }
 
 export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
+  ...RESEARCH_CANVAS_SINGLE_ITEMS,
   {
     id: "single-citation-badge",
     title: "四态证据引文角标",
