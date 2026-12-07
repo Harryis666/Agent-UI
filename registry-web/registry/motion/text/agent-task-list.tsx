@@ -406,7 +406,7 @@ function TaskStepItem({
     >
       <RowConnector first={first} last={last} animate={animate} />
       <div className="py-1 text-xs leading-relaxed text-muted-foreground">
-        {step.running ? (
+        {step.running && !step.content ? (
           <AgentThinking
             variant="infinity"
             tone="accent"

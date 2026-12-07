@@ -375,6 +375,8 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
         status: "running",
         filePath: "src/lib/session.ts",
         readExcerpt: "acquireTimeoutMillis: 3_000",
+        input: { path: "src/lib/session.ts", offset: 16, limit: 20 },
+        output: { text: "acquireTimeoutMillis: 3_000" },
       },
       {
         type: "tool-call",
@@ -382,6 +384,8 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
         toolName: "grep",
         status: "completed",
         searchQuery: "max-w-[748px]",
+        input: { pattern: "max-w-\\[748px\\]", path: "registry-web" },
+        output: { matches: ["registry/blocks/agent-ui/agent-chat-thread.tsx"] },
       },
       {
         type: "tool-call",

@@ -29,7 +29,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/registry/ui/collapsible"
-import { Spinner } from "@/registry/ui/spinner"
 
 export type ToolCallStatus =
   | "running"
@@ -270,6 +269,7 @@ function PresentationBody({
   input?: unknown
   output?: unknown
 }) {
+  const view = (() => {
   switch (presentation) {
     case "read":
       return (
@@ -396,26 +396,6 @@ function PresentationBody({
             {...(terminalOutput === undefined ? {} : { terminalOutput })}
             {...(exitCode === undefined ? {} : { exitCode })}
           />
-          {input !== undefined || output !== undefined ? (
-            <div className="grid grid-cols-1 gap-2.5">
-              {input !== undefined ? (
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-medium text-muted-foreground">入参 (Input)</span>
-                  <pre className="max-h-32 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
-                    {formatJsonValue(input)}
-                  </pre>
-                </div>
-              ) : null}
-              {output !== undefined ? (
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-medium text-muted-foreground">返回结果 (Output)</span>
-                  <pre className="max-h-36 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
-                    {formatJsonValue(output)}
-                  </pre>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
         </>
       )
     default: {
@@ -423,6 +403,13 @@ function PresentationBody({
       return unhandled
     }
   }
+  })()
+  return (
+    <>
+      {view}
+      <IoPanels input={input} output={output} />
+    </>
+  )
 }
 
 function humanizeToolName(name: string): string {
@@ -430,6 +417,56 @@ function humanizeToolName(name: string): string {
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .replace(/[-_]/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+const MOBIUS_PATH =
+  "M28 14C33 5 47 5 47 14C47 23 33 23 28 14C23 5 9 5 9 14C9 23 23 23 28 14Z"
+
+export function MobiusMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 56 28"
+      aria-hidden
+      className={cn("h-3.5 w-7 shrink-0", className)}
+      fill="none"
+    >
+      <path d={MOBIUS_PATH} stroke="currentColor" strokeWidth="2.75" opacity="0.18" />
+      <path
+        d={MOBIUS_PATH}
+        pathLength={100}
+        stroke="currentColor"
+        strokeWidth="2.75"
+        strokeLinecap="round"
+        strokeDasharray="14 86"
+        className="fx-thinking-comet motion-reduce:animate-none"
+        style={{ animationDuration: "1.25s" }}
+      />
+    </svg>
+  )
+}
+
+function IoPanels({ input, output }: { input?: unknown; output?: unknown }) {
+  if (input === undefined && output === undefined) return null
+  return (
+    <div className="grid grid-cols-1 gap-2.5">
+      {input !== undefined ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-muted-foreground">入参 (Input)</span>
+          <pre className="max-h-36 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
+            {formatJsonValue(input)}
+          </pre>
+        </div>
+      ) : null}
+      {output !== undefined ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-muted-foreground">返回结果 (Output)</span>
+          <pre className="max-h-36 overflow-auto rounded-xl border bg-muted/35 p-2.5 font-mono text-xs leading-relaxed text-foreground">
+            {formatJsonValue(output)}
+          </pre>
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 const ROW_LABEL: Record<ToolCallPresentation, string> = {
@@ -472,6 +509,7 @@ export function ToolCallCard({
   const resolved = presentation ?? resolveToolPresentation(toolName)
   const isApproval = status === "approval-requested"
   const isError = status === "error"
+  const isRunning = status === "running"
   const hasBody =
     isApproval ||
     Boolean(diffLines?.length) ||
@@ -549,17 +587,26 @@ export function ToolCallCard({
             hasBody && "cursor-pointer"
           )}
         >
-          <span className="relative size-4 shrink-0">
-            <LeadingIcon
-              aria-hidden
-              className={cn(
-                "size-4",
-                hasBody &&
-                  (open
-                    ? "opacity-0"
-                    : "opacity-100 transition-opacity group-hover/tool:opacity-0 group-focus-visible/tool:opacity-0")
-              )}
-            />
+          <span className={cn("relative flex h-4 shrink-0 items-center", isRunning ? "w-7" : "w-4")}>
+            {isRunning ? (
+              <MobiusMark
+                className={cn(
+                  "text-info",
+                  hasBody && "transition-opacity group-hover/tool:opacity-0 group-focus-visible/tool:opacity-0"
+                )}
+              />
+            ) : (
+              <LeadingIcon
+                aria-hidden
+                className={cn(
+                  "size-4",
+                  hasBody &&
+                    (open
+                      ? "opacity-0"
+                      : "opacity-100 transition-opacity group-hover/tool:opacity-0 group-focus-visible/tool:opacity-0")
+                )}
+              />
+            )}
             {hasBody ? (
               <ChevronDownIcon
                 aria-hidden
@@ -572,23 +619,37 @@ export function ToolCallCard({
               />
             ) : null}
           </span>
-          <span className="shrink-0 text-foreground">{rowLabel}</span>
+          <span
+            className={cn(
+              "shrink-0 text-foreground",
+              isRunning && "fx-thinking-shimmer motion-reduce:animate-none"
+            )}
+          >
+            {rowLabel}
+          </span>
           {summary ? (
             <>
               <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
               <span
                 className={cn(
                   "min-w-0 flex-1 truncate",
-                  summaryIsPath && "underline decoration-dotted underline-offset-4"
+                  summaryIsPath && "underline decoration-dotted underline-offset-4",
+                  isRunning && "fx-thinking-shimmer motion-reduce:animate-none"
                 )}
               >
                 {summary}
               </span>
             </>
           ) : (
-            <span className="min-w-0 flex-1 truncate font-mono">{toolName}</span>
+            <span
+              className={cn(
+                "min-w-0 flex-1 truncate font-mono",
+                isRunning && "fx-thinking-shimmer motion-reduce:animate-none"
+              )}
+            >
+              {toolName}
+            </span>
           )}
-          {status === "running" ? <Spinner className="size-3 shrink-0" /> : null}
           {diffStats && (diffStats.added > 0 || diffStats.removed > 0) ? (
             <span className="flex shrink-0 items-center gap-1 font-mono text-xs tabular-nums text-muted-foreground">
               {diffStats.added > 0 ? (
@@ -607,7 +668,7 @@ export function ToolCallCard({
 
         {hasBody && (
           <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-            <div className="mt-1 flex max-h-56 flex-col gap-2 overflow-auto rounded-2xl border bg-muted/30 px-3 py-2">
+            <div className="mt-1 flex flex-col gap-2 rounded-2xl border bg-muted/30 px-3 py-2">
               <PresentationBody
                 presentation={resolved}
                 {...(questions === undefined ? {} : { questions })}
