@@ -301,15 +301,15 @@ const SCREEN_ENTRIES: ShowcaseEntry[] = [
     id: "block-create-card-schemes",
     group: "L2 · 工作台屏幕",
     navTitle: "新建卡片方案",
-    title: "新建卡片三套方案 (Create Card)",
+    title: "新建卡片两套方案 (Create Card)",
     badge: "方案",
     sourceOrigin: "custom-block",
     registryName: "block-create-card-schemes",
     sourcePath: "registry-web/registry/blocks/agent-ui/screens/create-card-schemes.tsx",
     description:
-      "三种新建共用一条描边圆点步骤。点标题可以跳步，下面换的是这一步的卡片。",
+      "两种新建共用一条描边圆点步骤。点标题可以跳步，下面换的是这一步的卡片。",
     keywords:
-      "create card survey questionnaire wizard idea deck 新建 调研 问卷 向导 画布",
+      "create card survey questionnaire wizard deck 新建 调研 问卷 向导 画布",
     usageSnippet: `import { CreateCardSchemes } from "@/components/blocks/agent-ui/screens/create-card-schemes"
 
 <CreateCardSchemes />`,

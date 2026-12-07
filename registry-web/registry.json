@@ -1291,24 +1291,6 @@
       ]
     },
     {
-      "name": "idea-field-card",
-      "type": "registry:ui",
-      "title": "idea-field-card",
-      "dependencies": [],
-      "registryDependencies": [
-        "field",
-        "input",
-        "textarea",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/idea-field-card.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "input-group",
       "type": "registry:ui",
       "title": "input-group",
@@ -3934,7 +3916,6 @@
       "registryDependencies": [
         "button",
         "choice-rows",
-        "idea-field-card",
         "segmented-control",
         "stepper",
         "survey-question-card",
