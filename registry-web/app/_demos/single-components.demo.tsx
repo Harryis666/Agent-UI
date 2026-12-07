@@ -48,7 +48,6 @@ import {
 import { InputOtp } from "@/registry/ui/input-otp"
 import { TreeView, TreeViewItem } from "@/registry/ui/tree-view"
 import { AccountSwitcher } from "@/registry/ui/account-switcher"
-import { IdeaFieldCard } from "@/registry/ui/idea-field-card"
 import { Masonry } from "@/registry/ui/masonry"
 import { Step, Stepper } from "@/registry/ui/stepper"
 import { Steps, type StepItem } from "@/registry/ui/steps"
@@ -1156,26 +1155,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
           <img src={`${data}?w=480&auto=format`} alt="" className="block w-full" />
         )}
       />
-    ),
-  },
-  {
-    id: "single-idea-field-card",
-    title: "想法字段卡",
-    registryName: "idea-field-card",
-    category: "form-glue",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/idea-field-card.tsx",
-    description: "新建 Idea 的一个字段：标题、想法或评分。",
-    keywords: "idea field card 想法 标题 评分",
-    usageSnippet: `import { IdeaFieldCard } from "@/components/ui/idea-field-card"
-
-<IdeaFieldCard field="title" value={title} onChange={setTitle} />`,
-    render: () => (
-      <div className="flex flex-col gap-4">
-        <IdeaFieldCard field="title" />
-        <IdeaFieldCard field="body" />
-        <IdeaFieldCard field="score" />
-      </div>
     ),
   },
   {
