@@ -5,7 +5,6 @@ import {
   AlertTriangleIcon,
   AtSignIcon,
   BookOpenIcon,
-  BotIcon,
   BrainIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -83,16 +82,11 @@ import {
   LiteratureToolCard,
   type LiteratureToolMeta,
 } from "@/registry/ui/literature-tool-card"
-import {
-  SubagentDispatchCard,
-  type SubagentDispatchItem,
-} from "@/registry/ui/subagent-dispatch-card"
 
 export type {
   CitationAnchorItem,
   DeliverableKind,
   LiteratureToolMeta,
-  SubagentDispatchItem,
   TurnDeliverableItem,
 }
 
@@ -268,6 +262,15 @@ export interface AgentToolCallPart {
   output?: unknown
   errorMessage?: string
   defaultOpen?: boolean
+  /** 这次工具打开的子会话。行尾给一个入口，不另画身份卡。 */
+  childSession?: AgentChildSession
+}
+
+export interface AgentChildSession {
+  parentSessionId: string
+  childSessionId: string
+  agentName: string
+  nodeTitle?: string
 }
 
 export interface AgentNoticePart {
@@ -311,12 +314,6 @@ export interface AgentDeliverablesPart {
   items: TurnDeliverableItem[]
 }
 
-export interface AgentSubagentDispatchPart {
-  type: "subagent-dispatch"
-  id: string
-  item: SubagentDispatchItem
-}
-
 export interface AgentLiteratureToolPart {
   type: "literature-tool"
   id: string
@@ -332,7 +329,6 @@ export type AgentMessagePart =
   | AgentTaskListPart
   | AgentToolCallPart
   | AgentLiteratureToolPart
-  | AgentSubagentDispatchPart
   | AgentTextPart
   | AgentArtifactPart
   | AgentDeliverablesPart
@@ -391,10 +387,8 @@ export interface AgentChatThreadProps {
   onOpenArtifact?: (artifact: AgentArtifactRef) => void
   /** 点击回合末尾交付物卡片 */
   onOpenDeliverable?: (item: TurnDeliverableItem) => void
-  /** 点击分身派活卡「进入分身会话」切换主舞台 */
-  onOpenSubagentSession?: (item: SubagentDispatchItem) => void
-  /** 点击分身派活卡「在画布定位」跳转目标画布节点 */
-  onLocateSubagentNode?: (item: SubagentDispatchItem) => void
+  /** 从 subagent 工具行进入子会话 */
+  onOpenSubagentSession?: (session: AgentChildSession) => void
   /** 点击引用角标「对照原文」打开详情栏 */
   onOpenCitation?: (citation: CitationAnchorItem) => void
   /** 点击文献工具卡中的论文标题 */
@@ -723,7 +717,6 @@ function isProcessPart(part: AgentMessagePart): boolean {
     case "task-list":
     case "tool-call":
     case "literature-tool":
-    case "subagent-dispatch":
       return true
     case "context-injection":
     case "attachment":
@@ -771,8 +764,6 @@ function categoryFor(part: AgentMessagePart): { key: string; label: string; icon
       return { key: "think", label: "思考", icon: BrainIcon }
     case "task-list":
       return { key: "plan", label: "计划", icon: ListChecksIcon }
-    case "subagent-dispatch":
-      return { key: "agent", label: "派出智能体", icon: BotIcon }
     case "literature-tool":
       return { key: "literature", label: "查阅文献", icon: BookOpenIcon }
     case "tool-call":
@@ -853,8 +844,6 @@ function partIsLive(part: AgentMessagePart): boolean {
       return part.status === "streaming"
     case "tool-call":
       return part.status === "running" || part.status === "approval-requested"
-    case "subagent-dispatch":
-      return part.item.status === "running" || part.item.status === "created"
     case "task-list":
     case "literature-tool":
       return false
@@ -878,8 +867,6 @@ function liveLabel(part: AgentMessagePart): string {
       return thinkLine(part.text, true) || "思考"
     case "tool-call":
       return part.toolName
-    case "subagent-dispatch":
-      return part.item.agentName
     case "task-list":
     case "literature-tool":
     case "context-injection":
@@ -1053,7 +1040,6 @@ function partKey(part: AgentMessagePart, index: number): string {
     case "task-list":
     case "tool-call":
     case "literature-tool":
-    case "subagent-dispatch":
     case "notice":
     case "deliverables":
       return part.id
@@ -1068,52 +1054,6 @@ function partKey(part: AgentMessagePart, index: number): string {
       return unhandled
     }
   }
-}
-
-function SubagentRow({
-  part,
-  onOpenChildSession,
-  onLocateInCanvas,
-}: {
-  part: AgentSubagentDispatchPart
-  onOpenChildSession?: (item: SubagentDispatchItem) => void
-  onLocateInCanvas?: (item: SubagentDispatchItem) => void
-}) {
-  const [open, setOpen] = React.useState(false)
-  const summary = part.item.nodeTitle ?? part.item.task
-  return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="group/agent flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 text-left text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="relative size-4 shrink-0">
-          <BotIcon
-            aria-hidden
-            className={cn("size-4", open ? "opacity-0" : "opacity-100 group-hover/agent:opacity-0")}
-          />
-          <ChevronDownIcon
-            aria-hidden
-            className={cn(
-              "absolute inset-0 size-4",
-              open ? "rotate-180 opacity-100" : "opacity-0 group-hover/agent:opacity-100"
-            )}
-          />
-        </span>
-        <span className="shrink-0 text-foreground">Agent</span>
-        <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
-        <span className="min-w-0 flex-1 truncate">
-          {part.item.agentName} · {summary}
-        </span>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-        <div className="py-1 ps-5">
-          <SubagentDispatchCard
-            item={part.item}
-            {...(onOpenChildSession ? { onOpenChildSession } : {})}
-            {...(onLocateInCanvas ? { onLocateInCanvas } : {})}
-          />
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
-  )
 }
 
 function WhaleTail({ className }: { className?: string }) {
@@ -1139,7 +1079,6 @@ export function AgentChatThread({
   onOpenArtifact,
   onOpenDeliverable,
   onOpenSubagentSession,
-  onLocateSubagentNode,
   onOpenCitation,
   onSelectPaper,
   onOpenSource,
@@ -1366,11 +1305,21 @@ export function AgentChatThread({
                                 }
                               />
                             )
-                          case "tool-call":
+                          case "tool-call": {
+                            const session = part.childSession
                             return (
                               <ToolCallTree
                                 key={part.id}
-                                calls={[toToolNode(part)]}
+                                calls={[
+                                  {
+                                    ...toToolNode(part),
+                                    ...(session && onOpenSubagentSession
+                                      ? {
+                                          onOpenSession: () => onOpenSubagentSession(session),
+                                        }
+                                      : {}),
+                                  },
+                                ]}
                                 {...(onToolDecision && part.approvalId?.trim()
                                   ? {
                                       onDecision: (_id: string, decision: ToolCallDecision) =>
@@ -1379,6 +1328,7 @@ export function AgentChatThread({
                                   : {})}
                               />
                             )
+                          }
                           case "literature-tool":
                             return (
                               <LiteratureToolCard
@@ -1390,19 +1340,6 @@ export function AgentChatThread({
                                 {...(onSelectPaper ? { onSelectPaper } : {})}
                                 {...(onOpenSource ? { onOpenSource } : {})}
                                 {...(onToolDecision ? { onDecision: (id: string, decision: ToolCallDecision) => onToolDecision(msg.id, id, decision) } : {})}
-                              />
-                            )
-                          case "subagent-dispatch":
-                            return (
-                              <SubagentRow
-                                key={part.id}
-                                part={part}
-                                {...(onOpenSubagentSession
-                                  ? { onOpenChildSession: onOpenSubagentSession }
-                                  : {})}
-                                {...(onLocateSubagentNode
-                                  ? { onLocateInCanvas: onLocateSubagentNode }
-                                  : {})}
                               />
                             )
                           case "text": {

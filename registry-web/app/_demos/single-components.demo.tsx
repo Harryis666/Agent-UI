@@ -81,7 +81,6 @@ import { ToolCallTree } from "@/registry/ui/tool-call-tree"
 import { CitationBadge } from "@/registry/ui/citation-badge"
 import { TurnDeliverableCard } from "@/registry/ui/deliverable-card"
 import { LiteratureToolCard } from "@/registry/ui/literature-tool-card"
-import { SubagentDispatchCard } from "@/registry/ui/subagent-dispatch-card"
 import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import {
   Attachment,
@@ -1079,36 +1078,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
             verifiedCount: 3,
           }}
           onOpen={() => undefined}
-        />
-      </div>
-    ),
-  },
-  {
-    id: "single-subagent-dispatch-card",
-    title: "专业分身派活卡",
-    registryName: "subagent-dispatch-card",
-    category: "agent",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/subagent-dispatch-card.tsx",
-    description: "派活把手：只有代理名、会话 id、任务和状态。子会话正文不写在这张卡上。",
-    keywords: "subagent dispatch specialist session 分身 派活 子会话 总控",
-    usageSnippet: `import { SubagentDispatchCard } from "@/components/ui/subagent-dispatch-card"
-
-<SubagentDispatchCard item={dispatch} onOpenChildSession={switchSession} />`,
-    render: () => (
-      <div className="w-full max-w-[310px]">
-        <SubagentDispatchCard
-          item={{
-            dispatchId: "demo-disp",
-            parentSessionId: "sess-sup",
-            childSessionId: "sess-lit",
-            agentName: "文献情报",
-            nodeTitle: "前缘热流文献调研",
-            task: "检索 Ma 6 乘波体前缘钝化定量数据并核验页码锚点。",
-            status: "completed",
-            tone: 2,
-          }}
-          onOpenChildSession={() => undefined}
         />
       </div>
     ),
