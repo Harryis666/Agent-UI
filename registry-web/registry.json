@@ -3878,7 +3878,6 @@
         "block-research-settings",
         "block-research-sidebar",
         "block-research-skill-hub",
-        "block-research-topbar",
         "block-research-types",
         "button",
         "portal-container",
@@ -3889,6 +3888,29 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-workbench.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-workbench.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-skill-detail-dialog",
+      "type": "registry:block",
+      "title": "block-skill-detail-dialog",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "portal-container",
+        "switch",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/skill-detail-dialog.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/skill-detail-dialog.tsx"
         }
       ]
     },

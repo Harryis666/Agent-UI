@@ -66,13 +66,24 @@ function ScreenGlyph({ screen }: { screen: ResearchScreen }) {
 /** 复用 Agent 工作台模板的八瓣星芒标识，按智能体色阶区分板块 Preset。 */
 function AgentMark({
   tone,
+  running = false,
   className,
 }: {
   tone: ResearchAgentTone
+  running?: boolean
   className?: string
 }) {
-  return (
-    <svg viewBox="0 0 32 32" className={cn("size-5 shrink-0", className)} aria-hidden>
+  const svg = (
+    <svg
+      viewBox="0 0 32 32"
+      {...(running ? { style: { animationDuration: "6s" } } : {})}
+      className={cn(
+        "size-5 shrink-0",
+        running && "motion-safe:animate-spin motion-reduce:animate-none",
+        className
+      )}
+      aria-hidden
+    >
       {Array.from({ length: 8 }, (_, index) => (
         <ellipse
           key={index}
@@ -85,6 +96,18 @@ function AgentMark({
         />
       ))}
     </svg>
+  )
+  if (!running) return svg
+  return (
+    <span className="relative inline-flex shrink-0 items-center justify-center">
+      {svg}
+      <span
+        role="img"
+        aria-label="有会话在运行"
+        data-slot="research-agent-running-badge"
+        className="pointer-events-none absolute -top-0.5 -right-0.5 size-2 rounded-full bg-info ring-1 ring-background motion-safe:animate-pulse motion-reduce:animate-none"
+      />
+    </span>
   )
 }
 
@@ -163,18 +186,18 @@ function ResearchAgentRow({
   }
 
   return (
-    <header
+    <div
       data-slot="research-agent-row"
       className={cn(
-        "@container/agents flex w-full min-w-0 shrink-0 flex-col bg-background/95 text-foreground backdrop-blur-xs",
+        "@container/agents flex w-full min-w-0 shrink-0 flex-col text-foreground",
         className
       )}
     >
-      {/* Row 1: 独立使用或未挂载外框顶栏时保留的页面头；L 形外壳模式下由 ResearchTopbar 统一接管 */}
+      {/* 主界面内嵌上下文与视图切换行（归属主舞台画布本身，不画横贯分割线充当重型页头） */}
       {!presetsOnly ? (
       <div
         data-slot="research-agent-header"
-        className="grid h-11 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 px-3"
+        className="grid h-12 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-1"
       >
         <div className="flex min-w-0 items-center gap-2">
           {onOpenNavigation ? (
@@ -336,14 +359,11 @@ function ResearchAgentRow({
       </div>
       ) : null}
 
-      {/* Row 2: 内嵌主舞台顶部的精简智能体 Preset 直选条 */}
+      {/* 主界面内嵌智能体直选行（无底边分割线，自然融入舞台内容区） */}
       {showPresets ? (
         <div
           data-slot="research-agent-toolbar"
-          className={cn(
-            "flex w-full min-w-0 items-center justify-between gap-2 border-b border-border/50 px-3.5",
-            presetsOnly ? "h-10" : "h-11"
-          )}
+          className="flex h-10 w-full min-w-0 items-center justify-between gap-2 px-4 pb-1"
         >
           <div className="relative min-w-0 flex-1">
             <div
@@ -372,18 +392,13 @@ function ResearchAgentRow({
                       "relative inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-xs whitespace-nowrap outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
                       selected
                         ? "border-border/80 bg-card font-medium text-card-foreground shadow-2xs"
-                        : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                        : isRunning
+                          ? "border-transparent text-foreground hover:bg-accent/60"
+                          : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                     )}
                   >
-                    <AgentMark tone={tone} className="size-4" />
+                    <AgentMark tone={tone} running={isRunning} className="size-4" />
                     <span className="max-w-32 truncate">{agent.name}</span>
-                    {isRunning ? (
-                      <span
-                        role="img"
-                        aria-label="有会话在运行"
-                        className="size-1.5 shrink-0 animate-pulse rounded-full bg-info motion-reduce:animate-none"
-                      />
-                    ) : null}
                   </button>
                 )
               })}
@@ -426,7 +441,7 @@ function ResearchAgentRow({
           ) : null}
         </div>
       ) : null}
-    </header>
+    </div>
   )
 }
 
