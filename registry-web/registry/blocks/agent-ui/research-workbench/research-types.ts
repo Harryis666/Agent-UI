@@ -114,6 +114,8 @@ export type ResearchBuiltinTabKind =
   | "experiment"
   | "chart"
   | "dataset"
+  | "text-sentence"
+  | "writing"
 export type ResearchDetailTabKind = ResearchBuiltinTabKind | (string & {})
 
 /** 出处锚点四态核验结果（对齐 SourceAnchor 状态机）。 */
@@ -341,6 +343,8 @@ export interface ResearchDetailTab {
   anchors?: ResearchSourceAnchor[]
   /** 结构化「结论 ↔ 原文摘录」核验对照行。 */
   comparisons?: ResearchEvidenceComparisonRow[]
+  /** 句级溯源与文字素材详情载荷。 */
+  sentenceDetail?: ResearchSentenceDetailPayload
   /** 复制引用时写入剪贴板的文本。 */
   citation?: string
   /** 文件预览要滚到的 1 起算行号。 */
@@ -424,11 +428,111 @@ export interface ResearchArtifact {
 
 export type ResearchMaterialAspect = "tall" | "wide" | "square" | "medium"
 
+export type ResearchMaterialViewMode =
+  | "overview"
+  | "benchmark"
+  | "custom"
+  | "compare"
+
+export type ResearchPaperType =
+  | "survey"
+  | "method"
+  | "benchmark"
+  | "system"
+  | "other"
+
+export type ResearchFigureTaxonomy =
+  | "architecture"
+  | "benchmark_bar"
+  | "result_table"
+  | "method_table"
+  | "ablation_curve"
+  | "qualitative"
+  | "evolution_timeline"
+  | "taxonomy_tree"
+  | "hardware_setup"
+  | "dataset_sample"
+  | "other"
+
+export interface ResearchMetricDirection {
+  metric: string
+  direction: "higher_better" | "lower_better" | "context_dependent"
+  symbol: "↑" | "↓" | "—"
+  noteZh?: string
+}
+
+export interface ResearchOcrBlock {
+  id: string
+  text: string
+  /** 归一化边框坐标 [x0, y0, x1, y1]，范围 0..1000。 */
+  bbox: [number, number, number, number]
+}
+
+export interface ResearchStructuredTranslationItem {
+  label: string
+  sourceText: string
+  zhText: string
+  children?: ResearchStructuredTranslationItem[]
+}
+
+export interface ResearchStructuredTranslation {
+  hasDenseText: boolean
+  titleZh?: string
+  sections: ResearchStructuredTranslationItem[]
+}
+
+export interface ResearchTableAbbreviation {
+  abbr: string
+  expansionEn: string
+  expansionZh?: string
+}
+
+export interface ResearchTableNotes {
+  notesOriginal: string
+  notesZh?: string
+  abbreviations?: ResearchTableAbbreviation[]
+}
+
+export interface ResearchDeepExplanation {
+  summaryZh: string
+  keyTakeaways?: string[]
+  metricDirections?: ResearchMetricDirection[]
+}
+
+export interface ResearchQaInsight {
+  id: string
+  questionSummary: string
+  distilledZh: string
+  createdAt?: string
+}
+
+export interface ResearchGlossaryTerm {
+  termKey: string
+  canonicalTerm: string
+  aliases?: string[]
+  zhShortTitle: string
+  zhExplanation: string
+  sourceType: "baidu_baike" | "paper_context" | "table_notes"
+  baiduUrl: string
+  sourcePaperTitle?: string
+}
+
 export interface ResearchMaterial {
   id: string
   title: string
   kind: "figure" | "table" | "method"
+  /** 英文原图注/表注或原文摘要。 */
   caption: string
+  /** 中文图注/表注翻译（详情与卡片默认优先展示中文）。 */
+  captionZh?: string
+  /** 中文一句话概括标签。 */
+  summaryTagZh?: string
+  paperType?: ResearchPaperType
+  figureTaxonomy?: ResearchFigureTaxonomy
+  venue?: string
+  year?: number
+  starred?: boolean
+  manualTags?: string[]
   topicId: string
   /** 回溯原论文的页码。 */
   page?: number
@@ -437,6 +541,226 @@ export interface ResearchMaterial {
   aspect?: ResearchMaterialAspect
   /** 真实图片地址；缺省时展示令牌色矢量科研示意。 */
   imageSrc?: string
+  ocrBlocks?: ResearchOcrBlock[]
+  structuredTranslation?: ResearchStructuredTranslation
+  tableNotes?: ResearchTableNotes
+  deepExplanation?: ResearchDeepExplanation
+  qaInsights?: ResearchQaInsight[]
+}
+
+export type ResearchProvenanceStatus = "live" | "stale" | "unanchored"
+
+export type ResearchTextSectionTag =
+  | "Introduction"
+  | "Related Work"
+  | "Method"
+  | "Experiment Setup"
+  | "Results"
+  | "Limitation"
+
+export type ResearchTextIntentTag =
+  | "背景立意"
+  | "痛点批判"
+  | "方法引出"
+  | "机理解释"
+  | "实验涨点归因"
+  | "局限与折中"
+
+export interface ResearchPaperSentenceAnchor {
+  sentenceId: string
+  paperId: string
+  parseId: string
+  documentChecksum: string
+  blockId: string
+  page: number | null
+  rects: readonly (readonly [number, number, number, number])[] | null
+  charStart: number
+  charEnd: number
+  originalText: string
+  mappingMethod: "intl-segmenter" | "regex-fallback"
+}
+
+export interface ResearchTextMaterialEntry {
+  entryId: string
+  paperId: string
+  paperTitle?: string
+  year?: number
+  parseId: string
+  sentenceId: string
+  documentChecksum: string
+  originalText: string
+  zhTranslation: string
+  sectionTag: ResearchTextSectionTag
+  intentTag: ResearchTextIntentTag
+  topicTags: readonly string[]
+  page: number | null
+  charStart?: number
+  charEnd?: number
+  rects: readonly (readonly [number, number, number, number])[] | null
+  provenanceStatus: ResearchProvenanceStatus
+  createdAt: number
+  updatedAt: number
+}
+
+export interface ResearchDraftSentenceProvenance {
+  index: number
+  draftSentence: string
+  matchedEntries: readonly ResearchTextMaterialEntry[]
+}
+
+export interface ResearchManuscriptDraft {
+  draftId: string
+  topicId?: string
+  title: string
+  content: string
+  sentenceProvenance?: readonly ResearchDraftSentenceProvenance[]
+  updatedAt: number
+}
+
+export interface ResearchPaperReaderData {
+  paper: ResearchPaper
+  stage: ResearchPaperStage
+  parseId: string | null
+  documentChecksum: string | null
+  blocks: readonly {
+    blockId: string
+    page: number | null
+    kind: string
+    text: string
+  }[]
+  sentences: readonly ResearchPaperSentenceAnchor[]
+  textMaterials: readonly ResearchTextMaterialEntry[]
+  experimentEntries?: readonly ResearchExperimentEntry[]
+}
+
+export interface ResearchSentenceDetailPayload {
+  title: string
+  draftSentence?: string
+  entries: readonly ResearchTextMaterialEntry[]
+  activeEntryId?: string
+  charStart?: number
+  charEnd?: number
+}
+
+export type ResearchExperimentMetricDirection = "higher_better" | "lower_better" | "neutral"
+
+export interface ResearchExperimentMetricValue {
+  metricName: string
+  value: number
+  unit?: string
+  direction: ResearchExperimentMetricDirection
+  baselineName?: string
+  baselineValue?: number
+}
+
+export interface ResearchExperimentEntry {
+  entryId: string
+  paperId: string
+  paperTitle: string
+  parseId: string
+  sentenceId: string
+  sentenceQuote: string
+  page: number | null
+  documentChecksum: string
+  provenanceStatus: ResearchProvenanceStatus
+  sourceCitation?: string
+  sourceUrl?: string
+  unanchoredReason?: string
+  publishedYm: string
+  updatedAt: number
+  taskDomain: string
+  methodName: string
+  dataset: string
+  setting: string
+  metrics: readonly ResearchExperimentMetricValue[]
+  tags: readonly string[]
+  conclusionZh: string
+  topicIds?: readonly string[]
+}
+
+export interface ResearchExperimentLandscape {
+  totalEntries: number
+  domains: readonly {
+    taskDomain: string
+    datasets: readonly {
+      dataset: string
+      entryCount: number
+      latestYm: string
+      representativeMethods: readonly ResearchExperimentEntry[]
+      topMetrics: readonly {
+        metricName: string
+        bestValue: number
+        unit?: string
+        direction: ResearchExperimentMetricDirection
+        methodName: string
+        publishedYm: string
+      }[]
+    }[]
+  }[]
+}
+
+export interface ResearchExperimentCompareInput {
+  myMethodName: string
+  dataset: string
+  setting?: string
+  taskDomain?: string
+  topicId?: string
+  myMetrics: readonly {
+    metricName: string
+    value: number
+    unit?: string
+    direction?: ResearchExperimentMetricDirection
+  }[]
+  baselineEntryIds?: readonly string[]
+  limit?: number
+}
+
+export interface ResearchExperimentCompareRow {
+  entryId: string
+  paperId: string
+  paperTitle: string
+  methodName: string
+  dataset: string
+  setting: string
+  publishedYm: string
+  sentenceId: string
+  sentenceQuote: string
+  page: number | null
+  provenanceStatus: ResearchProvenanceStatus
+  metrics: readonly ResearchExperimentMetricValue[]
+  deltas: readonly {
+    metricName: string
+    myValue: number
+    baselineValue: number
+    delta: number
+    formattedDelta: string
+    unit?: string
+    direction: ResearchExperimentMetricDirection
+    outcome: "win" | "loss" | "tie" | "neutral"
+    badge: "↑" | "↓" | "—"
+  }[]
+}
+
+export interface ResearchExperimentCreateInput {
+  paperId?: string
+  paperTitle?: string
+  parseId?: string
+  sentenceId?: string
+  sentenceQuote: string
+  page?: number | null
+  documentChecksum?: string
+  provenanceStatus?: ResearchProvenanceStatus
+  sourceCitation?: string
+  sourceUrl?: string
+  unanchoredReason?: string
+  publishedYm: string
+  taskDomain: string
+  methodName: string
+  dataset: string
+  setting: string
+  metrics: readonly ResearchExperimentMetricValue[]
+  tags: readonly string[]
+  conclusionZh: string
 }
 
 export type ResearchPaperStage = "ready" | "needs-fulltext" | "needs-parse"
@@ -449,6 +773,7 @@ export interface ResearchPaper {
   year: number
   stage: ResearchPaperStage
   topicIds: string[]
+  paperType?: ResearchPaperType
 }
 
 export interface ResearchWorkspaceEntry {
@@ -807,10 +1132,21 @@ export interface ResearchDetailProps {
 export interface ResearchLibraryProps {
   materials: ResearchMaterial[]
   papers?: ResearchPaper[]
+  glossaryTerms?: ResearchGlossaryTerm[]
+  experiments?: ResearchExperimentEntry[]
+  experimentLandscape?: ResearchExperimentLandscape
+  textMaterials?: ResearchTextMaterialEntry[]
+  topics?: ResearchTopic[]
+  activeTopicId?: string
+  activePaperId?: string
+  onActivePaperChange?: (paperId: string | undefined) => void
   retrieval: ResearchRetrieval
   /** 受控子视图；由工作台统一抬升至顶部居中胶囊时传入。 */
-  view?: "materials" | "papers"
-  onViewChange?: (view: "materials" | "papers") => void
+  view?: "materials" | "experiments" | "papers"
+  onViewChange?: (view: "materials" | "experiments" | "papers") => void
+  /** 受控四视图模式（扫主图 / 扫结果基准图 / 自定义扫图 / 对比看图）。 */
+  materialViewMode?: ResearchMaterialViewMode
+  onMaterialViewModeChange?: (mode: ResearchMaterialViewMode) => void
   /** 为 true 时隐藏内部重复的模式胶囊与详情展开键，只保留统一 h-11 筛选工具条。 */
   hideViewSwitch?: boolean
   detailOpen?: boolean
@@ -820,7 +1156,54 @@ export interface ResearchLibraryProps {
   onImitate?: (materialId: string) => void
   onPin?: (materialId: string) => void
   onImport?: () => void
+  onUpdateMaterial?: (materialId: string, patch: Partial<ResearchMaterial> & { topicId?: string }) => void
+  onReEnrichMaterial?: (materialId: string) => Promise<ResearchMaterial | void> | void
+  onResolveGlossaryTerm?: (
+    term: string,
+    materialId?: string
+  ) => Promise<ResearchGlossaryTerm | undefined> | ResearchGlossaryTerm | undefined
+  onAskMaterialQuestion?: (
+    materialId: string,
+    question: string
+  ) => Promise<string> | string
+  onDistillMaterialQa?: (
+    materialId: string,
+    payload: { requestKey: string; questionSummary: string; distilledZh: string }
+  ) => Promise<void> | void
+  onCompareWithAi?: (materials: ResearchMaterial[]) => void
+  onAttachToPpt?: (materialId: string, manualTags: string[]) => void
+  onLoadPaperReader?: (paperId: string) => Promise<ResearchPaperReaderData>
+  onCuratePaperText?: (paperId: string) => Promise<readonly ResearchTextMaterialEntry[]>
+  onSelectSentence?: (payload: ResearchSentenceDetailPayload) => void
+  onCreateExperiment?: (input: ResearchExperimentCreateInput) => Promise<ResearchExperimentEntry>
+  onUpdateExperimentTags?: (entryId: string, tags: readonly string[]) => Promise<ResearchExperimentEntry>
+  onCompareExperiments?: (input: ResearchExperimentCompareInput) => Promise<readonly ResearchExperimentCompareRow[]>
+  autoOrganize?: ResearchAutoOrganizeStatus
+  onTriggerAutoOrganize?: (paperId?: string) => Promise<ResearchAutoOrganizeStatus | void> | void
+  onOpenWritingPanel?: () => void
   className?: string
+}
+
+export type ResearchAutoOrganizeStage =
+  | "idle"
+  | "scanning"
+  | "parsing"
+  | "figures"
+  | "texts"
+  | "experiments"
+
+export interface ResearchAutoOrganizeStatus {
+  enabled: boolean
+  running: boolean
+  stage: ResearchAutoOrganizeStage
+  totalPdfPapers: number
+  completedPapers: number
+  queuedPapers: number
+  failedPapers: number
+  currentPaperId: string | null
+  currentPaperTitle: string | null
+  lastError: string | null
+  updatedAt: number
 }
 
 export interface ResearchCapabilitiesProps {
@@ -849,6 +1232,7 @@ export interface ResearchSkillHubProps {
 }
 
 export interface ResearchWorkbenchProps {
+  tavotto?: Pick<import("./tavotto-panel").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
   className?: string
   userName?: string
   userRole?: string
@@ -861,6 +1245,7 @@ export interface ResearchWorkbenchProps {
   quickActions?: ResearchQuickAction[]
   inspirations?: ResearchInspiration[]
   materials?: ResearchMaterial[]
+  glossaryTerms?: ResearchGlossaryTerm[]
   retrieval?: ResearchRetrieval
   modules?: CapabilityModule[]
   skillItems?: ResearchSkillEntry[]
@@ -940,7 +1325,46 @@ export interface ResearchWorkbenchProps {
   onImitateMaterial?: (materialId: string) => void
   onPinMaterial?: (materialId: string) => void
   onImportPaper?: () => void
+  onUpdateMaterial?: (materialId: string, patch: Partial<ResearchMaterial> & { topicId?: string }) => void
+  onReEnrichMaterial?: (materialId: string) => Promise<ResearchMaterial | void> | void
+  onResolveGlossaryTerm?: (
+    term: string,
+    materialId?: string
+  ) => Promise<ResearchGlossaryTerm | undefined> | ResearchGlossaryTerm | undefined
+  onAskMaterialQuestion?: (
+    materialId: string,
+    question: string
+  ) => Promise<string> | string
+  onDistillMaterialQa?: (
+    materialId: string,
+    payload: { requestKey: string; questionSummary: string; distilledZh: string }
+  ) => Promise<void> | void
+  onAttachToPpt?: (materialId: string, manualTags: string[]) => void
   papers?: ResearchPaper[]
+  experiments?: ResearchExperimentEntry[]
+  experimentLandscape?: ResearchExperimentLandscape
+  textMaterials?: ResearchTextMaterialEntry[]
+  autoOrganize?: ResearchAutoOrganizeStatus
+  onTriggerAutoOrganize?: (paperId?: string) => Promise<ResearchAutoOrganizeStatus | void> | void
+  onLoadPaperReader?: (paperId: string) => Promise<ResearchPaperReaderData>
+  onCuratePaperText?: (paperId: string) => Promise<readonly ResearchTextMaterialEntry[]>
+  onRecallTextMaterials?: (query: {
+    sectionTag?: ResearchTextSectionTag | "all"
+    intentTag?: ResearchTextIntentTag | "all"
+    topicTag?: string
+    q?: string
+  }) => Promise<readonly ResearchTextMaterialEntry[]>
+  onLoadWritingDraft?: (draftId: string) => Promise<ResearchManuscriptDraft | null>
+  onSaveWritingDraft?: (draftId: string, data: { title?: string; content: string; topicId?: string }) => Promise<ResearchManuscriptDraft>
+  onRecallWriting?: (data: {
+    draftText: string
+    sectionTag?: ResearchTextSectionTag | "all"
+    intentTag?: ResearchTextIntentTag | "all"
+    topicTags?: readonly string[]
+  }) => Promise<readonly ResearchDraftSentenceProvenance[]>
+  onCreateExperiment?: (input: ResearchExperimentCreateInput) => Promise<ResearchExperimentEntry>
+  onUpdateExperimentTags?: (entryId: string, tags: readonly string[]) => Promise<ResearchExperimentEntry>
+  onCompareExperiments?: (input: ResearchExperimentCompareInput) => Promise<readonly ResearchExperimentCompareRow[]>
   /** 「开始」引导页上额外的入口，与内置入口一起按 `order` 排序。 */
   detailGuides?: ResearchDetailGuide[]
   /** 打开一个资源地址。返回 false 表示块内处理（内置演示路由）。 */

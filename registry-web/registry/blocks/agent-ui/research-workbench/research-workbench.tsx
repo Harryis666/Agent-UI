@@ -11,6 +11,16 @@ import {
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 import { PortalContainerProvider } from "@/registry/ui/portal-container"
+import {
+  enqueuePendingPptFigure,
+  readPendingPptFigures,
+  removePendingPptFigure,
+  subscribePendingPptFigures,
+  type PendingPptFigure,
+} from "./ppt-queue"
+import { TavottoDetailPane, extractOpenStemFromAddress } from "./tavotto-panel"
+import { SentenceDetailView } from "./sentence-detail-view"
+import { WritingProvenancePanel } from "./writing-provenance-panel"
 
 import {
   DEMO_AGENTS,
@@ -21,6 +31,8 @@ import {
   DEMO_DOSSIER_HEADLINE,
   DEMO_DOSSIER_INTERESTS,
   DEMO_EDGES,
+  DEMO_EXPERIMENTS,
+  DEMO_GLOSSARY_TERMS,
   DEMO_GRAPH_NODES,
   DEMO_INSPIRATIONS,
   DEMO_MATERIALS,
@@ -29,6 +41,7 @@ import {
   DEMO_QUICK_ACTIONS,
   DEMO_RETRIEVAL,
   DEMO_SKILL_ITEMS,
+  DEMO_TEXT_MATERIALS,
   DEMO_TOPICS,
   DEMO_USER_NAME,
   DEMO_USER_ROLE,
@@ -42,6 +55,7 @@ import { ResearchDetail } from "./research-detail"
 import { ResearchDock } from "./research-dock"
 import { ResearchDossier } from "./research-dossier"
 import { ResearchHome } from "./research-home"
+import { buildCompareAiPrompt } from "./figure-library-helpers"
 import { ResearchLibrary } from "./research-library"
 import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
@@ -68,6 +82,14 @@ const BUILTIN_GUIDES: ResearchDetailGuide[] = [
     description: "浏览 topics/ 与 library/ 下的文件",
     iconName: "files",
     order: 10,
+  },
+  {
+    id: "builtin:writing",
+    kind: "writing",
+    label: "论文写作与句级溯源",
+    description: "按标签召回原句，点击草稿句在右侧对照原文",
+    iconName: "file",
+    order: 20,
   },
 ]
 
@@ -175,7 +197,13 @@ export function ResearchWorkbench({
   quickActions = DEMO_QUICK_ACTIONS,
   inspirations = DEMO_INSPIRATIONS,
   materials = DEMO_MATERIALS,
+  glossaryTerms = DEMO_GLOSSARY_TERMS,
   papers = DEMO_PAPERS,
+  experiments = DEMO_EXPERIMENTS,
+  experimentLandscape,
+  textMaterials = DEMO_TEXT_MATERIALS,
+  autoOrganize,
+  onTriggerAutoOrganize,
   retrieval = DEMO_RETRIEVAL,
   modules = DEMO_MODULES,
   skillItems = DEMO_SKILL_ITEMS,
@@ -237,8 +265,24 @@ export function ResearchWorkbench({
   onImitateMaterial,
   onPinMaterial,
   onImportPaper,
+  onUpdateMaterial,
+  onReEnrichMaterial,
+  onResolveGlossaryTerm,
+  onAskMaterialQuestion,
+  onDistillMaterialQa,
+  onAttachToPpt,
+  onLoadPaperReader,
+  onCuratePaperText,
+  onRecallTextMaterials,
+  onLoadWritingDraft,
+  onSaveWritingDraft,
+  onRecallWriting,
+  onCreateExperiment,
+  onUpdateExperimentTags,
+  onCompareExperiments,
   onOpenAddress,
   renderDetailBody,
+  tavotto,
   resolveGuide,
   sidebarHost,
   stageHost,
@@ -267,7 +311,9 @@ export function ResearchWorkbench({
   const [density, setDensityState] = useHeld(densityProp, "default" as const)
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | undefined>(undefined)
   const [agentHubView, setAgentHubViewState] = useHeld(agentHubViewProp, "team" as const)
-  const [libraryView, setLibraryView] = React.useState<"materials" | "papers">("materials")
+  const [libraryView, setLibraryView] = React.useState<"materials" | "experiments" | "papers">("materials")
+  const [selectedPaperId, setSelectedPaperId] = React.useState<string | undefined>(undefined)
+  const [pendingPptFigures, setPendingPptFigures] = React.useState<PendingPptFigure[]>(() => readPendingPptFigures())
   const [skillView, setSkillView] = React.useState<"catalog" | "import">("catalog")
   const [navOpen, setNavOpen] = React.useState(false)
   const [dockOpen, setDockOpen] = React.useState(false)
@@ -299,9 +345,30 @@ export function ResearchWorkbench({
   const showFullDock = detailVisible && detailMode === "full"
   const showSideDock = screen === "canvas" && !showFullDock
   const showDock = showSideDock || showFullDock
-  const guides = React.useMemo(
-    () => [...BUILTIN_GUIDES, ...detailGuides].sort((a, b) => a.order - b.order),
-    [detailGuides]
+  const guides = React.useMemo(() => {
+    const byId = new Map<string, ResearchDetailGuide>()
+    for (const g of BUILTIN_GUIDES) byId.set(g.id, g)
+    for (const g of detailGuides) byId.set(g.id, g)
+    return [...byId.values()].sort((a, b) => a.order - b.order)
+  }, [detailGuides])
+
+  React.useEffect(() => subscribePendingPptFigures(setPendingPptFigures), [])
+
+  const handleAttachToPpt = React.useCallback(
+    (materialId: string, manualTags: string[]) => {
+      const mat = materials.find((item) => item.id === materialId)
+      const nextQueue = enqueuePendingPptFigure({
+        materialId,
+        title: mat?.summaryTagZh ?? mat?.title ?? materialId,
+        ...(mat?.paperTitle ? { paperTitle: mat.paperTitle } : {}),
+        ...(mat?.page !== undefined ? { page: mat.page } : {}),
+        ...(mat?.imageSrc ? { imageSrc: mat.imageSrc } : {}),
+        manualTags,
+      })
+      setPendingPptFigures(nextQueue)
+      onAttachToPpt?.(materialId, manualTags)
+    },
+    [materials, onAttachToPpt]
   )
 
   function setScreen(next: ResearchScreen) {
@@ -399,6 +466,7 @@ export function ResearchWorkbench({
     const changed = incoming.line !== undefined || incoming.focusPath !== undefined
     return {
       ...current,
+      ...(incoming.sentenceDetail ? { sentenceDetail: incoming.sentenceDetail, title: incoming.title } : {}),
       ...(incoming.line !== undefined ? { line: incoming.line } : {}),
       ...(incoming.focusPath !== undefined ? { focusPath: incoming.focusPath } : {}),
       ...(changed ? { nav: (current.nav ?? 0) + 1 } : {}),
@@ -489,10 +557,14 @@ export function ResearchWorkbench({
   }
 
   function pickGuide(guide: ResearchDetailGuide, replaceId: string | undefined) {
+    const external = resolveGuide?.(guide)
     const tab: ResearchDetailTab | undefined =
-      guide.kind === "files"
+      external ??
+      (guide.kind === "files"
         ? { id: "builtin:files", kind: "files", title: "工作区文件", address: "werden:files/" }
-        : resolveGuide?.(guide)
+        : guide.kind === "writing"
+          ? { id: "builtin:writing", kind: "writing", title: "论文写作与句级溯源", address: "werden:writing/" }
+          : undefined)
     if (tab === undefined) return
     openTab(tab, replaceId)
   }
@@ -530,6 +602,7 @@ export function ResearchWorkbench({
   }
 
   function openMaterial(materialId: string) {
+    if (!demo && onOpenAddress?.(`werden:material/${materialId}`) === true) return
     const material = materials.find((item) => item.id === materialId)
     openTab({
       id: `material-${materialId}`,
@@ -557,34 +630,33 @@ export function ResearchWorkbench({
   }
 
   function openPaper(paperId: string) {
-    const preset = libraryPaperTab(
-      papers.find((item) => item.id === paperId) ?? {
-        id: paperId,
-        title: "论文",
-        authors: "",
-        venue: "",
-        year: 0,
-        stage: "needs-fulltext",
-        topicIds: [],
-      }
-    )
-    if (preset !== undefined) {
-      openTab(preset)
-      return
+    if (!onLoadPaperReader) {
+      const paper = papers.find((item) => item.id === paperId)
+      const preset = paper && libraryPaperTab(paper)
+      if (preset) { openTab(preset); return }
     }
-    const paper = papers.find((item) => item.id === paperId)
+    setScreen("library")
+    setLibraryView("papers")
+    setSelectedPaperId(paperId)
+  }
+
+  function openSentenceDetail(payload: import("./research-types").ResearchSentenceDetailPayload) {
     openTab({
-      id: `paper-${paperId}`,
-      kind: "paper",
-      address: `werden:paper/${paperId}`,
-      title: paper?.title ?? "论文",
-      sourceLabel:
-        paper !== undefined ? `${paper.authors} · ${paper.venue} · ${paper.year}` : "演示论文",
-      paragraphs: ["这是论文详情的演示页。全文与解析结果要等文献插件接上。"],
-      ...(paper !== undefined
-        ? { citation: `${paper.authors}. ${paper.title}. ${paper.venue}, ${paper.year}.` }
-        : {}),
+      id: "text-sentence-active",
+      kind: "text-sentence",
+      title: payload.title,
+      sentenceDetail: payload,
     })
+  }
+
+  function openWritingPanel() {
+    openTab({
+      id: "builtin:writing",
+      kind: "writing",
+      title: "论文写作与句级溯源",
+      address: "werden:writing/",
+    })
+    setDetailMode("full")
   }
 
   const handleDetailToggle = (next: boolean) => {
@@ -629,6 +701,41 @@ export function ResearchWorkbench({
   // 画布底部给极简悬浮坞让位：收起态只让出迷你胶囊，展开态再让出毛玻璃对话流。
   const dockInset = showSideDock ? (dockOpen ? DOCK_OPEN_INSET : `${DOCK_INSET}px`) : undefined
 
+  const pptQueueTray =
+    pendingPptFigures.length > 0 ? (
+      <div
+        data-slot="ppt-queue-tray"
+        className="mb-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs"
+      >
+        <span className="font-medium text-foreground">待制作 PPT 图表（{pendingPptFigures.length}）：</span>
+        {pendingPptFigures.map((fig) => (
+          <span key={fig.materialId} data-slot="ppt-queue-chip" className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-foreground">
+            <span className="max-w-36 truncate">{fig.title}</span>
+            <button
+              type="button"
+              aria-label={`移出 PPT 队列 ${fig.title}`}
+              onClick={() => setPendingPptFigures(removePendingPptFigure(fig.materialId))}
+              className="cursor-pointer text-muted-foreground hover:text-foreground"
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <button
+          type="button"
+          data-slot="ppt-queue-send"
+          onClick={() => {
+            const refs = pendingPptFigures.map((f) => f.markdownRef).join("\n")
+            onQuickPrompt?.(`请基于以下已入队图表生成科研组会 PPT：\n${refs}`)
+            setScreen(topicId !== undefined ? "stream" : "home")
+          }}
+          className="ml-auto cursor-pointer rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium hover:bg-accent"
+        >
+          带图发起 PPT 生成
+        </button>
+      </div>
+    ) : null
+
   const stageBody = (() => {
     switch (screen) {
       case "home":
@@ -636,7 +743,7 @@ export function ResearchWorkbench({
           <ResearchHome
             userName={userName}
             agentName={agent?.name ?? "小准"}
-            composer={composer}
+            composer={<>{pptQueueTray}{composer}</>}
             quickActions={quickActions}
             topics={topics}
             inspirations={inspirations}
@@ -651,7 +758,7 @@ export function ResearchWorkbench({
               {thread ?? <p className="p-6 text-sm text-muted-foreground">还没有消息</p>}
             </div>
             {!showDock ? (
-              <div className="mx-auto w-full max-w-3xl shrink-0 px-3 pb-3">{composer}</div>
+              <div className="mx-auto w-full max-w-3xl shrink-0 px-3 pb-3">{pptQueueTray}{composer}</div>
             ) : null}
           </div>
         )
@@ -688,6 +795,14 @@ export function ResearchWorkbench({
           <ResearchLibrary
             materials={materials}
             papers={papers}
+            glossaryTerms={glossaryTerms}
+            experiments={experiments}
+            {...(experimentLandscape ? { experimentLandscape } : {})}
+            textMaterials={textMaterials}
+            topics={topics}
+            {...(topicId ? { activeTopicId: topicId } : {})}
+            {...(selectedPaperId !== undefined ? { activePaperId: selectedPaperId } : {})}
+            onActivePaperChange={setSelectedPaperId}
             retrieval={retrieval}
             view={libraryView}
             onViewChange={setLibraryView}
@@ -696,6 +811,25 @@ export function ResearchWorkbench({
             onOpenDetail={() => handleDetailToggle(true)}
             onOpenMaterial={openMaterial}
             onOpenPaper={openPaper}
+            {...(onUpdateMaterial ? { onUpdateMaterial } : {})}
+            {...(onReEnrichMaterial ? { onReEnrichMaterial } : {})}
+            {...(onResolveGlossaryTerm ? { onResolveGlossaryTerm } : {})}
+            {...(onAskMaterialQuestion ? { onAskMaterialQuestion } : {})}
+            {...(onDistillMaterialQa ? { onDistillMaterialQa } : {})}
+            onAttachToPpt={handleAttachToPpt}
+            {...(onLoadPaperReader ? { onLoadPaperReader } : {})}
+            {...(onCuratePaperText ? { onCuratePaperText } : {})}
+            onSelectSentence={openSentenceDetail}
+            {...(onCreateExperiment ? { onCreateExperiment } : {})}
+            {...(onUpdateExperimentTags ? { onUpdateExperimentTags } : {})}
+            {...(onCompareExperiments ? { onCompareExperiments } : {})}
+            {...(autoOrganize ? { autoOrganize } : {})}
+            {...(onTriggerAutoOrganize ? { onTriggerAutoOrganize } : {})}
+            onOpenWritingPanel={openWritingPanel}
+            onCompareWithAi={(selectedItems) => {
+              onQuickPrompt?.(buildCompareAiPrompt(selectedItems))
+              setScreen(topicId !== undefined ? "stream" : "home")
+            }}
             onImitate={(materialId) => {
               if (onImitateMaterial) {
                 onImitateMaterial(materialId)
@@ -890,12 +1024,13 @@ export function ResearchWorkbench({
     if (screen === "library") {
       return {
         options: [
-          { id: "materials", label: "素材瀑布流" },
+          { id: "materials", label: "图表库" },
+          { id: "experiments", label: "实验库" },
           { id: "papers", label: "论文库" },
         ],
         activeId: libraryView,
-        label: "切换素材瀑布流与论文库",
-        onChange: (id: string) => setLibraryView(id as "materials" | "papers"),
+        label: "切换图表库、实验库与论文库",
+        onChange: (id: string) => setLibraryView(id as "materials" | "experiments" | "papers"),
       }
     }
     if (screen === "skills" && catalogImport !== undefined) {
@@ -914,9 +1049,19 @@ export function ResearchWorkbench({
 
   const headerActions =
     screen === "library" ? (
-      <span className="hidden shrink-0 text-xs text-muted-foreground @lg/agents:inline">
-        {retrievalModeText}
-      </span>
+      <div className="flex items-center gap-2">
+        {pendingPptFigures.length > 0 ? (
+          <span data-slot="library-ppt-queue-badge" className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-foreground">
+            PPT 待用 {pendingPptFigures.length}
+          </span>
+        ) : null}
+        <Button type="button" variant="outline" size="xs" data-slot="library-open-writing" onClick={openWritingPanel}>
+          论文写作
+        </Button>
+        <span className="hidden shrink-0 text-xs text-muted-foreground @lg/agents:inline">
+          {retrievalModeText}
+        </span>
+      </div>
     ) : screen === "skills" ? (
       <Button
         type="button"
@@ -1040,7 +1185,28 @@ export function ResearchWorkbench({
         topics={topics}
         workspaceEntries={workspaceEntries}
         {...(workspaceDegraded !== undefined ? { workspaceDegraded } : {})}
-        {...(renderDetailBody ? { renderBody: renderDetailBody } : {})}
+        renderBody={(tab) => {
+          const external = renderDetailBody?.(tab)
+          if (external !== undefined) return external
+          if (tavotto && tab.address?.startsWith("werden:tavotto/")) {
+            const stem = extractOpenStemFromAddress(tab.address)
+            return <TavottoDetailPane {...tavotto} {...(topicId ? { topicId } : {})} {...(stem ? { openStem: stem } : {})} />
+          }
+          if (tab.kind === "text-sentence") return <SentenceDetailView tab={tab} />
+          if (tab.kind === "writing") {
+            return (
+              <WritingProvenancePanel
+                {...(topicId ? { topicId } : {})}
+                initialTextMaterials={textMaterials}
+                {...(onLoadWritingDraft ? { onLoadDraft: onLoadWritingDraft } : {})}
+                {...(onSaveWritingDraft ? { onSaveDraft: onSaveWritingDraft } : {})}
+                {...(onRecallTextMaterials ? { onRecallTextMaterials } : {})}
+                {...(onRecallWriting ? { onRecallWriting } : {})}
+              />
+            )
+          }
+          return undefined
+        }}
         bottomInset={showFullDock ? DOCK_INSET : 0}
         onActiveTabChange={setActiveTab}
         onCloseTab={(tabId) => closeTabs([tabId])}
