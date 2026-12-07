@@ -2118,6 +2118,23 @@
       ]
     },
     {
+      "name": "turn-trigger",
+      "type": "registry:ui",
+      "title": "turn-trigger",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/turn-trigger.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "user-menu",
       "type": "registry:ui",
       "title": "user-menu",
@@ -2333,6 +2350,7 @@
         "tool-call-card",
         "tool-call-tree",
         "turn-rail",
+        "turn-trigger",
         "utils"
       ],
       "files": [

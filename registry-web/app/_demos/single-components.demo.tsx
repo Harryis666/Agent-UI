@@ -71,6 +71,7 @@ import { ApprovalPanel } from "@/registry/ui/approval-panel"
 import { QuestionPanel } from "@/registry/ui/question-panel"
 import { QueueDock } from "@/registry/ui/queue-dock"
 import { ThreadNotice } from "@/registry/ui/thread-notice"
+import { TurnTrigger } from "@/registry/ui/turn-trigger"
 import { TodoStrip } from "@/registry/ui/todo-strip"
 import { TurnRail } from "@/registry/ui/turn-rail"
 import {
@@ -1448,6 +1449,36 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
         ]}
         activeId="u2"
       />
+    ),
+  },
+  {
+    id: "single-turn-trigger",
+    title: "回合触发卡",
+    registryName: "turn-trigger",
+    category: "agent",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/ui/turn-trigger.tsx",
+    description: "后台或别的智能体叫醒这一轮时的通栏卡。收起只有标题和时间，展开先说明是它触发了回复，再给出通知正文。",
+    keywords: "turn trigger subagent settled wake notice 子智能体 通知 唤醒 后台",
+    usageSnippet: `import { TurnTrigger } from "@/components/ui/turn-trigger"
+
+<TurnTrigger kind="subagent-settled" stopReason="completed" time="11:33" content={notice} />`,
+    render: () => (
+      <div className="flex w-full max-w-[360px] flex-col gap-3">
+        <TurnTrigger
+          kind="subagent-settled"
+          stopReason="completed"
+          time="11:33"
+          content={"已记录但未删条的质量提示。\n\n- 5 条条件片段尚未逐字核对。"}
+        />
+        <TurnTrigger
+          kind="subagent-settled"
+          stopReason="completed"
+          time="11:33"
+          defaultOpen
+          content={"已记录但未删条的质量提示（不作临床结论）\n\n- 适用条件照录未核验：5 条条件片段未在该组条件引文中逐字出现。\n- README.md 写明了 schema、读取约定与构建命令。"}
+        />
+      </div>
     ),
   },
   {

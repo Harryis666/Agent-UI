@@ -58,6 +58,7 @@ import {
   MessageScrollerViewport,
 } from "@/registry/ui/message-scroller"
 import { ThreadNotice, type ThreadNoticeKind } from "@/registry/ui/thread-notice"
+import { TurnTrigger, type TurnTriggerKind } from "@/registry/ui/turn-trigger"
 import {
   resolveToolPresentation,
   type ToolCallDecision,
@@ -128,6 +129,36 @@ export interface AgentContextInjectionPart {
   stopReason?: string
   summary: string
   details: string[]
+  /** 这条注入叫醒了下一轮，画成回合触发卡。 */
+  waking?: boolean
+  /** 右侧时钟，如 11:33。 */
+  time?: string
+  provider?: string
+  /** 空续跑：一行小字，不画卡片。 */
+  compact?: boolean
+}
+
+function triggerKind(kind: string | undefined): TurnTriggerKind {
+  switch (kind) {
+    case "request":
+    case "goal":
+    case "agent-message":
+    case "team-message":
+    case "subagent-settled":
+    case "webhook":
+    case "github":
+    case "schedule":
+    case "tool-jobs":
+    case "plugin":
+    case "retry":
+      return kind
+    default:
+      return "request"
+  }
+}
+
+function triggerContent(part: AgentContextInjectionPart): string {
+  return part.details.length > 0 ? part.details.join("\n") : part.summary
 }
 
 function ThreadAttachments({ files }: Pick<AgentAttachmentPart, "files">) {
@@ -1166,7 +1197,19 @@ export function AgentChatThread({
                     <div className="flex flex-col gap-1">
                       {msg.parts.map((part, idx) =>
                         part.type === "context-injection" ? (
-                          <ContextInjection key={idx} part={part} />
+                          part.waking ? (
+                            <TurnTrigger
+                              key={idx}
+                              kind={triggerKind(part.kind ?? part.source)}
+                              {...(part.stopReason === undefined ? {} : { stopReason: part.stopReason })}
+                              {...(part.provider === undefined ? {} : { provider: part.provider })}
+                              {...(part.time === undefined ? {} : { time: part.time })}
+                              {...(part.compact ? { compact: true } : {})}
+                              content={triggerContent(part)}
+                            />
+                          ) : (
+                            <ContextInjection key={idx} part={part} />
+                          )
                         ) : part.type === "notice" ? (
                           <ThreadNotice
                             key={part.id}
@@ -1202,7 +1245,19 @@ export function AgentChatThread({
                             return <ThreadAttachments key={idx} files={part.files} />
                           }
                           if (part.type === "context-injection") {
-                            return <ContextInjection key={idx} part={part} />
+                            return part.waking ? (
+                              <TurnTrigger
+                                key={idx}
+                                kind={triggerKind(part.kind ?? part.source)}
+                                {...(part.stopReason === undefined ? {} : { stopReason: part.stopReason })}
+                                {...(part.provider === undefined ? {} : { provider: part.provider })}
+                                {...(part.time === undefined ? {} : { time: part.time })}
+                                {...(part.compact ? { compact: true } : {})}
+                                content={triggerContent(part)}
+                              />
+                            ) : (
+                              <ContextInjection key={idx} part={part} />
+                            )
                           }
                           if (part.type === "notice") {
                             return (

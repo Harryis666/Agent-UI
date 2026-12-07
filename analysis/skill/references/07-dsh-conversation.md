@@ -281,13 +281,14 @@ flowchart TD
 | 助手 Markdown | `markdown-view` | `registry-web/registry/ui/markdown-view.tsx` |
 | 图片与文件附件 | `attachment` | `registry-web/registry/ui/attachment.tsx` |
 | 回合尾的交付物 | `deliverable-card` | `registry-web/registry/ui/deliverable-card.tsx` |
-| 子智能体调用与回执 | `tool-call-card`、`block-agent-chat-thread` | `subagent` 与 `send_message` 是工具行；`agent-message` 与 `subagent-settled` 在消息轴上 |
+| 子智能体调用与回执 | `tool-call-card`、`block-agent-chat-thread` | `subagent` 与 `send_message` 是工具行；没有叫醒下一轮的来源消息仍是安静注入行 |
+| 叫醒一轮的通知卡 | `turn-trigger` | [`registry-web/registry/ui/turn-trigger.tsx`](../../registry-web/registry/ui/turn-trigger.tsx) |
 | 运行中文字微光 | `fx-agent-thinking` | [`registry-web/registry/motion/text/agent-thinking.tsx`](../../registry-web/registry/motion/text/agent-thinking.tsx) |
 | 过程步骤树 | `fx-agent-task-list` | [`registry-web/registry/motion/text/agent-task-list.tsx`](../../registry-web/registry/motion/text/agent-task-list.tsx) |
 
 `block-agent-chat-thread` 把这些原语收成一条数据驱动的消息列表。官方则是 slot 座位加四层分组。两边都覆盖「一条用户消息、一段推理、若干工具、一段回答」。
 
-对话核心另有这些原语：`turn-rail`、`thread-notice`、`queue-dock`、`todo-strip`、`approval-panel`、`question-panel`。转录和输入舱直接组合它们。
+对话核心另有这些原语：`turn-rail`、`thread-notice`、`turn-trigger`、`queue-dock`、`todo-strip`、`approval-panel`、`question-panel`。转录和输入舱直接组合它们。来源消息带 `waking` 时画成回合触发卡，展开后先写「这条通知触发了本轮回复。」；「正在分析请求」仍是卡片下面的运行行。
 
 文献检索、阅读和审计走 `tool-call-card` 的文献行。`citation-badge` 留在研究工作台，不记成官方缺口。
 
@@ -310,7 +311,7 @@ flowchart TD
 - 会话标题栏：世系、操作、工具、角落、视图页签和「更多视图」。
 - 主转录宽度拖柄，以及贴在转录尾侧、不随正文滚动的会话面板。
 - 四层分组（交换、输入、回合、过程）。四档过程折叠已接到 `AgentChatThread`，但没有官方的分组树。
-- 回合轨已有刻度与点击定位。继承历史、压缩、重试、配额、停止、输出上限由 `thread-notice` 按数据画出。增量系统提示仍只有原有的上下文注入折叠。
+- 回合轨已有刻度与点击定位。继承历史、压缩、重试、配额、停止、输出上限由 `thread-notice` 按数据画出。叫醒下一轮的来源消息走 `turn-trigger`。没有叫醒的增量系统提示仍是上下文注入折叠。
 - 队列坞和待办条已接到输入舱。目标坞、用量与活动统计条还没有。上下文环已能打开未缓存输入、输出、缓存读、缓存写。
 - 提问、批准和计划确认已共用输入座位。计划芯片、只读子会话输入舱、团队任务板、工作流嵌套折叠还没有。
 - 回合尾的动作卡片、赞踩与反馈弹窗、已发送文本里的凭据遮挡。
