@@ -50,6 +50,13 @@ export interface AgentTaskGroup {
   runningTitle?: string
   icon?: React.ComponentType<{ className?: string }>
   steps: AgentTaskStep[]
+  /**
+   * 组头下面的真实内容。有它时不再渲染 steps 文案，
+   * 对话流用来放思考行和工具行。
+   */
+  content?: React.ReactNode
+  /** 组头保持流式光泽。内容组用它表示这一组还在长。 */
+  active?: boolean
 }
 
 export interface AgentTaskListProps {
@@ -452,6 +459,7 @@ function TaskGroupSection({
 
   const done = revealed >= endIndex
   const Icon = task.icon
+  const custom = task.content != null
 
   const autoCollapsed =
     forceCollapsed ||
@@ -460,7 +468,11 @@ function TaskGroupSection({
       : collapseOnComplete && done)
 
   const open = manualOpen ?? !autoCollapsed
-  const headerLabel = done ? task.title : (task.runningTitle ?? task.title)
+  const headerLabel = custom
+    ? task.title
+    : done
+      ? task.title
+      : (task.runningTitle ?? task.title)
 
   return (
     <motion.section
@@ -480,7 +492,7 @@ function TaskGroupSection({
           <Icon
             className={cn(
               "size-4 shrink-0",
-              done ? "text-success" : "text-glow"
+              custom ? "text-foreground" : done ? "text-success" : "text-glow"
             )}
           />
         ) : (
@@ -495,15 +507,17 @@ function TaskGroupSection({
         <span className="min-w-0 flex-1">
           <TaskHeaderTitle
             label={headerLabel}
-            running={!done}
+            running={custom ? Boolean(task.active) : !done}
             animate={animate}
           />
         </span>
 
-        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-          {Math.min(Math.max(0, revealed - headIndex - 1), task.steps.length)}/
-          {task.steps.length}
-        </span>
+        {custom ? null : (
+          <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+            {Math.min(Math.max(0, revealed - headIndex - 1), task.steps.length)}/
+            {task.steps.length}
+          </span>
+        )}
 
         <ChevronDownIcon
           aria-hidden
@@ -522,25 +536,29 @@ function TaskGroupSection({
         }}
         className="overflow-hidden"
       >
-        <ul aria-live="polite" className="mt-0.5 ml-3 flex flex-col">
-          {task.steps.map((step, stepIndex) => {
-            const unit = headIndex + 1 + stepIndex
-            if (revealed <= unit) return null
-            const lastShown =
-              stepIndex ===
-              Math.min(revealed - headIndex - 2, task.steps.length - 1)
-            return (
-              <TaskStepItem
-                key={`${step.label}-${stepIndex}`}
-                step={step}
-                active={animate && revealed === unit + 1 && revealed < total}
-                first={stepIndex === 0}
-                last={lastShown}
-                animate={animate}
-              />
-            )
-          })}
-        </ul>
+        {custom ? (
+          <div className="mt-0.5 ml-3 flex flex-col gap-1">{task.content}</div>
+        ) : (
+          <ul aria-live="polite" className="mt-0.5 ml-3 flex flex-col">
+            {task.steps.map((step, stepIndex) => {
+              const unit = headIndex + 1 + stepIndex
+              if (revealed <= unit) return null
+              const lastShown =
+                stepIndex ===
+                Math.min(revealed - headIndex - 2, task.steps.length - 1)
+              return (
+                <TaskStepItem
+                  key={`${step.label}-${stepIndex}`}
+                  step={step}
+                  active={animate && revealed === unit + 1 && revealed < total}
+                  first={stepIndex === 0}
+                  last={lastShown}
+                  animate={animate}
+                />
+              )
+            })}
+          </ul>
+        )}
       </motion.div>
     </motion.section>
   )

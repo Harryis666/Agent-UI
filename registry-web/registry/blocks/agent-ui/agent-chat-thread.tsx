@@ -780,32 +780,6 @@ function collectCategories(parts: readonly AgentMessagePart[]) {
   return categories
 }
 
-function runningDetail(parts: readonly AgentMessagePart[]): string {
-  for (let index = parts.length - 1; index >= 0; index -= 1) {
-    const part = parts[index]
-    if (!part) continue
-    if (part.type === "tool-call" && (part.status === "running" || part.status === "approval-requested")) {
-      return part.title ?? part.command ?? part.filePath ?? part.toolName
-    }
-    if (part.type === "reasoning" && part.status === "streaming") {
-      return thinkLine(part.text, true)
-    }
-    if (part.type === "task-list" && typeof part.workingLabel === "string") {
-      return part.workingLabel
-    }
-  }
-  return ""
-}
-
-function useStableLabel(value: string) {
-  const [shown, setShown] = React.useState(value)
-  React.useEffect(() => {
-    const timer = window.setTimeout(() => setShown(value), 150)
-    return () => window.clearTimeout(timer)
-  }, [value])
-  return shown
-}
-
 function turnHeaderLabel(message: AgentThreadMessage): string {
   const outcome = message.outcome ?? (message.error ? "failed" : "worked")
   if (outcome === "failed") return "Failed"
@@ -861,59 +835,36 @@ function ProcessGroup({
   streaming: boolean
   renderPart: (part: AgentMessagePart) => React.ReactNode
 }) {
-  const [open, setOpen] = React.useState(flat || streaming)
-  React.useEffect(() => {
-    setOpen(flat || streaming)
-  }, [flat, streaming])
+  const rows = parts.filter((part) => part.type !== "task-list")
   const categories = collectCategories(parts)
-  const running =
-    streaming ||
-    parts.some(
-      (part) =>
-        part.type === "tool-call" &&
-        (part.status === "running" || part.status === "approval-requested")
-    )
-  const closedTitle = categories
-    .slice(0, 3)
-    .map((item) => item.label)
-    .join("、")
-  const runningTitle = categories[0] ? `正在${categories[0].label}` : "正在处理"
-  const title = useStableLabel(running ? runningTitle : closedTitle || "过程")
-  const detail = running ? runningDetail(parts).slice(0, 160) : ""
-  const Icon = categories[0]?.icon ?? ListChecksIcon
+  const title =
+    categories
+      .slice(0, 3)
+      .map((item) => item.label)
+      .join("、") || "过程"
+  const Icon = categories[0]?.icon
+
+  if (rows.length === 0) {
+    return <>{parts.map(renderPart)}</>
+  }
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} data-slot="process-group">
-      <CollapsibleTrigger className="group/process flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 text-left text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="relative size-4 shrink-0 text-foreground">
-          <Icon
-            aria-hidden
-            className={cn("size-4", open ? "opacity-0" : "opacity-100 group-hover/process:opacity-0")}
-          />
-          <ChevronDownIcon
-            aria-hidden
-            className={cn(
-              "absolute inset-0 size-4",
-              open ? "rotate-180 opacity-100" : "opacity-0 group-hover/process:opacity-100"
-            )}
-          />
-        </span>
-        <span className={cn("shrink-0 text-foreground", running && "fx-thinking-shimmer motion-reduce:animate-none")}>
-          {title}
-        </span>
-        {detail ? (
-          <>
-            <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
-            <span className="min-w-0 flex-1 truncate">{detail}</span>
-          </>
-        ) : null}
-      </CollapsibleTrigger>
-      <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-        <div className="flex max-h-96 flex-col gap-1 overflow-y-auto pt-1 ps-5">
-          {parts.map(renderPart)}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+    <AgentTaskList
+      run={false}
+      revealed={1}
+      collapseOnComplete={false}
+      forceCollapsed={!flat && !streaming}
+      workingLabel={false}
+      tasks={[
+        {
+          title,
+          steps: [],
+          active: streaming,
+          ...(Icon ? { icon: Icon } : {}),
+          content: <div className="flex max-h-96 flex-col gap-1 overflow-y-auto">{rows.map(renderPart)}</div>,
+        },
+      ]}
+    />
   )
 }
 
@@ -974,9 +925,7 @@ function AssistantTurn({
       {before.length > 0 ? (
         <div className="mb-1 flex flex-col gap-1">{before.map(indexed)}</div>
       ) : null}
-      {detail === "verbose" ? (
-        <div className="flex flex-col gap-1">{processParts.map(indexed)}</div>
-      ) : processParts.length > 0 ? (
+      {processParts.length > 0 ? (
         <ProcessGroup
           parts={processParts}
           flat={flatProcess || detail === "detailed"}
