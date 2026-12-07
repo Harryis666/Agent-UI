@@ -109,10 +109,32 @@ export interface AgentAttachmentPart {
   }>
 }
 
+export type ContextSourceKind =
+  | "session-reference"
+  | "agent-instructions"
+  | "skill-invocation"
+  | "agent-message"
+  | "subagent-settled"
+  | "cron"
+  | "developer"
+
+export type ContextForm =
+  | "instructions"
+  | "catalog"
+  | "snapshot"
+  | "notice"
+  | "relay"
+  | "recall"
+
 export interface AgentContextInjectionPart {
   type: "context-injection"
+  /** 来源 kind。不是工具结果。 */
+  kind?: ContextSourceKind
   source: string
   form: string
+  producer?: string
+  senderSessionId?: string
+  stopReason?: string
   summary: string
   details: string[]
 }
@@ -139,8 +161,10 @@ function ThreadAttachments({ files }: Pick<AgentAttachmentPart, "files">) {
 
 function ContextInjection({ part }: { part: AgentContextInjectionPart }) {
   const [open, setOpen] = React.useState(false)
+  const kind = part.kind ?? part.source
+  const who = part.producer ?? part.senderSessionId
   return (
-    <div data-slot="context-injection" className="min-w-0">
+    <div data-slot="context-injection" data-kind={kind} data-form={part.form} className="min-w-0">
       <button
         type="button"
         aria-expanded={open}
@@ -148,15 +172,20 @@ function ContextInjection({ part }: { part: AgentContextInjectionPart }) {
         className="flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 text-left text-[13px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <AtSignIcon aria-hidden className="size-4 shrink-0" />
-        <span className="shrink-0 text-foreground/80">Context</span>
+        <span className="shrink-0 text-foreground/80">{kind}</span>
         <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
-        <span className="min-w-0 flex-1 truncate">
-          {part.source} · {part.summary}
-        </span>
+        <span className="shrink-0">{part.form}</span>
+        {who ? <span className="shrink-0">{who}</span> : null}
+        <span className="min-w-0 flex-1 truncate">{part.summary}</span>
+        {part.stopReason ? (
+          <span className="shrink-0 font-mono">{part.stopReason}</span>
+        ) : null}
       </button>
       {open ? (
         <pre className="mt-1 h-36 overflow-auto rounded-xl bg-muted p-3 font-mono text-xs whitespace-pre-wrap text-foreground">
-          {[part.form, ...part.details].filter(Boolean).join("\n")}
+          {[part.senderSessionId ? `sender ${part.senderSessionId}` : "", ...part.details]
+            .filter(Boolean)
+            .join("\n")}
         </pre>
       ) : null}
     </div>
@@ -824,6 +853,55 @@ function TurnHeader({
   )
 }
 
+function partIsLive(part: AgentMessagePart): boolean {
+  switch (part.type) {
+    case "reasoning":
+      return part.status === "streaming"
+    case "tool-call":
+      return part.status === "running" || part.status === "approval-requested"
+    case "subagent-dispatch":
+      return part.item.status === "running" || part.item.status === "created"
+    case "task-list":
+    case "literature-tool":
+      return false
+    case "context-injection":
+    case "attachment":
+    case "notice":
+    case "text":
+    case "artifact":
+    case "deliverables":
+      return false
+    default: {
+      const unhandled: never = part
+      return unhandled
+    }
+  }
+}
+
+function liveLabel(part: AgentMessagePart): string {
+  switch (part.type) {
+    case "reasoning":
+      return thinkLine(part.text, true) || "思考"
+    case "tool-call":
+      return part.toolName
+    case "subagent-dispatch":
+      return part.item.agentName
+    case "task-list":
+    case "literature-tool":
+    case "context-injection":
+    case "attachment":
+    case "notice":
+    case "text":
+    case "artifact":
+    case "deliverables":
+      return ""
+    default: {
+      const unhandled: never = part
+      return unhandled
+    }
+  }
+}
+
 function ProcessGroup({
   parts,
   flat,
@@ -842,7 +920,6 @@ function ProcessGroup({
       .slice(0, 3)
       .map((item) => item.label)
       .join("、") || "过程"
-  const Icon = categories[0]?.icon
 
   if (rows.length === 0) {
     return <>{parts.map(renderPart)}</>
@@ -851,17 +928,29 @@ function ProcessGroup({
   return (
     <AgentTaskList
       run={false}
-      revealed={1}
+      revealed={rows.length + 1}
       collapseOnComplete={false}
       forceCollapsed={!flat && !streaming}
       workingLabel={false}
       tasks={[
         {
           title,
-          steps: [],
           active: streaming,
-          ...(Icon ? { icon: Icon } : {}),
-          content: <div className="flex max-h-96 flex-col gap-1 overflow-y-auto">{rows.map(renderPart)}</div>,
+          steps: rows.map((part) => ({
+            label: liveLabel(part),
+            running: partIsLive(part),
+            content: renderPart(part),
+            ...(part.type === "tool-call" && part.webResults && part.webResults.length > 0
+              ? {
+                  sources: part.webResults.map((result) => ({
+                    title: result.title,
+                    domain: result.url,
+                    href: result.url,
+                    kind: "web" as const,
+                  })),
+                }
+              : {}),
+          })),
         },
       ]}
     />
@@ -870,6 +959,13 @@ function ProcessGroup({
 
 function answerPart(part: AgentMessagePart): boolean {
   return part.type === "text" || part.type === "artifact" || part.type === "deliverables"
+}
+
+function isSourcedMessage(message: AgentThreadMessage): boolean {
+  return (
+    message.parts.length > 0 &&
+    message.parts.every((part) => part.type === "context-injection" || part.type === "notice")
+  )
 }
 
 function firstUserLabel(message: AgentThreadMessage): string {
@@ -1072,7 +1168,7 @@ export function AgentChatThread({
   const turns = React.useMemo(
     () =>
       messages.flatMap((message, index) => {
-        if (message.role !== "user") return []
+        if (message.role !== "user" || isSourcedMessage(message)) return []
         const assistant = messages.slice(index + 1).find((item) => item.role === "assistant")
         const excerpt = assistant
           ? collectAssistantPlainText(assistant.parts).replace(/\s+/g, " ").trim()
@@ -1149,6 +1245,28 @@ export function AgentChatThread({
                         {msg.markerLabel ?? "会话上下文节点"}
                       </MarkerContent>
                     </Marker>
+                  </MessageScrollerItem>
+                )
+              }
+
+              if (msg.role === "user" && isSourcedMessage(msg)) {
+                return (
+                  <MessageScrollerItem key={msg.id} data-message-id={msg.id}>
+                    <div className="flex flex-col gap-1">
+                      {msg.parts.map((part, idx) =>
+                        part.type === "context-injection" ? (
+                          <ContextInjection key={idx} part={part} />
+                        ) : part.type === "notice" ? (
+                          <ThreadNotice
+                            key={part.id}
+                            kind={part.kind}
+                            title={part.title}
+                            summary={part.summary}
+                            {...(part.detail === undefined ? {} : { detail: part.detail })}
+                          />
+                        ) : null
+                      )}
+                    </div>
                   </MessageScrollerItem>
                 )
               }

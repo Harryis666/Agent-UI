@@ -142,6 +142,20 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
     "a-4",
     [
       {
+        type: "reasoning",
+        id: "r-4",
+        status: "done",
+        text: "这件事要交给小准自己的会话，父会话只留派活把手。",
+      },
+      {
+        type: "tool-call",
+        id: "t-subagent-4",
+        toolName: "subagent",
+        status: "completed",
+        title: "小准",
+        command: "subagent preset=literature task=pool-degrade",
+      },
+      {
         type: "subagent-dispatch",
         id: "sub-4",
         item: {
@@ -149,33 +163,87 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
           parentSessionId: "sess-main",
           childSessionId: "sess-lit",
           agentName: "小准",
-          nodeTitle: "文献调研",
+          presetId: "literature",
           task: "检索连接池耗尽时的降级策略",
-          summary: "已整理 4 篇队列超时文献。",
           status: "completed",
           duration: "2m 05s",
         },
       },
       {
-        type: "reasoning",
-        id: "r-4",
-        status: "done",
-        text: "子代理回来的结论是：超时后快速失败，比无限排队更稳。",
+        type: "tool-call",
+        id: "t-send-4",
+        toolName: "send_message",
+        status: "completed",
+        title: "sess-lit",
+        command: "send_message sess-lit",
       },
-      { type: "text", text: "文献调研已收回。超时后快速失败，比把请求堆在池外更稳。" },
+      { type: "text", text: "已经派给小准。它说了什么，要等它自己的消息回来，不会写进这次工具结果。" },
     ],
     { outcome: "worked", durationLabel: "2m 05s", metricsLabel: "2m 05s · 2,140 Tokens" }
   ),
+  {
+    id: "m-relay",
+    role: "user",
+    parts: [
+      {
+        type: "context-injection",
+        kind: "agent-message",
+        source: "agent-message",
+        form: "relay",
+        producer: "小准",
+        senderSessionId: "sess-lit",
+        summary: "超时后快速失败，比无限排队更稳。",
+        details: ["这是小准自己选择发出的内容，不是工具 output。"],
+      },
+    ],
+  },
+  {
+    id: "m-settled",
+    role: "user",
+    parts: [
+      {
+        type: "context-injection",
+        kind: "subagent-settled",
+        source: "subagent-settled",
+        form: "notice",
+        producer: "小准",
+        senderSessionId: "sess-lit",
+        stopReason: "end_turn",
+        summary: "子代理已结束",
+        details: ["管理器对结局的陈述，不是小准说过的话。"],
+      },
+    ],
+  },
   user("u-5", "上下文有点长，压缩一下再继续。"),
   assistant(
     "a-5",
     [
       {
         type: "context-injection",
+        kind: "session-reference",
         source: "session-reference",
-        form: "引用了 2 个会话",
+        form: "recall",
+        producer: "sess-main",
         summary: "引用了 2 个会话",
         details: ["sess-main · 连接池超时", "sess-lit · 降级文献"],
+      },
+      {
+        type: "context-injection",
+        kind: "agent-instructions",
+        source: "agent-instructions",
+        form: "instructions",
+        producer: "AGENTS.md",
+        summary: "工作区指令有更新",
+        details: ["AGENTS.md · 单向依赖"],
+      },
+      {
+        type: "context-injection",
+        kind: "skill-invocation",
+        source: "skill-invocation",
+        form: "catalog",
+        producer: "pool-timeout",
+        summary: "技能目录已挂上",
+        details: ["skill pool-timeout"],
       },
       {
         type: "notice",
@@ -243,9 +311,11 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
     [
       {
         type: "context-injection",
-        source: "workspace",
-        form: "agent-ui",
-        summary: "挂上了对话列宽度和过程行距",
+        kind: "cron",
+        source: "cron",
+        form: "snapshot",
+        producer: "nightly",
+        summary: "定时快照：对话列宽度与行距",
         details: ["column 748px", "process gap 4px", "answer gap 12px"],
       },
       {
@@ -302,7 +372,7 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
         type: "tool-call",
         id: "t-read-8",
         toolName: "read",
-        status: "completed",
+        status: "running",
         filePath: "src/lib/session.ts",
         readExcerpt: "acquireTimeoutMillis: 3_000",
       },
@@ -406,6 +476,48 @@ const SKELETON_MESSAGES: AgentThreadMessage[] = [
   ),
 ]
 
+const CHILD_MESSAGES: AgentThreadMessage[] = [
+  {
+    id: "c-in",
+    role: "user",
+    parts: [
+      {
+        type: "context-injection",
+        kind: "agent-message",
+        source: "agent-message",
+        form: "relay",
+        producer: "父会话",
+        senderSessionId: "sess-main",
+        summary: "检索连接池耗尽时的降级策略",
+        details: ["source.kind = agent-message，form = relay"],
+      },
+    ],
+  },
+  assistant(
+    "c-ai",
+    [
+      {
+        type: "reasoning",
+        id: "c-r",
+        status: "done",
+        text: "父会话只把任务递过来。文献和结论留在这条子会话里。",
+      },
+      {
+        type: "tool-call",
+        id: "c-web",
+        toolName: "web_search",
+        status: "completed",
+        webQuery: "pool timeout fail fast",
+        webResults: [
+          { title: "Fail-fast pools", url: "https://example.com/pools", snippet: "acquire timeout" },
+        ],
+      },
+      { type: "text", text: "超时后快速失败，比无限排队更稳。这句话由我自己发回父会话。" },
+    ],
+    { outcome: "worked", durationLabel: "1m 12s", metricsLabel: "1m 12s · 860 Tokens" }
+  ),
+]
+
 export function skeletonCounts(messages: readonly AgentThreadMessage[]) {
   let text = 0
   let reasoning = 0
@@ -425,7 +537,9 @@ export function skeletonCounts(messages: readonly AgentThreadMessage[]) {
 export function DshSkeletonThread() {
   const [detail, setDetail] = React.useState<ThreadDetail>("standard")
   const [diving, setDiving] = React.useState(false)
-  const counts = skeletonCounts(SKELETON_MESSAGES)
+  const [lane, setLane] = React.useState<"parent" | "child">("parent")
+  const messages = lane === "parent" ? SKELETON_MESSAGES : CHILD_MESSAGES
+  const counts = skeletonCounts(messages)
 
   return (
     <div className="flex h-[760px] flex-col gap-2">
@@ -434,6 +548,22 @@ export function DshSkeletonThread() {
           {counts.total} 项 · 文本 {counts.text} · 思维链 {counts.reasoning} · 工具 {counts.tools} · 往来 {counts.exchanges}
         </span>
         <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            size="xs"
+            variant={lane === "parent" ? "secondary" : "outline"}
+            onClick={() => setLane("parent")}
+          >
+            父会话
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant={lane === "child" ? "secondary" : "outline"}
+            onClick={() => setLane("child")}
+          >
+            子会话
+          </Button>
           {(["standard", "detailed", "verbose"] as const).map((mode) => (
             <Button
               key={mode}
@@ -457,7 +587,7 @@ export function DshSkeletonThread() {
       </div>
       <div className="min-h-0 flex-1 overflow-hidden rounded-3xl border bg-background">
         <AgentChatThread
-          messages={SKELETON_MESSAGES}
+          messages={messages}
           detail={detail}
           pendingLabel={diving ? "Deep diving · 0:12" : null}
         />

@@ -41,6 +41,10 @@ export interface AgentTaskStep {
   chips?: AgentTaskChip[]
   /** 检索命中的溯源列表（折叠态渲染为叠放圆标 Stack，展开显示详情链接） */
   sources?: AgentTaskSource[]
+  /** 挂在弧形枝上的真实行。对话流用来放思考行和工具行。 */
+  content?: React.ReactNode
+  /** 这一行还在跑，用莫比乌斯指示。 */
+  running?: boolean
 }
 
 export interface AgentTaskGroup {
@@ -402,24 +406,34 @@ function TaskStepItem({
     >
       <RowConnector first={first} last={last} animate={animate} />
       <div className="py-1 text-xs leading-relaxed text-muted-foreground">
-        <span
-          className={cn(
-            active && animate && "fx-thinking-shimmer motion-reduce:animate-none"
-          )}
-        >
-          {step.label}
-        </span>
-        {step.query && (
+        {step.running ? (
+          <AgentThinking
+            variant="infinity"
+            tone="accent"
+            showTimer={false}
+            shimmer
+            label={step.label || "进行中"}
+            className="text-xs"
+          />
+        ) : step.content ? null : (
+          <span className={cn(active && animate && "fx-thinking-shimmer motion-reduce:animate-none")}>
+            {step.label}
+          </span>
+        )}
+        {step.content ? <div className="min-w-0">{step.content}</div> : null}
+        {!step.content && step.query ? (
           <code className="ml-1.5 rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
             {step.query}
           </code>
-        )}
-        {step.chips?.map((chip, idx) => (
-          <StepInlineChip key={`${chip.label}-${idx}`} chip={chip} />
-        ))}
-        {step.sources && step.sources.length > 0 && (
+        ) : null}
+        {!step.content
+          ? step.chips?.map((chip, idx) => (
+              <StepInlineChip key={`${chip.label}-${idx}`} chip={chip} />
+            ))
+          : null}
+        {step.sources && step.sources.length > 0 ? (
           <SourcesStackBlock sources={step.sources} animate={animate} />
-        )}
+        ) : null}
       </div>
     </motion.li>
   )
