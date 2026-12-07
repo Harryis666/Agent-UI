@@ -77,10 +77,8 @@ import {
   ToolCallCard,
   type ToolCallStatus,
 } from "@/registry/ui/tool-call-card"
-import { ToolCallTree } from "@/registry/ui/tool-call-tree"
 import { CitationBadge } from "@/registry/ui/citation-badge"
 import { TurnDeliverableCard } from "@/registry/ui/deliverable-card"
-import { LiteratureToolCard } from "@/registry/ui/literature-tool-card"
 import { Alert, AlertDescription, AlertTitle } from "@/registry/ui/alert"
 import {
   Attachment,
@@ -230,17 +228,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/registry/ui/tooltip"
-import {
-  Trace,
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceDescription,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/registry/ui/trace"
-
 import type { SingleComponentItem } from "./types"
 
 /* ============================================================================
@@ -1083,36 +1070,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     ),
   },
   {
-    id: "single-literature-tool-card",
-    title: "文献工具调用卡",
-    registryName: "literature-tool-card",
-    category: "agent",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/literature-tool-card.tsx",
-    description: "专为学术检索、MinerU/PDF.js 版面解析与出处审计打造的结构化工具卡，显式披露外部检索源限流降级。",
-    keywords: "literature tool search mineru audit 文献 检索 解析 审计 降级",
-    usageSnippet: `import { LiteratureToolCard } from "@/components/ui/literature-tool-card"
-
-<LiteratureToolCard meta={toolMeta} />`,
-    render: () => (
-      <div className="w-full max-w-[310px]">
-        <LiteratureToolCard
-          meta={{
-            variant: "search",
-            toolName: "werden_lit_search",
-            title: "检索乘波体前缘气动热文献",
-            status: "completed",
-            duration: "2.1s",
-            totalHits: 12,
-            sourcesChecked: ["OpenAlex", "arXiv"],
-            degraded: true,
-            degradedReason: "Semantic Scholar 429 限流，已降级联合去重。",
-          }}
-        />
-      </div>
-    ),
-  },
-  {
     id: "single-token-input",
     title: "Token Input",
     registryName: "token-input",
@@ -1444,8 +1401,10 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     usageSnippet: `import { AgentTaskList } from "@/components/motion/text/agent-task-list"
 
 <AgentTaskList
-  collapseOnComplete="all"
-  tasks={[{ runningTitle: "正在扫描…", title: "已完成检索", steps: [{ label: "读取配置" }] }]}
+  revealed={3}
+  run={false}
+  workingLabel={false}
+  tasks={[{ title: "思考、读取文件", steps: [{ label: "先确认连接池没有获取超时" }] }]}
 />`,
     render: () => <AgentTaskListMicro />,
   },
@@ -1456,7 +1415,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/tool-call-card.tsx",
-    description: "24px 工具行。读取是行号代码面，编辑是 diff，命令和 job 是终端，通用工具是 IN/OUT 卡。",
+    description: "24px 工具行。读取、搜索、命令、编辑、网页、文献和后台任务各有展开。嵌套由 tool-call-tree 承担，不另做一套卡片。",
     keywords: "tool-call diff terminal approval mcp 工具调用 审批 终端 差异",
     usageSnippet: `import { ToolCallCard } from "@/components/ui/tool-call-card"
 
@@ -1467,90 +1426,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
   terminalOutput="8 passed"
 />`,
     render: () => <ToolCallCardMicro />,
-  },
-  {
-    id: "single-tool-call-tree",
-    title: "按工具名分发的调用树",
-    registryName: "tool-call-tree",
-    category: "agent",
-    sourceOrigin: "custom-fx",
-    sourcePath: "registry-web/registry/ui/tool-call-tree.tsx",
-    description: "按线上工具名分发。网页搜索展开是网站列表，编辑是 diff，job 是终端回执，未登记名字走 IN/OUT。",
-    keywords: "tool call tree read grep bash edit web_search ask_user_question 工具 分发",
-    usageSnippet: `import { ToolCallTree } from "@/components/ui/tool-call-tree"
-
-<ToolCallTree calls={[{ id: "1", toolName: "read", status: "completed", filePath: "src/lib/session.ts" }]} />`,
-    render: () => (
-      <ToolCallTree
-        className="w-full max-w-full"
-        calls={[
-          {
-            id: "read",
-            toolName: "read",
-            status: "completed",
-            title: "读取 session.ts",
-            filePath: "src/lib/session.ts",
-            startLine: 16,
-            readEndLine: 20,
-            readExcerpt: "max: 20",
-          },
-          {
-            id: "grep",
-            toolName: "grep",
-            status: "completed",
-            searchQuery: "acquireTimeoutMillis",
-            searchHits: [{ path: "src/lib/session.ts", line: 18, snippet: "idleTimeoutMillis" }],
-          },
-          {
-            id: "bash",
-            toolName: "bash",
-            status: "completed",
-            command: "pnpm test",
-            exitCode: 0,
-            terminalOutput: "8 passed",
-            children: [
-              {
-                id: "edit",
-                toolName: "edit",
-                status: "completed",
-                filePath: "src/lib/session.ts",
-                diffLines: [
-                  { text: "  idleTimeoutMillis: 30_000,", variant: "removed" },
-                  { text: "  acquireTimeoutMillis: 3_000,", variant: "added" },
-                ],
-              },
-            ],
-          },
-          {
-            id: "web",
-            toolName: "web_search",
-            status: "completed",
-            webQuery: "pool timeout",
-            webResults: [{ title: "Tarn.js", url: "https://github.com/vincit/tarn.js", snippet: "acquire timeout" }],
-          },
-          {
-            id: "ask",
-            toolName: "ask_user_question",
-            status: "completed",
-            questions: [{ prompt: "超时设为多少？", options: ["1 秒", "3 秒"], answer: "3 秒" }],
-          },
-          {
-            id: "generic",
-            toolName: "lint_repo",
-            status: "completed",
-            input: { target: "src" },
-            output: { ok: true },
-          },
-          {
-            id: "job",
-            toolName: "job_output",
-            status: "completed",
-            command: "job session-pool",
-            terminalOutput: "8 passed",
-          },
-        ]}
-      />
-    ),
   },
   {
     id: "single-turn-rail",
@@ -1785,49 +1660,6 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
 
 <AgentThinking variant="wave" tone="accent" label="正在规划子任务图" />`,
     render: () => <AgentThinkingMicro />,
-  },
-  {
-    id: "single-trace",
-    title: "思考链折叠树",
-    registryName: "trace",
-    category: "agent",
-    sourceOrigin: "official-v4",
-    sourcePath: "registry-web/registry/ui/trace.tsx",
-    description: "展示智能体多步推理链路、工具状态与耗时折叠明细。",
-    keywords: "trace reasoning chain steps agent 思考链 推理 折叠 官方",
-    usageSnippet: `import { Trace, TraceLine, TraceIcon, TraceTitle, TraceDescription } from "@/components/ui/trace"
-
-<Trace>
-  <TraceLine status="running">
-    <TraceTitle>正在执行静态门禁扫描…</TraceTitle>
-  </TraceLine>
-</Trace>`,
-    render: () => (
-      <div className="w-full max-w-[260px] rounded-2xl border bg-background p-3">
-        <Trace>
-          <TraceCollapsible defaultOpen>
-            <TraceCollapsibleTrigger>
-              <TraceLine>
-                <TraceIcon>
-                  <CheckCircle2Icon className="text-success" />
-                </TraceIcon>
-                <TraceTitle className="text-xs">检索规范索引</TraceTitle>
-                <TraceDescription className="tabular-nums">0.8s</TraceDescription>
-              </TraceLine>
-            </TraceCollapsibleTrigger>
-            <TraceCollapsibleContent className="text-[11px]">
-              匹配 3 条 Token 兼容规则
-            </TraceCollapsibleContent>
-          </TraceCollapsible>
-          <TraceLine status="running">
-            <TraceIcon>
-              <Spinner className="size-3.5" />
-            </TraceIcon>
-            <TraceTitle className="text-xs">正在生成 AST 补丁…</TraceTitle>
-          </TraceLine>
-        </Trace>
-      </div>
-    ),
   },
   {
     id: "single-alert",

@@ -1267,27 +1267,6 @@
       ]
     },
     {
-      "name": "literature-tool-card",
-      "type": "registry:ui",
-      "title": "literature-tool-card",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "button",
-        "collapsible",
-        "spinner",
-        "tool-call-card",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/literature-tool-card.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "markdown-view",
       "type": "registry:ui",
       "title": "markdown-view",
@@ -2104,24 +2083,6 @@
       ]
     },
     {
-      "name": "trace",
-      "type": "registry:ui",
-      "title": "trace",
-      "dependencies": [
-        "lucide-react"
-      ],
-      "registryDependencies": [
-        "collapsible",
-        "utils"
-      ],
-      "files": [
-        {
-          "path": "registry/ui/trace.tsx",
-          "type": "registry:ui"
-        }
-      ]
-    },
-    {
       "name": "tree-view",
       "type": "registry:ui",
       "title": "tree-view",
@@ -2364,7 +2325,6 @@
         "collapsible",
         "deliverable-card",
         "fx-agent-task-list",
-        "literature-tool-card",
         "markdown-view",
         "marker",
         "message",

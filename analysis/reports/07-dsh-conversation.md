@@ -289,7 +289,7 @@ flowchart TD
 
 对话核心另有这些原语：`turn-rail`、`thread-notice`、`queue-dock`、`todo-strip`、`approval-panel`、`question-panel`。转录和输入舱直接组合它们。
 
-本库另有研究向卡片，官方这条对话流里没有同名表面：`literature-tool-card`、`citation-badge`。它们留在研究工作台，不记成官方缺口。
+文献检索、阅读和审计走 `tool-call-card` 的文献行。`citation-badge` 留在研究工作台，不记成官方缺口。
 
 ### 8.2 只有局部
 
