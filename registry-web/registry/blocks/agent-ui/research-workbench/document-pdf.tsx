@@ -11,7 +11,8 @@ import { cn } from "@/registry/lib/utils"
  */
 async function loadPdfjs() {
   const pdfjs = await import("pdfjs-dist")
-  const base = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "")
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+  const base = (env?.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "")
   pdfjs.GlobalWorkerOptions.workerSrc = `${base}/pdf.worker.min.mjs`
   return pdfjs
 }

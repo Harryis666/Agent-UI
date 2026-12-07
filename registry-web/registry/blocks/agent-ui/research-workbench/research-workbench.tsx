@@ -353,7 +353,7 @@ export function ResearchWorkbench({
 
   const detailSlice = React.useRef({ open: detailOpen, tabs: detailTabs, activeTabId: activeDetailTabId })
   detailSlice.current = { open: detailOpen, tabs: detailTabs, activeTabId: activeDetailTabId }
-  const sessionMemory = React.useRef<Record<string, { open: boolean; tabs: ResearchDetailTab[]; activeTabId?: string }>>({})
+  const sessionMemory = React.useRef<Record<string, { open: boolean; tabs: ResearchDetailTab[]; activeTabId?: string | undefined }>>({})
   const sessionSeen = React.useRef(sessionId)
   const [revealNonce, setRevealNonce] = React.useState(0)
   React.useEffect(() => {

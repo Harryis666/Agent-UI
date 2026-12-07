@@ -261,12 +261,12 @@ export function DocumentPreview({
         {loading && text.length === 0 && bytes === undefined ? (
           <p className="p-4 text-sm text-muted-foreground">正在读取…</p>
         ) : null}
-        {active === "markdown" ? <MarkdownBody source={text} wrap={wrap} line={line} nav={nav} /> : null}
+        {active === "markdown" ? <MarkdownBody source={text} wrap={wrap} {...(line !== undefined ? { line } : {})} nav={nav} /> : null}
         {active === "code" || active === "text" ? (
           <CodeBody
             source={text}
             wrap={wrap}
-            line={line}
+            {...(line !== undefined ? { line } : {})}
             nav={nav}
             numbered={active === "code" || active === "text"}
             colored={active === "code" && keywordLanguage(name) === "code"}
@@ -279,12 +279,17 @@ export function DocumentPreview({
             name={name}
             bytes={bytes.data}
             mediaType={mediaTypeFor(name)}
-            onTransfer={onTransferFile ? () => onTransferFile({
-              address,
-              name,
-              bytes: bytes.data,
-              mediaType: mediaTypeFor(name),
-            }) : undefined}
+            {...(onTransferFile
+              ? {
+                  onTransfer: () =>
+                    onTransferFile({
+                      address,
+                      name,
+                      bytes: bytes.data,
+                      mediaType: mediaTypeFor(name),
+                    }),
+                }
+              : {})}
           />
         ) : null}
         {active === "pdf" && bytes !== undefined ? (
@@ -306,7 +311,7 @@ export function DocumentPreview({
             title={name}
             {...(fileExtension(name) === "csv" || fileExtension(name) === "tsv"
               ? { text, delimiter: fileExtension(name) === "tsv" ? "\t" as const : "," as const }
-              : { bytes: bytes?.data, legacy: fileExtension(name) === "xls" })}
+              : { ...(bytes?.data !== undefined ? { bytes: bytes.data } : {}), legacy: fileExtension(name) === "xls" })}
             {...(onOpenExternal ? { onOpenExternal: () => onOpenExternal(address) } : {})}
           />
         ) : null}

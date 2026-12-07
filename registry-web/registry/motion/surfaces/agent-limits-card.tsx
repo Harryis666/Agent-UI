@@ -203,7 +203,7 @@ export function AgentLimitsCard({
               <div
                 key={s.label}
                 className="h-full shrink-0 transition-[width] duration-500 ease-out motion-reduce:transition-none"
-                style={{ width: `${share(s.tokens)}%`, backgroundColor: tones[i].color }}
+                style={{ width: `${share(s.tokens)}%`, backgroundColor: tones[i]?.color ?? "var(--chart-1)" }}
                 title={`${s.label} · ${formatTokens(s.tokens)}`}
               />
             ),
@@ -228,7 +228,7 @@ export function AgentLimitsCard({
                       style={{
                         backgroundColor: s.deferred
                           ? "var(--muted-foreground)"
-                          : tones[i].color,
+                          : (tones[i]?.color ?? "var(--chart-1)"),
                       }}
                     />
                     <span className="min-w-0 flex-1 truncate text-sm text-foreground">{s.label}</span>

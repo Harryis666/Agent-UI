@@ -60,12 +60,6 @@ import { ScrollArea } from "@/registry/ui/scroll-area"
 import { Separator } from "@/registry/ui/separator"
 import { Slider } from "@/registry/ui/slider"
 import { Switch } from "@/registry/ui/switch"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/registry/ui/tooltip"
 
 /* ============================================================================
  * 0. 类型契约与默认数据集（纯数据驱动，外部业务可完全覆盖）
