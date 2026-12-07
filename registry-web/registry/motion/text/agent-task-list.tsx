@@ -41,6 +41,10 @@ export interface AgentTaskStep {
   chips?: AgentTaskChip[]
   /** 检索命中的溯源列表（折叠态渲染为叠放圆标 Stack，展开显示详情链接） */
   sources?: AgentTaskSource[]
+  /** 挂在弧形枝上的真实行。对话流用来放思考行和工具行。 */
+  content?: React.ReactNode
+  /** 这一行还在跑，用莫比乌斯指示。 */
+  running?: boolean
 }
 
 export interface AgentTaskGroup {
@@ -50,6 +54,13 @@ export interface AgentTaskGroup {
   runningTitle?: string
   icon?: React.ComponentType<{ className?: string }>
   steps: AgentTaskStep[]
+  /**
+   * 组头下面的真实内容。有它时不再渲染 steps 文案，
+   * 对话流用来放思考行和工具行。
+   */
+  content?: React.ReactNode
+  /** 组头保持流式光泽。内容组用它表示这一组还在长。 */
+  active?: boolean
 }
 
 export interface AgentTaskListProps {
@@ -395,24 +406,34 @@ function TaskStepItem({
     >
       <RowConnector first={first} last={last} animate={animate} />
       <div className="py-1 text-xs leading-relaxed text-muted-foreground">
-        <span
-          className={cn(
-            active && animate && "fx-thinking-shimmer motion-reduce:animate-none"
-          )}
-        >
-          {step.label}
-        </span>
-        {step.query && (
+        {step.running && !step.content ? (
+          <AgentThinking
+            variant="infinity"
+            tone="accent"
+            showTimer={false}
+            shimmer
+            label={step.label || "进行中"}
+            className="text-xs"
+          />
+        ) : step.content || !step.label ? null : (
+          <span className={cn(active && animate && "fx-thinking-shimmer motion-reduce:animate-none")}>
+            {step.label}
+          </span>
+        )}
+        {step.content ? <div className="min-w-0">{step.content}</div> : null}
+        {!step.content && step.query ? (
           <code className="ml-1.5 rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
             {step.query}
           </code>
-        )}
-        {step.chips?.map((chip, idx) => (
-          <StepInlineChip key={`${chip.label}-${idx}`} chip={chip} />
-        ))}
-        {step.sources && step.sources.length > 0 && (
+        ) : null}
+        {!step.content
+          ? step.chips?.map((chip, idx) => (
+              <StepInlineChip key={`${chip.label}-${idx}`} chip={chip} />
+            ))
+          : null}
+        {step.sources && step.sources.length > 0 ? (
           <SourcesStackBlock sources={step.sources} animate={animate} />
-        )}
+        ) : null}
       </div>
     </motion.li>
   )
@@ -452,6 +473,7 @@ function TaskGroupSection({
 
   const done = revealed >= endIndex
   const Icon = task.icon
+  const custom = task.content != null
 
   const autoCollapsed =
     forceCollapsed ||
@@ -460,7 +482,11 @@ function TaskGroupSection({
       : collapseOnComplete && done)
 
   const open = manualOpen ?? !autoCollapsed
-  const headerLabel = done ? task.title : (task.runningTitle ?? task.title)
+  const headerLabel = custom
+    ? task.title
+    : done
+      ? task.title
+      : (task.runningTitle ?? task.title)
 
   return (
     <motion.section
@@ -480,7 +506,7 @@ function TaskGroupSection({
           <Icon
             className={cn(
               "size-4 shrink-0",
-              done ? "text-success" : "text-glow"
+              custom ? "text-foreground" : done ? "text-success" : "text-glow"
             )}
           />
         ) : (
@@ -495,15 +521,17 @@ function TaskGroupSection({
         <span className="min-w-0 flex-1">
           <TaskHeaderTitle
             label={headerLabel}
-            running={!done}
+            running={custom ? Boolean(task.active) : !done}
             animate={animate}
           />
         </span>
 
-        <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
-          {Math.min(Math.max(0, revealed - headIndex - 1), task.steps.length)}/
-          {task.steps.length}
-        </span>
+        {custom ? null : (
+          <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+            {Math.min(Math.max(0, revealed - headIndex - 1), task.steps.length)}/
+            {task.steps.length}
+          </span>
+        )}
 
         <ChevronDownIcon
           aria-hidden
@@ -522,25 +550,29 @@ function TaskGroupSection({
         }}
         className="overflow-hidden"
       >
-        <ul aria-live="polite" className="mt-0.5 ml-3 flex flex-col">
-          {task.steps.map((step, stepIndex) => {
-            const unit = headIndex + 1 + stepIndex
-            if (revealed <= unit) return null
-            const lastShown =
-              stepIndex ===
-              Math.min(revealed - headIndex - 2, task.steps.length - 1)
-            return (
-              <TaskStepItem
-                key={`${step.label}-${stepIndex}`}
-                step={step}
-                active={animate && revealed === unit + 1 && revealed < total}
-                first={stepIndex === 0}
-                last={lastShown}
-                animate={animate}
-              />
-            )
-          })}
-        </ul>
+        {custom ? (
+          <div className="mt-0.5 ml-3 flex flex-col gap-1">{task.content}</div>
+        ) : (
+          <ul aria-live="polite" className="mt-0.5 ml-3 flex flex-col">
+            {task.steps.map((step, stepIndex) => {
+              const unit = headIndex + 1 + stepIndex
+              if (revealed <= unit) return null
+              const lastShown =
+                stepIndex ===
+                Math.min(revealed - headIndex - 2, task.steps.length - 1)
+              return (
+                <TaskStepItem
+                  key={`${step.label}-${stepIndex}`}
+                  step={step}
+                  active={animate && revealed === unit + 1 && revealed < total}
+                  first={stepIndex === 0}
+                  last={lastShown}
+                  animate={animate}
+                />
+              )
+            })}
+          </ul>
+        )}
       </motion.div>
     </motion.section>
   )

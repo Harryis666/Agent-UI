@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "approval-panel",
+  "title": "approval-panel",
+  "dependencies": [],
+  "registryDependencies": [
+    "button",
+    "utils"
+  ],
+  "files": [
+    {
+      "path": "registry/ui/approval-panel.tsx",
+      "content": "\"use client\"\n\nimport { cn } from \"@/registry/lib/utils\"\nimport { Button } from \"@/registry/ui/button\"\n\nexport type ApprovalDecision = \"allow-once\" | \"allow-session\" | \"deny\"\n\nexport interface ApprovalPanelProps {\n  title: string\n  summary: string\n  detail?: string\n  /** 顶栏短句，默认「等待批准」。 */\n  waitingLabel?: string\n  onDecision?: (decision: ApprovalDecision) => void\n  className?: string\n}\n\nexport function ApprovalPanel({\n  title,\n  summary,\n  detail,\n  waitingLabel = \"等待批准\",\n  onDecision,\n  className,\n}: ApprovalPanelProps) {\n  return (\n    <section\n      data-slot=\"approval-panel\"\n      aria-label={title}\n      className={cn(\n        \"w-full overflow-hidden rounded-xl border border-warning/40 bg-card text-card-foreground shadow-md [--composer-text-max-height:336px]\",\n        className\n      )}\n    >\n      <div className=\"flex items-center gap-2 bg-warning/15 px-4 py-2.5 text-[13px] leading-[18px] text-warning\">\n        <span aria-hidden className=\"size-1.5 shrink-0 rounded-full bg-warning\" />\n        {waitingLabel}\n      </div>\n      <div className=\"flex max-h-(--composer-text-max-height) flex-col gap-1.5 overflow-y-auto px-4 pt-3\">\n        <div className=\"text-[15px] font-medium leading-6 text-foreground\">{title}</div>\n        <p className=\"text-[13px] leading-5 text-muted-foreground\">{summary}</p>\n        {detail ? (\n          <p className=\"font-mono text-[13px] leading-5 break-all text-muted-foreground\">{detail}</p>\n        ) : null}\n      </div>\n      <div className=\"flex flex-wrap justify-end gap-2 px-4 py-3.5\">\n        <Button type=\"button\" variant=\"outline\" size=\"sm\" onClick={() => onDecision?.(\"deny\")}>\n          拒绝\n        </Button>\n        <Button type=\"button\" variant=\"outline\" size=\"sm\" onClick={() => onDecision?.(\"allow-once\")}>\n          允许一次\n        </Button>\n        <Button type=\"button\" size=\"sm\" onClick={() => onDecision?.(\"allow-session\")}>\n          本会话始终允许\n        </Button>\n      </div>\n    </section>\n  )\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

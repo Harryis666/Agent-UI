@@ -2,13 +2,12 @@
 
 import * as React from "react"
 import { TeamHubDemo } from "./team-hub-demo"
-import { ImportDemo } from "./import-demo"
 
 import {
   AgentChatThread,
   type AgentThreadMessage,
   type CitationAnchorItem,
-  type SubagentDispatchItem,
+  type AgentChildSession,
   type TurnDeliverableItem,
 } from "@/registry/blocks/agent-ui/agent-chat-thread"
 import { ComposerPanel } from "@/registry/blocks/agent-ui/composer-panel"
@@ -212,23 +211,18 @@ const SUPERVISOR_MESSAGES: AgentThreadMessage[] = [
         text: "该问题同时涉及气动热峰值下降幅度与升阻比损失比例。不同论文对前缘钝化半径 R 的无量纲基准不同，先派发「文献情报」分身拉取原文第 4 页与第 7 页定量表格，通过出处审计后再汇总。",
       },
       {
-        type: "subagent-dispatch",
+        type: "tool-call",
         id: "dispatch-lit-1",
-        item: {
-          dispatchId: "disp-lit-01",
+        toolName: "subagent",
+        status: "completed",
+        title: "文献情报",
+        command: "subagent preset=werden-literature task=heat-flux",
+        output: "sess-literature-01",
+        childSession: {
           parentSessionId: "sess-supervisor",
           childSessionId: "sess-literature-01",
           agentName: "文献情报",
-          presetId: "werden-literature@v4",
           nodeTitle: "乘波体前缘热流文献调研",
-          task: "检索 Ma 6–7 乘波体前缘钝化半径对驻点热流与升阻比影响的定量实验/CFD 数据，定位原文页码并执行出处审计。",
-          summary:
-            "已筛查 12 篇候选论文，精读 2 篇本地全文并定位页级/块级锚点；1 篇外文新刊仅获取摘要已显式标黄。",
-          status: "completed",
-          tone: 2,
-          duration: "14.2s",
-          tokens: 6840,
-          verifiedCitations: 2,
         },
       },
       {
@@ -269,78 +263,48 @@ const LITERATURE_CHILD_MESSAGES: AgentThreadMessage[] = [
     citations: DEMO_CITATIONS,
     parts: [
       {
-        type: "literature-tool",
+        type: "tool-call",
         id: "lit-search-1",
+        toolName: "literature_search",
+        status: "completed",
         defaultOpen: true,
-        meta: {
-          variant: "search",
-          toolName: "werden_lit_search",
-          title: "多源学术检索：waverider blunted leading edge aerothermal L/D",
-          status: "completed",
-          duration: "2.1s",
-          query: "waverider blunted leading edge heat flux lift-to-drag ratio",
-          totalHits: 12,
-          sourcesChecked: ["OpenAlex", "Crossref", "arXiv"],
-          degraded: true,
-          degradedReason:
-            "Semantic Scholar 匿名配额触发 429 限流，已自动降级为 OpenAlex + Crossref + arXiv 联合去重，未伪造缺失源结果。",
-          hits: [
-            {
-              paperId: "anderson-2024",
-              title: "Waverider leading-edge heating and L/D trade-off",
-              year: 2024,
-              venue: "Journal of Spacecraft and Rockets",
-              hasPdf: true,
-              citationCount: 19,
-            },
-            {
-              paperId: "chen-2023",
-              title: "Non-uniform bluntness optimization for hypersonic waveriders",
-              year: 2023,
-              venue: "Aerospace Science and Technology",
-              hasPdf: true,
-              citationCount: 34,
-            },
-            {
-              paperId: "santos-2025",
-              title: "Active transpiration cooling on blunted hypersonic intakes",
-              year: 2025,
-              venue: "AIAA SciTech Forum",
-              hasPdf: false,
-              citationCount: 3,
-            },
-          ],
-        },
+        searchQuery: "waverider blunted leading edge heat flux lift-to-drag ratio",
+        literatureNote:
+          "Semantic Scholar 匿名配额触发 429 限流，已改用 OpenAlex、Crossref 与 arXiv 去重。",
+        literatureHits: [
+          {
+            paperId: "anderson-2024",
+            title: "Waverider leading-edge heating and L/D trade-off",
+            detail: "2024 · JSR",
+          },
+          {
+            paperId: "chen-2023",
+            title: "Non-uniform bluntness optimization for hypersonic waveriders",
+            detail: "2023 · AST",
+          },
+          {
+            paperId: "santos-2025",
+            title: "Active transpiration cooling on blunted hypersonic intakes",
+            detail: "2025 · AIAA",
+          },
+        ],
       },
       {
-        type: "literature-tool",
+        type: "tool-call",
         id: "lit-parse-1",
-        meta: {
-          variant: "parse",
-          toolName: "werden_paper_parse",
-          title: "精排解析本地 PDF：Anderson_2024_JSR.pdf",
-          status: "completed",
-          duration: "6.8s",
-          paperTitle: "Waverider leading-edge heating and L/D trade-off",
-          parseEngine: "mineru",
-          pageRange: "P.1 – P.12",
-          anchorCount: 38,
-          passagePreview:
-            "Table 2 (Page 4): R = 0.5 mm → q_w = 2.05 MW/m², L/D = 4.82; R = 2.0 mm → q_w = 1.21 MW/m² (-41%), L/D = 4.39 (-8.9%).",
-        },
+        toolName: "literature_read",
+        status: "completed",
+        title: "Anderson_2024_JSR.pdf",
+        literatureNote:
+          "P.4 Table 2：R = 0.5 mm 时热流 2.05 MW/m²、升阻比 4.82；R = 2.0 mm 时热流降 41%，升阻比降 8.9%。",
       },
       {
-        type: "literature-tool",
+        type: "tool-call",
         id: "lit-audit-1",
-        meta: {
-          variant: "audit",
-          toolName: "werden_evidence_audit",
-          title: "写入综述前执行出处完整性审计",
-          status: "completed",
-          duration: "0.4s",
-          checkedClaims: 3,
-          passedClaims: 3,
-        },
+        toolName: "literature_audit",
+        status: "completed",
+        title: "3/3 通过",
+        literatureNote: "写入综述前核验了 3 条出处，全部通过。",
       },
       {
         type: "tool-call",
@@ -449,13 +413,13 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     openTab(line !== undefined ? focusPaperTab(target, line) : target)
   }
 
-  function handleOpenSubagentSession(dispatch: SubagentDispatchItem) {
+  function handleOpenSubagentSession(session: AgentChildSession) {
     setActiveTopicId((current) => current ?? topics[0]?.id)
     setActiveAgentId("werden-literature")
     setLineage({
-      parentSessionId: dispatch.parentSessionId,
+      parentSessionId: session.parentSessionId,
       parentLabel: "小准 · 课题总控",
-      currentLabel: `${dispatch.agentName} · ${dispatch.nodeTitle ?? "子会话"}`,
+      currentLabel: `${session.agentName} · ${session.nodeTitle ?? "子会话"}`,
     })
     setSessionId(LITERATURE_SESSION)
     setScreen("stream")
@@ -612,7 +576,6 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     <ResearchWorkbench
       renderAgentHub={(view) => <TeamHubDemo activeView={view} hideHeader />}
       agentHubCount={5}
-      catalogImport={<ImportDemo />}
       {...(className !== undefined ? { className } : {})}
       demo
       screen={screen}
@@ -638,6 +601,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       onTopicChange={setActiveTopicId}
       composer={
         <ComposerPanel
+          conversation
           value={draft}
           onValueChange={setDraft}
           status={status}

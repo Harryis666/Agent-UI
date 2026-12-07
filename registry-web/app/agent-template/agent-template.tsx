@@ -381,6 +381,7 @@ export function AgentTemplate({ className }: { className?: string }) {
 
   const composer = (
     <ComposerPanel
+      conversation={conversationTitle !== null}
       value={draft}
       onValueChange={setDraft}
       status={status}
