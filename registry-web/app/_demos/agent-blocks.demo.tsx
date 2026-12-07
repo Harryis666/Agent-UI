@@ -1,12 +1,6 @@
 "use client"
 
 import * as React from "react"
-import {
-  AlertTriangleIcon,
-  CheckCircle2Icon,
-  GitBranchIcon,
-  ShieldAlertIcon,
-} from "lucide-react"
 
 import { AgentTemplate } from "@/app/agent-template/agent-template"
 import {
@@ -16,16 +10,12 @@ import {
   type AuthMode,
 } from "@/registry/blocks/agent-ui/auth-card"
 import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
-import { ImportDemo } from "@/app/research-workbench/import-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
 import { TexVisualEditor } from "@/registry/blocks/agent-ui/tex-visual-editor"
-import { AiStart } from "@/registry/blocks/agent-ui/screens/ai-start"
 import { CreateCardSchemes } from "@/registry/blocks/agent-ui/screens/create-card-schemes"
-import { RecordPage } from "@/registry/blocks/agent-ui/screens/record-page"
 import { SettingsModal } from "@/registry/blocks/agent-ui/screens/settings-modal"
 import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showcase"
 import { UploadDocuments } from "@/registry/blocks/agent-ui/screens/upload-documents"
-import { WorkflowCanvas } from "@/registry/blocks/agent-ui/screens/workflow-canvas"
 import { DshSkeletonThread } from "@/app/_demos/dsh-skeleton-thread"
 import { ApprovalPanel } from "@/registry/ui/approval-panel"
 import { PlanReviewPanel } from "@/registry/ui/plan-review-panel"
@@ -48,34 +38,6 @@ import {
 import { type QueueDockItem } from "@/registry/ui/queue-dock"
 import { type TodoStripItem } from "@/registry/ui/todo-strip"
 import { Button } from "@/registry/ui/button"
-import {
-  CodeBlock,
-  CodeBlockActions,
-  CodeBlockContent,
-  CodeBlockCopyButton,
-  CodeBlockHeader,
-  CodeBlockLine,
-  CodeBlockTitle,
-} from "@/registry/ui/code-block"
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemMedia,
-  ItemTitle,
-} from "@/registry/ui/item"
-import { Spinner } from "@/registry/ui/spinner"
-import {
-  Trace,
-  TraceCollapsible,
-  TraceCollapsibleContent,
-  TraceCollapsibleTrigger,
-  TraceDescription,
-  TraceIcon,
-  TraceLine,
-  TraceTitle,
-} from "@/registry/ui/trace"
 
 import type { ShowcaseEntry } from "./types"
 
@@ -333,113 +295,6 @@ function AgentCreatorInteractive() {
   )
 }
 
-function TraceApprovalDiffInteractive() {
-  const [decision, setDecision] = React.useState<
-    "pending" | "approved" | "rejected"
-  >("pending")
-
-  return (
-    <div className="grid grid-cols-1 gap-4 @2xl/main:grid-cols-2">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border bg-background p-4">
-        <Trace>
-          <TraceCollapsible defaultOpen>
-            <TraceCollapsibleTrigger>
-              <TraceLine>
-                <TraceIcon>
-                  <CheckCircle2Icon className="text-success" />
-                </TraceIcon>
-                <TraceTitle>已完成 3 个知识源交叉验证</TraceTitle>
-                <TraceDescription className="tabular-nums">1.6s</TraceDescription>
-              </TraceLine>
-            </TraceCollapsibleTrigger>
-            <TraceCollapsibleContent className="flex flex-col gap-1.5">
-              <div>1. 检索本地 AGENTS.md 架构红线约束</div>
-              <div>2. 核验 registry.json Schema 字段兼容性</div>
-              <div>3. 生成零硬编码 OKLCH 适配代码补丁</div>
-            </TraceCollapsibleContent>
-          </TraceCollapsible>
-
-          <TraceLine status={decision === "pending" ? "running" : undefined}>
-            <TraceIcon>
-              {decision === "pending" ? (
-                <Spinner className="size-3.5" />
-              ) : decision === "approved" ? (
-                <CheckCircle2Icon className="text-success" />
-              ) : (
-                <AlertTriangleIcon className="text-warning" />
-              )}
-            </TraceIcon>
-            <TraceTitle>
-              {decision === "pending"
-                ? "等待用户审批写入补丁文件…"
-                : decision === "approved"
-                  ? "已放行并完成注册表编译"
-                  : "已拒绝写入，保留原始工作区状态"}
-            </TraceTitle>
-          </TraceLine>
-        </Trace>
-
-        <Item
-          variant="outline"
-          size="sm"
-          className="border-warning/35 bg-warning/8"
-        >
-          <ItemMedia variant="icon">
-            <ShieldAlertIcon className="text-warning" />
-          </ItemMedia>
-          <ItemContent>
-            <ItemTitle className="text-xs">工具执行安全审批</ItemTitle>
-            <ItemDescription className="font-mono text-[11px]">
-              pnpm --dir registry-web registry:build
-            </ItemDescription>
-          </ItemContent>
-          <ItemActions>
-            {decision === "pending" ? (
-              <>
-                <Button variant="outline" size="xs" onClick={() => setDecision("rejected")}>
-                  拒绝
-                </Button>
-                <Button size="xs" onClick={() => setDecision("approved")}>
-                  允许执行
-                </Button>
-              </>
-            ) : (
-              <Button variant="ghost" size="xs" onClick={() => setDecision("pending")}>
-                重置状态
-              </Button>
-            )}
-          </ItemActions>
-        </Item>
-      </div>
-
-      <CodeBlock size="sm">
-        <CodeBlockHeader>
-          <CodeBlockTitle>
-            <GitBranchIcon />
-            registry/themes/patch.diff
-          </CodeBlockTitle>
-          <CodeBlockActions>
-            <CodeBlockCopyButton value="--glow: oklch(0.585 0.233 277);" />
-          </CodeBlockActions>
-        </CodeBlockHeader>
-        <CodeBlockContent lineNumbers startLine={12}>
-          <CodeBlockLine>export const tokenConfig = &#123;</CodeBlockLine>
-          <CodeBlockLine variant="removed">
-            {"  glow: 'rgba(120, 80, 255, 0.4)',"}
-          </CodeBlockLine>
-          <CodeBlockLine variant="added">
-            {"  glow: 'color-mix(in oklab, var(--glow) 16%, transparent)',"}
-          </CodeBlockLine>
-          <CodeBlockLine variant="highlighted">
-            {"  tabularNums: true,"}
-          </CodeBlockLine>
-          <CodeBlockLine>&#125;</CodeBlockLine>
-        </CodeBlockContent>
-      </CodeBlock>
-    </div>
-  )
-}
-
 const SCREEN_ENTRIES: ShowcaseEntry[] = [
   {
     id: "block-create-card-schemes",
@@ -460,22 +315,6 @@ const SCREEN_ENTRIES: ShowcaseEntry[] = [
     render: () => <CreateCardSchemes />,
   },
   {
-    id: "block-record-page",
-    group: "L2 · 工作台屏幕",
-    navTitle: "记录页",
-    title: "记录页 (Record Page)",
-    badge: "屏幕",
-    sourceOrigin: "custom-block",
-    registryName: "block-record-page",
-    sourcePath: "registry-web/registry/blocks/agent-ui/screens/record-page.tsx",
-    description: "左侧档案可拖拽变宽，右侧用标签切换概览、笔记和文件。",
-    keywords: "record page profile aside tabs 记录 档案 客户",
-    usageSnippet: `import { RecordPage } from "@/components/blocks/agent-ui/screens/record-page"
-
-<RecordPage title="北岸实验室" />`,
-    render: () => <RecordPage />,
-  },
-  {
     id: "block-settings-modal",
     group: "L2 · 工作台屏幕",
     navTitle: "设置",
@@ -490,38 +329,6 @@ const SCREEN_ENTRIES: ShowcaseEntry[] = [
 
 <SettingsModal embedded />`,
     render: () => <SettingsModal embedded />,
-  },
-  {
-    id: "block-workflow-canvas",
-    group: "L2 · 工作台屏幕",
-    navTitle: "工作流",
-    title: "工作流列表与画布 (Workflow)",
-    badge: "屏幕",
-    sourceOrigin: "custom-block",
-    registryName: "block-workflow-canvas",
-    sourcePath: "registry-web/registry/blocks/agent-ui/screens/workflow-canvas.tsx",
-    description: "同一块里切换列表和画布。列表可暂停，画布点选节点，现在运行会按顺序点亮。",
-    keywords: "workflow list canvas nodes run 工作流 列表 画布",
-    usageSnippet: `import { WorkflowCanvas } from "@/components/blocks/agent-ui/screens/workflow-canvas"
-
-<WorkflowCanvas name="路由新线索" />`,
-    render: () => <WorkflowCanvas />,
-  },
-  {
-    id: "block-ai-start",
-    group: "L2 · 工作台屏幕",
-    navTitle: "AI 起步",
-    title: "AI 起步 (AI Start)",
-    badge: "屏幕",
-    sourceOrigin: "custom-block",
-    registryName: "block-ai-start",
-    sourcePath: "registry-web/registry/blocks/agent-ui/screens/ai-start.tsx",
-    description: "用一句话或一张模板开始，步骤会逐条打勾。减弱动效时一次显示完。",
-    keywords: "ai start template prompt checklist 起步 模板 搭建",
-    usageSnippet: `import { AiStart } from "@/components/blocks/agent-ui/screens/ai-start"
-
-<AiStart heading="想怎么开始？" />`,
-    render: () => <AiStart />,
   },
   {
     id: "block-upload-documents",
@@ -739,12 +546,6 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
     registryName: "block-research-agent-hub", sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/research-agent-hub.tsx",
     description: "配置成员提示词、技能包及插件权限。", keywords: "research agents team preset 团队 智能体 权限",
     usageSnippet: `<ResearchAgentHub {...hubProps} />`, render: () => <TeamHubDemo />,
-  },
-  {
-    id: "block-catalog-import-preview", group: "L2 · 智能体复合块", navTitle: "导入预览", title: "目录导入预览", sourceOrigin: "custom-block",
-    registryName: "block-catalog-import-preview", sourcePath: "registry-web/registry/blocks/agent-ui/research-workbench/catalog-import-preview.tsx",
-    description: "核对来源、许可与差异，再逐项确认导入。", keywords: "catalog import diff 来源 导入 确认",
-    usageSnippet: `<CatalogImportPreview {...previewProps} />`, render: () => <ImportDemo />,
   },
   {
     id: "block-auth-card",
@@ -999,22 +800,5 @@ const [agent, setAgent] = useState(INITIAL_AGENTS[0])
         <AgentProgress paused />
       </div>
     ),
-  },
-  {
-    id: "compound-trace-approval-diff",
-    group: "组合范式 · 执行与审批",
-    navTitle: "思考链 + 工具审批 + Diff",
-    title: "思考链折叠树 + 安全工具审批卡 + 代码行级 Diff",
-    badge: "执行三件套",
-    sourceOrigin: "official-v4",
-    registryName: "trace",
-    sourcePath: "registry-web/registry/ui/{trace,item,code-block}.tsx",
-    description:
-      "将官方 Trace、三段式 Item 警告审批槽与 CodeBlock 差异高亮组合，构成智能体执行高权限操作前的标准人机协同界面。",
-    keywords: "trace approval diff code-block item 思考链 审批 差异 协同",
-    usageSnippet: `import { Trace, TraceCollapsible, TraceLine } from "@/components/ui/trace"
-import { Item, ItemMedia, ItemContent, ItemActions } from "@/components/ui/item"
-import { CodeBlock, CodeBlockContent, CodeBlockLine } from "@/components/ui/code-block"`,
-    render: () => <TraceApprovalDiffInteractive />,
   },
 ]

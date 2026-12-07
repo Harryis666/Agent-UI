@@ -2,7 +2,6 @@
 
 import * as React from "react"
 import { TeamHubDemo } from "./team-hub-demo"
-import { ImportDemo } from "./import-demo"
 
 import {
   AgentChatThread,
@@ -607,7 +606,6 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
     <ResearchWorkbench
       renderAgentHub={(view) => <TeamHubDemo activeView={view} hideHeader />}
       agentHubCount={5}
-      catalogImport={<ImportDemo />}
       {...(className !== undefined ? { className } : {})}
       demo
       screen={screen}
