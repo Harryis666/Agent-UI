@@ -5,7 +5,6 @@ import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   GitBranchIcon,
-  PlayIcon,
   ShieldAlertIcon,
 } from "lucide-react"
 
@@ -27,11 +26,7 @@ import { SettingsModal } from "@/registry/blocks/agent-ui/screens/settings-modal
 import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showcase"
 import { UploadDocuments } from "@/registry/blocks/agent-ui/screens/upload-documents"
 import { WorkflowCanvas } from "@/registry/blocks/agent-ui/screens/workflow-canvas"
-import {
-  AgentChatThread,
-  type AgentThreadMessage,
-  type ThreadDetail,
-} from "@/registry/blocks/agent-ui/agent-chat-thread"
+import { DshSkeletonThread } from "@/app/_demos/dsh-skeleton-thread"
 import { AiProfileShell } from "@/registry/blocks/agent-ui/ai-profile/ai-profile-shell"
 import { AgentCreator } from "@/registry/blocks/agent-ui/agent-creator/agent-editor"
 import { INITIAL_AGENTS } from "@/registry/blocks/agent-ui/agent-creator/data"
@@ -81,367 +76,6 @@ import {
 
 import type { ShowcaseEntry } from "./types"
 
-function AgentChatThreadInteractive() {
-  const [stage, setStage] = React.useState<
-    "approval" | "running-cmd" | "settled" | "denied"
-  >("approval")
-  const [replaySeed, setReplaySeed] = React.useState(0)
-  const [detail, setDetail] = React.useState<ThreadDetail>("standard")
-  const [extraReplies, setExtraReplies] = React.useState<AgentThreadMessage[]>(
-    []
-  )
-
-  function handleReplay() {
-    setStage("approval")
-    setExtraReplies([])
-    setReplaySeed((s) => s + 1)
-  }
-
-  function handleDecision(decision: "allow-once" | "allow-session" | "deny") {
-    if (decision === "deny") {
-      setStage("denied")
-      return
-    }
-    setStage("running-cmd")
-    window.setTimeout(() => {
-      setStage("settled")
-    }, 900)
-  }
-
-  const messages = React.useMemo<AgentThreadMessage[]>(() => {
-    const isSettled = stage === "settled" || stage === "denied"
-    const base: AgentThreadMessage[] = [
-      {
-        id: "m-marker",
-        role: "marker",
-        markerLabel: "今日 16:30 · 已挂载 auth-service 工作区上下文",
-        parts: [],
-      },
-      {
-        id: "m-inherited",
-        role: "assistant",
-        parts: [
-          {
-            type: "notice",
-            id: "n-inherited",
-            kind: "inherited",
-            title: "上方为继承历史",
-            summary: "这条会话从分支复制而来，以上内容属于原会话。",
-          },
-        ],
-      },
-      {
-        id: "m-user-0",
-        role: "user",
-        parts: [{ type: "text", text: "先看一下连接池现在的超时配置。" }],
-      },
-      {
-        id: "m-ai-0",
-        role: "assistant",
-        authorLabel: "架构智能体 · Claude 4.5 Sonnet",
-        metricsLabel: "耗时 0.6s · 240 Tokens",
-        parts: [
-          {
-            type: "reasoning",
-            id: "r-0",
-            status: "done",
-            duration: "0.4s",
-            text: "session.ts 里的 createPool 只写了 max 和 idleTimeoutMillis，没有获取超时。",
-          },
-          {
-            type: "tool-call",
-            id: "tc-read",
-            toolName: "read",
-            title: "读取 session.ts 连接池配置",
-            status: "completed",
-            filePath: "src/lib/session.ts",
-            startLine: 16,
-            readEndLine: 20,
-            readExcerpt: "export const sessionPool = createPool({\n  max: 20,\n  idleTimeoutMillis: 30_000,\n})",
-          },
-          {
-            type: "tool-call",
-            id: "tc-grep",
-            toolName: "grep",
-            title: "搜索 acquireTimeoutMillis",
-            status: "completed",
-            searchQuery: "acquireTimeoutMillis",
-            searchHits: [
-              {
-                path: "src/lib/session.ts",
-                line: 18,
-                snippet: "idleTimeoutMillis: 30_000",
-              },
-            ],
-          },
-          {
-            type: "tool-call",
-            id: "tc-ask",
-            toolName: "ask_user_question",
-            title: "确认超时时间",
-            status: "completed",
-            questions: [
-              {
-                prompt: "获取连接超时设为多少？",
-                options: ["1 秒", "3 秒"],
-                answer: "3 秒",
-              },
-            ],
-          },
-          {
-            type: "tool-call",
-            id: "tc-unknown",
-            toolName: "lint_repo",
-            title: "未登记工具",
-            status: "completed",
-            input: { target: "src" },
-            output: { ok: true },
-          },
-          {
-            type: "text",
-            text: "当前池没有 `acquireTimeoutMillis`，取连接时可能一直等下去。",
-          },
-        ],
-      },
-      {
-        id: "m-user-1",
-        role: "user",
-        parts: [
-          {
-            type: "attachment",
-            files: [
-              {
-                id: "f-1",
-                name: "error-spike.csv",
-                meta: "64 KB · 告警采样",
-                kind: "sheet",
-              },
-            ],
-          },
-          {
-            type: "text",
-            text: "帮我排查高并发下鉴权连接池偶发挂起的原因，打上补丁后跑一下单测验证。",
-          },
-        ],
-      },
-      {
-        id: `m-ai-1-${replaySeed}`,
-        role: "assistant",
-        authorLabel: "架构智能体 · Claude 4.5 Sonnet",
-        streaming: !isSettled,
-        metricsLabel: "耗时 2.9s · 消耗 1,380 Tokens",
-        parts: [
-          {
-            type: "reasoning",
-            id: "r-1",
-            status: "done",
-            duration: "1.2s",
-            text: "告警显示请求卡在 session 读取阶段而非下游 DB 慢查询。优先扫描连接池初始化参数，确认是否缺少获取连接超时上限（acquireTimeoutMillis），避免连接耗尽时无限等待。",
-          },
-          {
-            type: "task-list",
-            id: "tl-1",
-            workingLabel:
-              stage === "approval"
-                ? "已完成上下文检索，等待命令执行审批…"
-                : "正在执行回归验证…",
-            tasks: [
-              {
-                runningTitle: "正在检索鉴权与连接池源码…",
-                title: "已定位并交叉验证 3 处上下文",
-                steps: [
-                  {
-                    label: "扫描鉴权中间件与会话池配置",
-                    chips: [
-                      { label: "src/auth/middleware.ts" },
-                      { label: "src/lib/session.ts" },
-                    ],
-                  },
-                  {
-                    label: "查阅连接池超时最佳实践与内部规范",
-                    query: "acquireTimeoutMillis",
-                    sources: [
-                      {
-                        title: "Tarn.js Pool Timeout Spec",
-                        domain: "github.com/vincit",
-                        href: "https://github.com",
-                        kind: "web",
-                      },
-                      {
-                        title: "高并发连接池防雪崩指南",
-                        domain: "docs/reliability.md",
-                        kind: "doc",
-                      },
-                      {
-                        title: "session-pool.test.ts",
-                        domain: "tests/auth",
-                        kind: "code",
-                      },
-                      {
-                        title: "Redis Cluster Failover Notes",
-                        domain: "redis.io/docs",
-                        kind: "web",
-                      },
-                    ],
-                  },
-                  {
-                    label: "确认根因：createPool 未显式声明获取超时阈值",
-                  },
-                ],
-              },
-            ],
-          },
-          {
-            type: "tool-call",
-            id: "tc-web",
-            toolName: "web_search",
-            title: "检索连接池超时实践",
-            status: "completed",
-            webQuery: "acquireTimeoutMillis",
-            webResults: [
-              {
-                title: "Tarn.js pool timeout",
-                url: "https://github.com/vincit/tarn.js",
-                snippet: "acquireTimeoutMillis 控制从池中取连接的最长等待。",
-              },
-            ],
-          },
-          {
-            type: "tool-call",
-            id: "tc-diff",
-            toolName: "edit",
-            title: "为 session.ts 补充连接池获取超时保护",
-            status: "completed",
-            duration: "180ms",
-            filePath: "src/lib/session.ts",
-            startLine: 16,
-            defaultOpen: stage === "approval",
-            diffLines: [
-              { text: "export const sessionPool = createPool({" },
-              { text: "  max: 20,", variant: "default" },
-              { text: "  idleTimeoutMillis: 30_000,", variant: "removed" },
-              { text: "  idleTimeoutMillis: 15_000,", variant: "added" },
-              { text: "  acquireTimeoutMillis: 3_000,", variant: "added" },
-              { text: "})" },
-            ],
-          },
-          {
-            type: "tool-call",
-            id: "tc-cmd",
-            toolName: "bash",
-            title: "执行鉴权连接池并发回归单测",
-            status:
-              stage === "approval"
-                ? "approval-requested"
-                : stage === "running-cmd"
-                  ? "running"
-                  : stage === "denied"
-                    ? "denied"
-                    : "completed",
-            duration: stage === "settled" ? "840ms" : undefined,
-            command: "pnpm --filter auth-service test session-pool.test.ts",
-            terminalOutput:
-              stage === "running-cmd"
-                ? "Running vitest v3.1...\n  ⋯ tests/auth/session-pool.test.ts"
-                : stage === "settled"
-                  ? "✓ tests/auth/session-pool.test.ts (8 tests) 812ms\n  ✓ rejects fast after 3000ms when pool is exhausted\n  ✓ recycles idle connections cleanly"
-                  : undefined,
-            exitCode: stage === "settled" ? 0 : undefined,
-          },
-          ...(stage === "settled"
-            ? [
-                {
-                  type: "text" as const,
-                  text: "已完成修复并通过全部 **8 项并发回归测试**（注意上方思考链与只读任务树已自动收拢为摘要行，点击即可随时回看）：\n\n- 在 `src/lib/session.ts` 中新增 `acquireTimeoutMillis: 3_000`，连接池耗尽时将在 3 秒内快速失败触发降级，彻底消除无限挂起。\n- 将空闲回收周期 `idleTimeoutMillis` 从 30s 收紧至 `15_000` ms，加速突发流量后的句柄释放。",
-                },
-              ]
-            : stage === "denied"
-              ? [
-                  {
-                    type: "text" as const,
-                    text: "已按你的指令跳过本地测试命令执行；代码补丁 `src/lib/session.ts` 已保留在工作区，你可以稍后手动运行 `pnpm test` 验证。",
-                  },
-                ]
-              : []),
-        ],
-      },
-      ...extraReplies,
-    ]
-    return base
-  }, [extraReplies, replaySeed, stage])
-
-  return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          体验**轻重双轨 Tool-Call**：先点击下方黄框中的{" "}
-          <strong className="text-foreground">「允许执行」</strong>{" "}
-          观察终端跑通后思考链与任务树**自动整轮收拢** + 正文段落柔光显影：
-        </span>
-        <div className="flex items-center gap-1.5">
-          {(["compact", "standard", "detailed", "verbose"] as const).map((mode) => (
-            <Button
-              key={mode}
-              variant={detail === mode ? "secondary" : "outline"}
-              size="xs"
-              onClick={() => setDetail(mode)}
-            >
-              {mode}
-            </Button>
-          ))}
-          <Button variant="outline" size="xs" onClick={handleReplay}>
-            <PlayIcon className="size-3" />
-            <span>重播流式与审批全流程</span>
-          </Button>
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={() =>
-              setExtraReplies((prev) => [
-                ...prev,
-                {
-                  id: `u-follow-${Date.now()}`,
-                  role: "user",
-                  parts: [
-                    {
-                      type: "text",
-                      text: "还需要同步检查监控告警阈值吗？",
-                    },
-                  ],
-                },
-                {
-                  id: `a-follow-${Date.now()}`,
-                  role: "assistant",
-                  authorLabel: "架构智能体 · Claude 4.5 Sonnet",
-                  metricsLabel: "耗时 0.8s · 310 Tokens",
-                  parts: [
-                    {
-                      type: "text",
-                      text: "建议在 Prometheus 中新增 `pool_waiting_clients > 5` 持续 30 秒的预警规则，可在彻底超时前提前扩容。",
-                    },
-                  ],
-                },
-              ])
-            }
-          >
-            模拟追加一轮追问 (测吸底滚动)
-          </Button>
-        </div>
-      </div>
-
-      <div className="h-[580px] overflow-hidden rounded-3xl border bg-background shadow-xs">
-        <AgentChatThread
-          messages={messages}
-          detail={detail}
-          onToolDecision={(_msgId, _toolId, decision) =>
-            handleDecision(decision)
-          }
-          onRegenerate={() => handleReplay()}
-        />
-      </div>
-    </div>
-  )
-}
 
 function ComposerPanelInteractive() {
   const [text, setText] = React.useState(
@@ -1131,16 +765,16 @@ import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
   {
     id: "block-agent-chat-thread",
     group: "L2 · 智能体复合块",
-    navTitle: "轻重双轨智能体对话流",
-    title: "轻重双轨多态 Tool-Call 与智能体对话流 (Agent Chat Thread)",
+    navTitle: "DSH 对话骨架",
+    title: "DSH 对话骨架 · 748px 窄列 (Agent Chat Thread)",
     badge: "核心新块",
     sourceOrigin: "custom-block",
     registryName: "block-agent-chat-thread",
     sourcePath: "registry-web/registry/blocks/agent-ui/agent-chat-thread.tsx",
     description:
-      "融合官方 parts[] 多态消息协议与 task-list 弧形流式引擎：高频只读工具聚合进圆角生长任务树与叠放 Sources 溯源，重型修改/命令/高危审批采用可折叠 Diff 与三态闸门卡片，进入最终回答自动整轮收拢过程日志，配段落柔光显影与悬停零位移操作栏。",
+      "748px 居中列：历史回合收成 Worked，最新回合平铺。过程是 24px 组头，里面有思考行、弧形任务树和按工具名分发的单行工具；答案、交付物和动作行留在组外。",
     keywords:
-      "agent chat thread tool-call task-list reasoning diff approval sources 对话流 工具调用 任务树 审批 溯源",
+      "dsh conversation column worked think tool-call task-list 对话流 窄列 回合 任务树",
     usageSnippet: `import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
 
 <AgentChatThread
@@ -1150,7 +784,7 @@ import { AgentChatThread } from "@/components/blocks/agent-ui/agent-chat-thread"
   }}
   onRegenerate={(messageId) => retryTurn(messageId)}
 />`,
-    render: () => <AgentChatThreadInteractive />,
+    render: () => <DshSkeletonThread />,
   },
   {
     id: "block-composer-panel",

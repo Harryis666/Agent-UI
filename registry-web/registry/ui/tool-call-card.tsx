@@ -432,6 +432,16 @@ function humanizeToolName(name: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
+const ROW_LABEL: Record<ToolCallPresentation, string> = {
+  read: "Read",
+  search: "Grep",
+  web: "Web",
+  command: "Bash",
+  edit: "Edit",
+  question: "Ask",
+  generic: "Tool",
+}
+
 export function ToolCallCard({
   toolName,
   title,
@@ -506,20 +516,23 @@ export function ToolCallCard({
           : WrenchIcon
       : presentationIcon(resolved)
 
-  const rowTitle = title ?? humanizeToolName(toolName)
+  const rowLabel = resolved === "generic" ? humanizeToolName(toolName) : ROW_LABEL[resolved]
   const summary =
     filePath ||
     searchQuery ||
     webQuery ||
     command ||
     questions?.[0]?.prompt ||
+    title ||
     (typeof output === "string" ? output : "")
+  const summaryIsPath = Boolean(filePath) && summary === filePath
 
   return (
     <div
       data-slot="tool-call-card"
       data-status={status}
       data-tool={toolName}
+      {...(duration ? { "data-duration": duration } : {})}
       className={cn(
         "w-full max-w-full min-w-0 text-xs text-muted-foreground",
         isError && "text-destructive",
@@ -528,45 +541,73 @@ export function ToolCallCard({
       )}
       {...props}
     >
-      <Collapsible open={open} onOpenChange={setOpen}>
+      <Collapsible open={open} onOpenChange={setOpen} className="group/tool">
         <CollapsibleTrigger
           disabled={!hasBody}
           className={cn(
-            "flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            hasBody && "cursor-pointer hover:bg-muted/50"
+            "flex h-6 w-full min-w-0 items-center gap-1.5 rounded-md text-left text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            hasBody && "cursor-pointer"
           )}
         >
-          <LeadingIcon aria-hidden className="size-3.5 shrink-0" />
-          <span className="shrink-0 truncate text-foreground">{rowTitle}</span>
+          <span className="relative size-4 shrink-0">
+            <LeadingIcon
+              aria-hidden
+              className={cn(
+                "size-4",
+                hasBody &&
+                  (open
+                    ? "opacity-0"
+                    : "opacity-100 transition-opacity group-hover/tool:opacity-0 group-focus-visible/tool:opacity-0")
+              )}
+            />
+            {hasBody ? (
+              <ChevronDownIcon
+                aria-hidden
+                className={cn(
+                  "absolute inset-0 size-4 transition-opacity",
+                  open
+                    ? "rotate-180 opacity-100"
+                    : "opacity-0 group-hover/tool:opacity-100 group-focus-visible/tool:opacity-100"
+                )}
+              />
+            ) : null}
+          </span>
+          <span className="shrink-0 text-foreground">{rowLabel}</span>
           {summary ? (
             <>
               <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
-              <span className="min-w-0 flex-1 truncate">{summary}</span>
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate",
+                  summaryIsPath && "underline decoration-dotted underline-offset-4"
+                )}
+              >
+                {summary}
+              </span>
             </>
           ) : (
             <span className="min-w-0 flex-1 truncate font-mono">{toolName}</span>
           )}
-          {duration ? <span className="shrink-0 tabular-nums">{duration}</span> : null}
           {status === "running" ? <Spinner className="size-3 shrink-0" /> : null}
           {diffStats && (diffStats.added > 0 || diffStats.removed > 0) ? (
-            <span className="flex shrink-0 items-center gap-1 font-mono tabular-nums">
-              {diffStats.added > 0 ? <span className="text-success">+{diffStats.added}</span> : null}
+            <span className="flex shrink-0 items-center gap-1 font-mono text-xs tabular-nums text-muted-foreground">
+              {diffStats.added > 0 ? (
+                <span className="group-hover/tool:text-success group-data-[state=open]/tool:text-success">
+                  +{diffStats.added}
+                </span>
+              ) : null}
               {diffStats.removed > 0 ? (
-                <span className="text-destructive">-{diffStats.removed}</span>
+                <span className="group-hover/tool:text-destructive group-data-[state=open]/tool:text-destructive">
+                  -{diffStats.removed}
+                </span>
               ) : null}
             </span>
-          ) : null}
-          {hasBody ? (
-            <ChevronDownIcon
-              aria-hidden
-              className={cn("size-3 shrink-0 transition-transform duration-200", open && "rotate-180")}
-            />
           ) : null}
         </CollapsibleTrigger>
 
         {hasBody && (
           <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-            <div className="flex flex-col gap-2 py-1.5 ps-5">
+            <div className="mt-1 flex max-h-56 flex-col gap-2 overflow-auto rounded-2xl border bg-muted/30 px-3 py-2">
               <PresentationBody
                 presentation={resolved}
                 {...(questions === undefined ? {} : { questions })}

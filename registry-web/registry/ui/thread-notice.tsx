@@ -1,15 +1,5 @@
 "use client"
 
-import {
-  BanIcon,
-  GaugeIcon,
-  GitBranchIcon,
-  RefreshCwIcon,
-  SquareIcon,
-  ShrinkIcon,
-  type LucideIcon,
-} from "lucide-react"
-
 import { cn } from "@/registry/lib/utils"
 
 export type ThreadNoticeKind =
@@ -28,23 +18,17 @@ export interface ThreadNoticeProps {
   className?: string
 }
 
-function noticeTone(kind: ThreadNoticeKind): {
-  icon: LucideIcon
-  className: string
-} {
+function tone(kind: ThreadNoticeKind): "quiet" | "danger" | "warning" {
   switch (kind) {
-    case "inherited":
-      return { icon: GitBranchIcon, className: "border-border bg-muted/40 text-muted-foreground" }
-    case "compaction":
-      return { icon: ShrinkIcon, className: "border-border bg-muted/40 text-muted-foreground" }
-    case "retry":
-      return { icon: RefreshCwIcon, className: "border-border bg-muted/40 text-muted-foreground" }
     case "quota":
-      return { icon: BanIcon, className: "border-destructive/40 bg-destructive/10 text-destructive" }
     case "stopped":
-      return { icon: SquareIcon, className: "border-destructive/40 bg-destructive/10 text-destructive" }
+      return "danger"
     case "max-tokens":
-      return { icon: GaugeIcon, className: "border-warning/40 bg-warning/15 text-warning" }
+      return "warning"
+    case "inherited":
+    case "compaction":
+    case "retry":
+      return "quiet"
     default: {
       const unhandled: never = kind
       return unhandled
@@ -53,20 +37,37 @@ function noticeTone(kind: ThreadNoticeKind): {
 }
 
 export function ThreadNotice({ kind, title, summary, detail, className }: ThreadNoticeProps) {
-  const tone = noticeTone(kind)
-  const Icon = tone.icon
+  const level = tone(kind)
 
   return (
     <div
       data-slot="thread-notice"
       data-kind={kind}
-      className={cn("flex h-6 min-w-0 items-center gap-1.5 rounded-md px-2 text-xs", tone.className, className)}
+      className={cn(
+        "flex h-6 min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground",
+        className
+      )}
       title={detail}
     >
-      <Icon aria-hidden className="size-3.5 shrink-0" />
-      <span className="shrink-0 font-medium">{title}</span>
+      {level === "quiet" ? (
+        <span className="shrink-0 text-foreground/80">{title}</span>
+      ) : (
+        <>
+          <span
+            aria-hidden
+            className={cn(
+              "size-2.5 shrink-0 rounded-full",
+              level === "danger" ? "bg-destructive" : "bg-warning"
+            )}
+          />
+          <span className={cn("shrink-0 font-medium", level === "danger" ? "text-destructive" : "text-warning")}>
+            {title}
+          </span>
+        </>
+      )}
       <span aria-hidden className="size-0.5 shrink-0 rounded-full bg-current" />
       <span className="min-w-0 flex-1 truncate">{summary}</span>
+      {detail ? <span className="shrink-0 truncate font-mono text-xs">{detail}</span> : null}
     </div>
   )
 }

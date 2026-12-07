@@ -2011,9 +2011,7 @@
       "name": "thread-notice",
       "type": "registry:ui",
       "title": "thread-notice",
-      "dependencies": [
-        "lucide-react"
-      ],
+      "dependencies": [],
       "registryDependencies": [
         "utils"
       ],
@@ -2341,14 +2339,12 @@
       ],
       "registryDependencies": [
         "attachment",
-        "avatar",
         "bubble",
         "button",
         "citation-badge",
         "collapsible",
         "deliverable-card",
         "fx-agent-task-list",
-        "fx-agent-thinking",
         "literature-tool-card",
         "markdown-view",
         "marker",

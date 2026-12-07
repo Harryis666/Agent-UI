@@ -79,6 +79,9 @@ function MessageScrollerProvider({
     const content = contentRef.current
     if (!viewport) return
 
+    if (stickToBottomRef.current) {
+      viewport.scrollTop = viewport.scrollHeight
+    }
     syncScrollState()
     const onScroll = () => syncScrollState()
     viewport.addEventListener("scroll", onScroll, { passive: true })

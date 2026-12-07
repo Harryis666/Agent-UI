@@ -4,7 +4,10 @@ import { cn } from "@/registry/lib/utils"
 
 export interface TurnRailItem {
   id: string
+  /** 用户问题，预览卡第一行 */
   label: string
+  /** 回答摘要，预览卡最多三行 */
+  excerpt?: string
 }
 
 export interface TurnRailProps {
@@ -21,33 +24,38 @@ export function TurnRail({ items, activeId, onSelect, className }: TurnRailProps
     <nav
       data-slot="turn-rail"
       aria-label="回合"
-      className={cn("flex h-full min-h-0 flex-col gap-1 overflow-y-auto py-1", className)}
+      className={cn("flex h-full min-h-0 w-7 flex-col items-center overflow-y-auto py-2", className)}
     >
-      {items.map((item, index) => {
+      {items.map((item) => {
         const active = item.id === activeId
         return (
-          <button
-            key={item.id}
-            type="button"
-            aria-current={active ? "true" : undefined}
-            onClick={() => onSelect?.(item.id)}
-            className={cn(
-              "flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              active
-                ? "bg-accent text-accent-foreground"
-                : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-            )}
-          >
+          <span key={item.id} className="group/tick relative flex h-2.5 w-7 shrink-0 items-center justify-center">
+            <button
+              type="button"
+              aria-label={item.label}
+              aria-current={active ? "true" : undefined}
+              onClick={() => onSelect?.(item.id)}
+              className="flex h-2.5 w-full cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "h-0.5 w-5 rounded-full bg-muted-foreground/70 transition-transform duration-150",
+                  active
+                    ? "scale-100 bg-foreground"
+                    : "scale-[0.6] group-hover/tick:scale-90"
+                )}
+              />
+            </button>
             <span
-              aria-hidden
-              className={cn(
-                "size-1.5 shrink-0 rounded-full",
-                active ? "bg-primary" : "bg-border"
-              )}
-            />
-            <span className="shrink-0 tabular-nums">{index + 1}</span>
-            <span className="min-w-0 truncate">{item.label}</span>
-          </button>
+              className="pointer-events-none absolute top-1/2 right-full z-30 hidden h-[100px] w-[300px] -translate-y-1/2 flex-col justify-center rounded-xl border bg-popover p-3 text-left text-popover-foreground shadow-md group-hover/tick:flex group-focus-within/tick:flex"
+            >
+              <span className="line-clamp-1 text-sm text-foreground">{item.label}</span>
+              {item.excerpt ? (
+                <span className="mt-1 line-clamp-3 text-xs text-muted-foreground">{item.excerpt}</span>
+              ) : null}
+            </span>
+          </span>
         )
       })}
     </nav>
