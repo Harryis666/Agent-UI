@@ -200,6 +200,7 @@ function ComposerPanelInteractive() {
 
       <div className="pt-10">
       <ComposerPanel
+        conversation
         value={text}
         onValueChange={setText}
         status={status}
@@ -260,7 +261,7 @@ function ComposerPanelInteractive() {
 
       <div className="flex flex-wrap items-center gap-1.5">
         <Button variant="outline" size="xs" onClick={simulateUpload}>
-          模拟上传进度环
+          模拟上传
         </Button>
         <Button
           variant="outline"
@@ -892,7 +893,7 @@ import { PlanReviewPanel } from "@/components/ui/plan-review-panel"`,
     registryName: "block-composer-panel",
     sourcePath: "registry-web/registry/blocks/agent-ui/composer-panel.tsx",
     description:
-      "融合 composer-panel 与 dashboard MCP 工具管理精髓：顶部环境状态耳标（分支/目录切换/上下文水位环）+ 56px 顺时针进度环附件条 + @ / 悬浮菜单 + MCP 即时开关 + 4 档权限 + 双栏厂商轨模型搜索与 6 档 Effort 滑块 + 语音声波/流式终止三态钮。",
+      "首页保留工作区耳标。对话中收起耳标，上下文环与发送按钮同行，待办条不再挤占它。上传中的附件用星光描边。另有 @ / 菜单、MCP、权限、模型与 Effort。",
     keywords:
       "composer panel prompt input ai chat model picker effort mcp permission attachment 输入框 对话舱 模型选择 权限 附件",
     usageSnippet: `import { ComposerPanel } from "@/components/blocks/agent-ui/composer-panel"

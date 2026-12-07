@@ -33,6 +33,7 @@ import {
 
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
+import { StarBorder } from "@/registry/motion/surfaces/star-border"
 import { ApprovalPanel, type ApprovalDecision } from "@/registry/ui/approval-panel"
 import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
@@ -601,6 +602,88 @@ function ContextUsageRing({ percent }: { percent: number }) {
   )
 }
 
+function ContextUsageControl({
+  percent,
+  tokensLabel,
+  breakdown,
+  showValue = false,
+}: {
+  percent: number
+  tokensLabel: string
+  breakdown?: ContextBreakdown
+  showValue?: boolean
+}) {
+  const isHigh = percent >= 80
+  const trigger = (
+    <button
+      type="button"
+      aria-label={`上下文占用 ${percent}%`}
+      className={cn(
+        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-mono text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        showValue ? "gap-1.5 px-2 py-0.5" : "size-8",
+        isHigh && "bg-warning/15 text-warning"
+      )}
+    >
+      <ContextUsageRing percent={percent} />
+      {showValue ? <span>{percent}%</span> : null}
+    </button>
+  )
+  const details = (
+    <>
+      <p className="text-xs font-medium">上下文占用</p>
+      <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">{tokensLabel}</p>
+      {breakdown ? (
+        <dl className="mt-2 flex flex-col gap-1 text-xs">
+          {breakdown.uncachedInput ? (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">未缓存输入</dt>
+              <dd className="tabular-nums">{breakdown.uncachedInput}</dd>
+            </div>
+          ) : null}
+          {breakdown.output ? (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">输出</dt>
+              <dd className="tabular-nums">{breakdown.output}</dd>
+            </div>
+          ) : null}
+          {breakdown.cacheRead ? (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">缓存读取</dt>
+              <dd className="tabular-nums">{breakdown.cacheRead}</dd>
+            </div>
+          ) : null}
+          {breakdown.cacheWrite ? (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">缓存写入</dt>
+              <dd className="tabular-nums">{breakdown.cacheWrite}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
+    </>
+  )
+
+  if (breakdown) {
+    return (
+      <Popover>
+        <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        <PopoverContent side="top" align="end" className="w-56 rounded-2xl p-3">
+          {details}
+        </PopoverContent>
+      </Popover>
+    )
+  }
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>{trigger}</TooltipTrigger>
+        <TooltipContent side="top">上下文窗口占用：{tokensLabel}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
 export interface ContextBreakdown {
   uncachedInput?: string
   output?: string
@@ -636,7 +719,6 @@ export function ComposerStatusTab({
   const activeFolder =
     folders.find((f) => f.id === activeId) ?? folders[0]
   const displayBranch = branch ?? activeFolder?.branch ?? "main"
-  const isHighContext = contextPercent >= 80
 
   return (
     <div
@@ -726,112 +808,20 @@ export function ComposerStatusTab({
         )}
       </div>
 
-      {contextBreakdown ? (
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className={cn(
-                "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isHighContext && "bg-warning/15 text-warning"
-              )}
-            >
-              <ContextUsageRing percent={contextPercent} />
-              <span>{contextPercent}%</span>
-            </button>
-          </PopoverTrigger>
-          <PopoverContent side="top" align="end" className="w-56 rounded-2xl p-3">
-            <p className="text-xs font-medium">上下文占用</p>
-            <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
-              {contextTokensLabel}
-            </p>
-            <dl className="mt-2 flex flex-col gap-1 text-xs">
-              {contextBreakdown.uncachedInput ? (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">未缓存输入</dt>
-                  <dd className="tabular-nums">{contextBreakdown.uncachedInput}</dd>
-                </div>
-              ) : null}
-              {contextBreakdown.output ? (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">输出</dt>
-                  <dd className="tabular-nums">{contextBreakdown.output}</dd>
-                </div>
-              ) : null}
-              {contextBreakdown.cacheRead ? (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">缓存读取</dt>
-                  <dd className="tabular-nums">{contextBreakdown.cacheRead}</dd>
-                </div>
-              ) : null}
-              {contextBreakdown.cacheWrite ? (
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted-foreground">缓存写入</dt>
-                  <dd className="tabular-nums">{contextBreakdown.cacheWrite}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </PopoverContent>
-        </Popover>
-      ) : (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div
-                className={cn(
-                  "inline-flex shrink-0 cursor-default items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-xs tabular-nums",
-                  isHighContext && "bg-warning/15 text-warning"
-                )}
-              >
-                <ContextUsageRing percent={contextPercent} />
-                <span>{contextPercent}%</span>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent side="top">
-              上下文窗口占用：{contextTokensLabel}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      )}
+      <ContextUsageControl
+        percent={contextPercent}
+        tokensLabel={contextTokensLabel}
+        {...(contextBreakdown ? { breakdown: contextBreakdown } : {})}
+        showValue
+      />
     </div>
   )
 }
 
 /* ============================================================================
  * 3. 模块 2：56×56 多模态附件磁贴条 (ComposerAttachmentStrip)
- *    上传中沿圆角边框顺时针绘制 --glow 进度描边环 + 等宽百分比；完成后切换为移除按钮
+ *    上传中用星光描边绕边框巡航，并标出百分比；完成后切换为移除按钮
  * ============================================================================ */
-
-const TILE_SIZE = 56
-
-function buildRoundedRectPath(
-  width: number,
-  height: number,
-  inset: number,
-  radius: number
-) {
-  const x0 = inset
-  const y0 = inset
-  const x1 = width - inset
-  const y1 = height - inset
-  const arc = (ex: number, ey: number) =>
-    `A ${radius} ${radius} 0 0 1 ${ex} ${ey}`
-
-  return [
-    `M ${width / 2} ${y0}`,
-    `H ${x1 - radius}`,
-    arc(x1, y0 + radius),
-    `V ${y1 - radius}`,
-    arc(x1 - radius, y1),
-    `H ${x0 + radius}`,
-    arc(x0, y1 - radius),
-    `V ${y0 + radius}`,
-    arc(x0 + radius, y0),
-    "Z",
-  ].join(" ")
-}
-
-const TILE_PROGRESS_PATH = buildRoundedRectPath(TILE_SIZE, TILE_SIZE, 1, 11)
 
 function AttachmentKindIcon({ kind }: { kind: ComposerAttachmentKind }) {
   switch (kind) {
@@ -857,20 +847,18 @@ export function ComposerAttachmentTile({
 }) {
   const inFlight =
     typeof item.progress === "number" && item.progress < 100
+  const frameClass =
+    "group/tile relative flex size-14 shrink-0 flex-col justify-between rounded-xl bg-muted/45 p-1.5 transition-colors hover:bg-muted/70"
 
-  return (
-    <div
-      data-slot="composer-attachment-tile"
-      title={item.name}
-      className="group/tile relative flex size-14 shrink-0 flex-col justify-between overflow-hidden rounded-xl border bg-muted/45 p-1.5 transition-colors hover:bg-muted/70"
-    >
+  const body = (
+    <>
       {item.kind === "image" && item.previewUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={item.previewUrl}
           alt={item.name}
           className={cn(
-            "absolute inset-0 size-full object-cover transition-opacity duration-300",
+            "absolute inset-0 size-full rounded-[inherit] object-cover transition-opacity duration-300",
             inFlight && "opacity-55"
           )}
         />
@@ -884,30 +872,8 @@ export function ComposerAttachmentTile({
           </span>
         </>
       )}
-
-      {/* 上传态顺时针圆角描边进度环 */}
-      {inFlight && (
-        <svg
-          aria-hidden
-          viewBox={`0 0 ${TILE_SIZE} ${TILE_SIZE}`}
-          className="pointer-events-none absolute inset-0 size-14"
-        >
-          <path
-            d={TILE_PROGRESS_PATH}
-            fill="none"
-            style={{ stroke: "var(--glow, var(--primary))" }}
-            strokeWidth={2}
-            strokeLinecap="round"
-            pathLength={100}
-            strokeDasharray={`${Math.max(4, item.progress ?? 0)} 200`}
-            className="transition-[stroke-dasharray] duration-200 ease-linear"
-          />
-        </svg>
-      )}
-
-      {/* 右上角：上传中显示等宽百分比，完成后显示移除按钮 */}
       {inFlight ? (
-        <span className="absolute top-1 right-1 rounded bg-background/85 px-1 font-mono text-xs leading-tight font-medium text-foreground tabular-nums">
+        <span className="absolute top-1 right-1 z-10 rounded bg-background/85 px-1 font-mono text-xs leading-tight font-medium text-foreground tabular-nums">
           {Math.round(item.progress ?? 0)}%
         </span>
       ) : (
@@ -916,12 +882,40 @@ export function ComposerAttachmentTile({
             type="button"
             aria-label={`移除附件 ${item.name}`}
             onClick={() => onRemove(item.id)}
-            className="absolute top-1 right-1 flex size-4 cursor-pointer items-center justify-center rounded-full bg-background/85 text-muted-foreground opacity-85 shadow-2xs transition-opacity hover:bg-destructive hover:text-destructive-foreground group-hover/tile:opacity-100"
+            className="absolute top-1 right-1 z-10 flex size-4 cursor-pointer items-center justify-center rounded-full bg-background/85 text-muted-foreground opacity-85 shadow-2xs transition-opacity hover:bg-destructive hover:text-destructive-foreground group-hover/tile:opacity-100"
           >
             <XIcon className="size-3" />
           </button>
         )
       )}
+    </>
+  )
+
+  if (inFlight) {
+    return (
+      <StarBorder
+        title={item.name}
+        thickness={1.5}
+        duration={2.4}
+        glow={0.8}
+        hover="none"
+        clickPulse={false}
+        className={frameClass}
+      >
+        <div data-slot="composer-attachment-tile" className="contents">
+          {body}
+        </div>
+      </StarBorder>
+    )
+  }
+
+  return (
+    <div
+      data-slot="composer-attachment-tile"
+      title={item.name}
+      className={cn(frameClass, "overflow-hidden border")}
+    >
+      {body}
     </div>
   )
 }
@@ -2034,6 +2028,11 @@ export interface ComposerPanelProps {
   placeholder?: string
   /** 顶部环境耳标；传 null 可隐藏 */
   statusTab?: React.ReactNode | null
+  /**
+   * 对话中收起工作树、工作区和上下文耳标，把上下文环放到发送按钮那一行。
+   * 这样上方待办条不再挤占这条。
+   */
+  conversation?: boolean
   folders?: ComposerWorkspaceFolder[]
   contextPercent?: number
   contextTokensLabel?: string
@@ -2107,6 +2106,7 @@ export function ComposerPanel({
   allowSubmitWhileStreaming = false,
   placeholder = "输入任务指令，输入 @ 引用文件/子智能体，输入 / 唤起工作流技能…",
   statusTab,
+  conversation = false,
   folders,
   contextPercent = 57,
   contextTokensLabel,
@@ -2349,8 +2349,8 @@ export function ComposerPanel({
       )}
 
       <div className="relative">
-      {/* 模块 1：顶部内缩环境状态耳标。排队和待办浮在这一层上，不插入输入框上方。 */}
-      {statusTab === undefined ? (
+      {/* 对话中收起工作区耳标，待办条独占卡片上方。首页仍保留这条。 */}
+      {conversation || statusTab === null ? null : statusTab === undefined ? (
         <ComposerStatusTab
           {...(folders ? { folders } : {})}
           contextPercent={contextPercent}
@@ -2507,6 +2507,14 @@ export function ComposerPanel({
             />
 
             {showMic ? <ComposerMicButton /> : null}
+
+            {conversation ? (
+              <ContextUsageControl
+                percent={contextPercent}
+                tokensLabel={contextTokensLabel ?? "114K / 200K Tokens"}
+                {...(contextBreakdown ? { breakdown: contextBreakdown } : {})}
+              />
+            ) : null}
 
             {isStreaming && !allowSubmitWhileStreaming ? (
               <Button

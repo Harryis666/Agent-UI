@@ -2242,6 +2242,42 @@
       ]
     },
     {
+      "name": "fx-star-border",
+      "type": "registry:ui",
+      "title": "星光描边",
+      "description": "沿圆角边框巡航的星光拖尾。颜色读取当前皮肤的 --glow，离开视口或减少动效时停在静态描边。",
+      "css": {
+        ".fx-star-border": {
+          "position": "relative",
+          "isolation": "isolate",
+          "display": "inline-flex",
+          "align-items": "center",
+          "justify-content": "center"
+        },
+        ".fx-star-border-light": {
+          "position": "absolute",
+          "top": "-48px",
+          "left": "-48px",
+          "z-index": "-1",
+          "width": "calc(100% + 96px)",
+          "height": "calc(100% + 96px)",
+          "pointer-events": "none"
+        }
+      },
+      "dependencies": [],
+      "registryDependencies": [
+        "use-motion-config",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/motion/surfaces/star-border.tsx",
+          "type": "registry:ui",
+          "target": "components/motion/surfaces/star-border.tsx"
+        }
+      ]
+    },
+    {
       "name": "fx-agent-task-list",
       "type": "registry:ui",
       "title": "智能体弧形连线流式任务树 (Agent Task List)",
@@ -2893,7 +2929,7 @@
       "name": "block-composer-panel",
       "type": "registry:block",
       "title": "旗舰级 AI 对话输入舱 (Composer Panel)",
-      "description": "双层立体 AI 对话与智能体指令输入舱：集成顶部环境状态耳标（分支/目录切换/上下文水位环）、56px 顺时针进度环附件磁贴条、@ 引用与 / 指令悬浮菜单、+ 挂载与 MCP 工具即时开关、4 档执行权限选择器、双栏厂商轨模型搜索 + 6 档 Effort 推理强度滑块、语音声波与流式发送/终止三态按钮。",
+      "description": "双层立体 AI 对话与智能体指令输入舱：首页保留工作区耳标；对话中收起耳标，上下文环与发送按钮同行。上传中的附件用星光描边。另有 @ / 菜单、MCP、权限、模型与 Effort。",
       "css": {
         "@keyframes fx-mic-equalizer": {
           "0%, 100%": {
@@ -2917,6 +2953,7 @@
         "approval-panel",
         "badge",
         "button",
+        "fx-star-border",
         "kbd",
         "model-providers",
         "plan-review-panel",

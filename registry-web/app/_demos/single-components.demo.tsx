@@ -60,6 +60,7 @@ import { ThemePanel } from "@/registry/ui/theme-panel"
 import { UserMenu } from "@/registry/ui/user-menu"
 import { Dither } from "@/registry/motion/backgrounds/dither"
 import { SpotlightCard } from "@/registry/motion/surfaces/spotlight-card"
+import { StarBorder } from "@/registry/motion/surfaces/star-border"
 import { AgentTaskList } from "@/registry/motion/text/agent-task-list"
 import {
   AgentThinking,
@@ -2146,6 +2147,24 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
           mouseRadius={0.3}
         />
       </div>
+    ),
+  },
+  {
+    id: "single-fx-star-border",
+    title: "星光描边",
+    registryName: "fx-star-border",
+    category: "motion",
+    sourceOrigin: "custom-fx",
+    sourcePath: "registry-web/registry/motion/surfaces/star-border.tsx",
+    description: "星光沿圆角边框巡航。上传中的附件磁贴用它做加载框。",
+    keywords: "star border glow upload 星光 描边 上传 动效",
+    usageSnippet: `import { StarBorder } from "@/components/motion/surfaces/star-border"
+
+<StarBorder className="rounded-xl bg-card px-4 py-2">上传中</StarBorder>`,
+    render: () => (
+      <StarBorder thickness={1.5} glow={0.8} className="rounded-xl bg-card px-4 py-2 text-sm">
+        星光沿边框巡航
+      </StarBorder>
     ),
   },
   {

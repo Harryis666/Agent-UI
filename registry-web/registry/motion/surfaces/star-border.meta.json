@@ -1,0 +1,22 @@
+{
+  "title": "星光描边",
+  "description": "沿圆角边框巡航的星光拖尾。颜色读取当前皮肤的 --glow，离开视口或减少动效时停在静态描边。",
+  "css": {
+    ".fx-star-border": {
+      "position": "relative",
+      "isolation": "isolate",
+      "display": "inline-flex",
+      "align-items": "center",
+      "justify-content": "center"
+    },
+    ".fx-star-border-light": {
+      "position": "absolute",
+      "top": "-48px",
+      "left": "-48px",
+      "z-index": "-1",
+      "width": "calc(100% + 96px)",
+      "height": "calc(100% + 96px)",
+      "pointer-events": "none"
+    }
+  }
+}
