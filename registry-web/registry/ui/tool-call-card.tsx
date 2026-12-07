@@ -148,6 +148,7 @@ export interface ToolCallCardProps
   /** 默认是否展开详情面板（审批态与报错态默认展开） */
   defaultOpen?: boolean
   /** 审批闸门回调：拒绝 / 允许一次 / 本会话始终允许 */
+  allowSession?: boolean
   onDecision?: (decision: ToolCallDecision) => void
   /** 子会话入口。放在工具行尾，不另起卡片。 */
   onOpenSession?: () => void
@@ -648,6 +649,7 @@ export function ToolCallCard({
   output,
   errorMessage,
   defaultOpen,
+  allowSession = true,
   onDecision,
   onOpenSession,
   className,
@@ -875,14 +877,14 @@ export function ToolCallCard({
                     >
                       拒绝
                     </Button>
-                    <Button
+                    {allowSession ? <Button
                       type="button"
                       variant="secondary"
                       size="xs"
                       onClick={() => onDecision("allow-session")}
                     >
                       本会话始终允许
-                    </Button>
+                    </Button> : null}
                     <Button
                       type="button"
                       size="xs"

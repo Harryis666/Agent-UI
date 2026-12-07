@@ -55,7 +55,7 @@ export function QueueDock({ items, onEdit, onRemove, onSteer, className }: Queue
                   variant="ghost"
                   size="icon-xs"
                   aria-label="插话发送"
-                  disabled={sending}
+                  disabled={sending || !onSteer}
                   onClick={() => onSteer?.(item.id)}
                 >
                   <ArrowUpIcon />
@@ -65,7 +65,7 @@ export function QueueDock({ items, onEdit, onRemove, onSteer, className }: Queue
                   variant="ghost"
                   size="icon-xs"
                   aria-label="编辑排队消息"
-                  disabled={sending}
+                  disabled={sending || !onEdit}
                   onClick={() => onEdit?.(item.id)}
                 >
                   <PencilIcon />
@@ -75,7 +75,7 @@ export function QueueDock({ items, onEdit, onRemove, onSteer, className }: Queue
                   variant="ghost"
                   size="icon-xs"
                   aria-label="移除排队消息"
-                  disabled={sending}
+                  disabled={sending || !onRemove}
                   onClick={() => onRemove?.(item.id)}
                 >
                   <XIcon />

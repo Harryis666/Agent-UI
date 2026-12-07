@@ -59,6 +59,7 @@ import { buildCompareAiPrompt } from "./figure-library-helpers"
 import { ResearchLibrary } from "./research-library"
 import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
+import { ResearchTopbar } from "./research-topbar"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
 import { fileAddress, filePath, splitFileLocation } from "./document-source"
@@ -283,6 +284,7 @@ export function ResearchWorkbench({
   onOpenAddress,
   renderDetailBody,
   tavotto,
+  shellVariant = "inset",
   resolveGuide,
   sidebarHost,
   stageHost,
@@ -1124,12 +1126,43 @@ export function ResearchWorkbench({
 
   const stageInsetClass = inWindowsCaption ? "mt-0" : "mt-2"
 
+  const topbarNode = shellVariant === "unified-host" ? (
+    <ResearchTopbar
+      demo={demo}
+      sidebarCollapsed={sidebarCollapsed}
+      showSidebarToggle={sidebarCollapsed && !narrow && !inWindowsCaption}
+      detailOpen={detailVisible}
+      showDetailToggle={detailAvailable}
+      screen={screen}
+      {...(activeTopic !== undefined ? { topicTitle: activeTopic.title } : {})}
+      {...(secondaryTitle !== undefined ? { pageTitle: secondaryTitle } : {})}
+      {...(secondaryCount !== undefined ? { pageCount: secondaryCount } : {})}
+      {...(lineage !== undefined ? { lineage } : {})}
+      {...(onReturnToParent ? { onReturnToParent } : {})}
+      {...(headerPillConfig !== undefined
+        ? {
+            viewOptions: headerPillConfig.options,
+            activeViewId: headerPillConfig.activeId,
+            onViewChange: headerPillConfig.onChange,
+            viewPillLabel: headerPillConfig.label,
+          }
+        : {})}
+      {...(headerActions !== undefined ? { headerActions } : {})}
+      onToggleSidebar={toggleSidebar}
+      onDetailOpenChange={handleDetailToggle}
+      onExit={() => onExit?.()}
+      {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
+    />
+  ) : null
+
   const stageSurface = (
     <div
       data-slot="research-stage-surface"
       className={cn(
-        "relative flex min-h-0 flex-1 flex-row overflow-hidden rounded-tl-2xl border-t border-l border-sidebar-border/80 bg-background",
-        stageInsetClass
+        "relative flex min-h-0 flex-1 flex-row overflow-hidden border-sidebar-border/80 bg-background",
+        shellVariant === "unified-host"
+          ? cn("rounded-2xl border shadow-xs", !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2")
+          : cn("rounded-tl-2xl border-t border-l", stageInsetClass)
       )}
     >
       <div
@@ -1137,6 +1170,7 @@ export function ResearchWorkbench({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <ResearchAgentRow
+          presetsOnly={shellVariant === "unified-host"}
           agents={agents}
           activeAgentId={agent?.id ?? defaultAgentId}
           runningAgentIds={runningAgentIds}
@@ -1276,7 +1310,8 @@ export function ResearchWorkbench({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         style={{ containerType: "size", containerName: "stage" }}
       >
-        {stageSurface}
+        {topbarNode}
+          {stageSurface}
       </div>
       {!hasFullOverlay ? settingsModal : null}
       {!hasFullOverlay ? (
@@ -1357,6 +1392,7 @@ export function ResearchWorkbench({
           className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
           style={{ containerType: "size", containerName: "stage" }}
         >
+          {topbarNode}
           {stageSurface}
         </div>
         {navOpen && narrow ? (

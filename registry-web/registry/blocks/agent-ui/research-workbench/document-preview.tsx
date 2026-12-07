@@ -73,19 +73,24 @@ export function DocumentPreview({
   const path = filePath(address) ?? address
   const name = path.split("/").pop() ?? path
   const [stat, setStat] = React.useState<DocumentFileStat | undefined>(undefined)
+  const [firstLine, setFirstLine] = React.useState(1)
+  const more = React.useRef<AbortController | null>(null)
   const [text, setText] = React.useState("")
   const [eof, setEof] = React.useState(false)
   const [bytes, setBytes] = React.useState<DocumentBytes | undefined>(undefined)
   const [failure, setFailure] = React.useState<string | undefined>(undefined)
   const [loading, setLoading] = React.useState(true)
   const [reloadKey, setReloadKey] = React.useState(0)
-  const [renderer, setRenderer] = React.useState<DocumentRendererId | undefined>(undefined)
+  const navigation = JSON.stringify([address, line, nav])
+  const [choice, setChoice] = React.useState<{ key: string; id: DocumentRendererId }>()
   const [wrap, setWrap] = React.useState(true)
   const [fontsOpen, setFontsOpen] = React.useState(false)
   const versionRef = React.useRef<string | undefined>(undefined)
   const directoryRef = React.useRef(onOpenDirectory)
   directoryRef.current = onOpenDirectory
   const options = renderersFor(name)
+  const targetLine = line !== undefined && Number.isSafeInteger(line) && line > 0 ? line : undefined
+  const renderer = choice?.key === navigation ? choice.id : targetLine && options.includes("code") ? "code" : undefined
   const active = renderer !== undefined && options.includes(renderer) ? renderer : options[0]
   const extension = fileExtension(name)
   const textSheet = active === "sheet" && (extension === "csv" || extension === "tsv")
@@ -113,11 +118,14 @@ export function DocumentPreview({
   React.useEffect(() => {
     if (stat?.kind !== "file" || active === undefined) return
     const controller = new AbortController()
+    setLoading(true)
+    setFailure(undefined)
     const wantsText = active === "text" || active === "code" || active === "markdown" || textSheet
     const wantsBytes = active === "image" || active === "pdf" || active === "html" || active === "office" || byteSheet
     if (wantsText) {
-      void reader.readText(address, 1, controller.signal).then((page) => {
+      void reader.readText(address, (active === "code" || active === "text") && targetLine ? targetLine : 1, controller.signal).then((page) => {
         if (controller.signal.aborted) return
+        setFirstLine(page.offset)
         setText(page.text)
         setEof(page.eof)
         versionRef.current = page.version
@@ -142,8 +150,8 @@ export function DocumentPreview({
         }
       })
     }
-    return () => controller.abort()
-  }, [active, address, byteSheet, reader, reloadKey, stat, textSheet])
+    return () => { controller.abort(); more.current?.abort(); more.current = null }
+  }, [active, address, byteSheet, reader, reloadKey, stat, textSheet, targetLine, nav])
 
   React.useEffect(() => {
     if (reader.watch === undefined) return
@@ -153,13 +161,17 @@ export function DocumentPreview({
   }, [address, reader])
 
   const loadMore = () => {
-    if (eof) return
-    const offset = text.split("\n").length + 1
+    if (eof || loading || more.current) return
+    const offset = firstLine + text.replace(/\n$/, "").split("\n").length
     const controller = new AbortController()
+    more.current = controller
     void reader.readText(address, offset, controller.signal).then((page) => {
+      if (controller.signal.aborted) return
       setText((current) => `${current}${current.endsWith("\n") || current.length === 0 ? "" : "\n"}${page.text}`)
       setEof(page.eof)
-    })
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) setFailure(error instanceof Error ? error.message : String(error))
+    }).finally(() => { if (more.current === controller) more.current = null })
   }
 
   if (stat?.kind === "missing") {
@@ -247,7 +259,7 @@ export function DocumentPreview({
               id={`${address}-renderer`}
               value={active}
               aria-label="渲染器"
-              onChange={(event) => setRenderer(event.target.value as DocumentRendererId)}
+              onChange={(event) => setChoice({ key: navigation, id: event.target.value as DocumentRendererId })}
               className="h-7 max-w-40 bg-transparent px-1.5 text-xs text-muted-foreground outline-none hover:text-foreground"
             >
               {options.map((id) => (
@@ -264,6 +276,7 @@ export function DocumentPreview({
         {active === "markdown" ? <MarkdownBody source={text} wrap={wrap} {...(line !== undefined ? { line } : {})} nav={nav} /> : null}
         {active === "code" || active === "text" ? (
           <CodeBody
+             firstLine={firstLine}
             source={text}
             wrap={wrap}
             {...(line !== undefined ? { line } : {})}
@@ -360,6 +373,7 @@ function MarkdownBody({ source, wrap, line, nav }: { source: string; wrap: boole
 }
 
 function CodeBody({
+  firstLine,
   source,
   wrap,
   line,
@@ -376,6 +390,7 @@ function CodeBody({
   numbered: boolean
   colored: boolean
   eof: boolean
+  firstLine: number
   onLoadMore: () => void
 }) {
   const lines = source.split("\n")
@@ -384,11 +399,12 @@ function CodeBody({
   React.useEffect(() => {
     if (line === undefined) return
     const target = scroller.current?.querySelector<HTMLElement>(`[data-line="${line}"]`)
-    target?.scrollIntoView({ block: "center" })
+    if (!target) return
+    target.scrollIntoView?.({ block: "center" })
     setFlash(line)
     const timer = window.setTimeout(() => setFlash(undefined), LINE_FLASH_MS)
     return () => window.clearTimeout(timer)
-  }, [line, nav])
+  }, [line, nav, firstLine, source])
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
@@ -401,7 +417,7 @@ function CodeBody({
       >
         <div className={cn("min-w-full py-2 font-mono text-xs leading-6", wrap ? "whitespace-pre-wrap" : "w-max whitespace-pre")}>
           {lines.map((row, index) => {
-            const number = index + 1
+            const number = firstLine + index
             return (
               <div
                 key={number}

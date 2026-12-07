@@ -1232,6 +1232,7 @@ export interface ResearchSkillHubProps {
 }
 
 export interface ResearchWorkbenchProps {
+  shellVariant?: "inset" | "unified-host"
   tavotto?: Pick<import("./tavotto-panel").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
   className?: string
   userName?: string
