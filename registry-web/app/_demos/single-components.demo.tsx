@@ -645,24 +645,15 @@ function AgentTaskListMicro() {
         <AgentTaskList
           key={replayKey}
           stepInterval={620}
-          workingLabel="正在定位根因…"
+          workingLabel={false}
+          revealed={3}
+          run={false}
           tasks={[
             {
-              runningTitle: "正在扫描鉴权上下文…",
-              title: "已定位 2 个核心文件",
+              title: "思考、读取文件",
               steps: [
-                {
-                  label: "检查路由守卫",
-                  chips: [{ label: "middleware.ts" }],
-                },
-                {
-                  label: "检索连接池文档",
-                  sources: [
-                    { title: "Node Redis Pool", domain: "redis.io", kind: "web" },
-                    { title: "Architecture Spec", domain: "docs/auth.md", kind: "doc" },
-                    { title: "session.ts", domain: "src/lib", kind: "code" },
-                  ],
-                },
+                { label: "先确认连接池没有获取超时" },
+                { label: "读取 src/lib/session.ts", chips: [{ label: "session.ts" }] },
               ],
             },
           ]}
@@ -689,18 +680,12 @@ function ToolCallCardMicro() {
   return (
     <div className="w-full max-w-[270px]">
       <ToolCallCard
-        toolName="run_command"
-        title="运行集成回归测试"
+        toolName="bash"
         status={status}
-        duration={status === "completed" ? "640ms" : undefined}
         command="pnpm test auth/session"
-        terminalOutput={
-          status === "completed" ? "✓ 6 passed (640ms)" : undefined
-        }
+        terminalOutput={status === "completed" ? "✓ 6 passed (640ms)" : undefined}
         exitCode={status === "completed" ? 0 : undefined}
-        onDecision={(d) =>
-          setStatus(d === "deny" ? "denied" : "completed")
-        }
+        onDecision={(d) => setStatus(d === "deny" ? "denied" : "completed")}
       />
     </div>
   )
@@ -1076,7 +1061,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/deliverable-card.tsx",
-    description: "对话回合末尾的科研产物卡片：展示综述/文献类型、修订版次、已核验锚点数与降级提示，点击打开右侧详情栏。",
+    description: "回合末尾的 60px 文件卡：图标、文件名和一行说明，悬停改成 Preview。",
     keywords: "deliverable artifact card survey paper 交付物 产物 综述 卡片",
     usageSnippet: `import { TurnDeliverableCard } from "@/components/ui/deliverable-card"
 
@@ -1104,7 +1089,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/subagent-dispatch-card.tsx",
-    description: "总控派发专业分身会话的双向桥接卡片：呈现星芒身份、目标节点、核验锚点数，点击直接将主舞台切入子会话。",
+    description: "派活把手：只有代理名、会话 id、任务和状态。子会话正文不写在这张卡上。",
     keywords: "subagent dispatch specialist session 分身 派活 子会话 总控",
     usageSnippet: `import { SubagentDispatchCard } from "@/components/ui/subagent-dispatch-card"
 
@@ -1119,11 +1104,8 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
             agentName: "文献情报",
             nodeTitle: "前缘热流文献调研",
             task: "检索 Ma 6 乘波体前缘钝化定量数据并核验页码锚点。",
-            summary: "已精读 2 篇全文并锁定第 4、7 页锚点。",
             status: "completed",
             tone: 2,
-            duration: "14.2s",
-            verifiedCitations: 2,
           }}
           onOpenChildSession={() => undefined}
         />
@@ -1487,7 +1469,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "motion",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/motion/text/agent-task-list.tsx",
-    description: "SVG 圆角树干逐行接力绘制、流光标题切换、文件胶囊与叠放溯源徽标。",
+    description: "过程组的弧形树：组头是类别名，枝上是思考和工具摘要。网页搜索结果不要挂在这棵树上。",
     keywords: "task-list agent-log tree stream sources 任务树 流式 日志 溯源 动效",
     usageSnippet: `import { AgentTaskList } from "@/components/motion/text/agent-task-list"
 
@@ -1504,15 +1486,15 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "official-v4",
     sourcePath: "registry-web/registry/ui/tool-call-card.tsx",
-    description: "统一承载行级代码 Diff、终端输出、JSON 入参出参与三态安全审批闸门。",
+    description: "24px 工具行。读取是行号代码面，编辑是 diff，命令和 job 是终端，通用工具是 IN/OUT 卡。",
     keywords: "tool-call diff terminal approval mcp 工具调用 审批 终端 差异",
     usageSnippet: `import { ToolCallCard } from "@/components/ui/tool-call-card"
 
 <ToolCallCard
-  toolName="run_command"
-  status="approval-requested"
+  toolName="bash"
+  status="completed"
   command="pnpm test"
-  onDecision={(decision) => handleToolApproval(decision)}
+  terminalOutput="8 passed"
 />`,
     render: () => <ToolCallCardMicro />,
   },
@@ -1523,7 +1505,7 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
     category: "agent",
     sourceOrigin: "custom-fx",
     sourcePath: "registry-web/registry/ui/tool-call-tree.tsx",
-    description: "read、grep、bash、edit、web_search、ask_user_question 各有一行，未登记名字走通用卡。",
+    description: "按线上工具名分发。网页搜索展开是网站列表，编辑是 diff，job 是终端回执，未登记名字走 IN/OUT。",
     keywords: "tool call tree read grep bash edit web_search ask_user_question 工具 分发",
     usageSnippet: `import { ToolCallTree } from "@/components/ui/tool-call-tree"
 
@@ -1589,6 +1571,13 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
             input: { target: "src" },
             output: { ok: true },
           },
+          {
+            id: "job",
+            toolName: "job_output",
+            status: "completed",
+            command: "job session-pool",
+            terminalOutput: "8 passed",
+          },
         ]}
       />
     ),
@@ -1607,10 +1596,10 @@ export const SINGLE_COMPONENT_ITEMS: SingleComponentItem[] = [
 <TurnRail items={[{ id: "u1", label: "排查连接池" }]} activeId="u1" onSelect={scrollTo} />`,
     render: () => (
       <TurnRail
-        className="h-28 w-full max-w-full"
+        className="h-28 w-7"
         items={[
-          { id: "u1", label: "排查连接池挂起" },
-          { id: "u2", label: "确认超时阈值" },
+          { id: "u1", label: "排查连接池挂起", excerpt: "当前池没有获取超时。" },
+          { id: "u2", label: "确认超时阈值", excerpt: "3 秒后快速失败。" },
         ]}
         activeId="u2"
       />

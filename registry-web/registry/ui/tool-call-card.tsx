@@ -5,6 +5,7 @@ import {
   ChevronDownIcon,
   FileCode2Icon,
   FileTextIcon,
+  ExternalLinkIcon,
   GlobeIcon,
   MessageCircleQuestionIcon,
   SearchIcon,
@@ -130,8 +131,6 @@ export interface ToolCallCardProps
   defaultOpen?: boolean
   /** 审批闸门回调：拒绝 / 允许一次 / 本会话始终允许 */
   onDecision?: (decision: ToolCallDecision) => void
-  /** 替换默认展开体。网页搜索用来挂弧形任务树。 */
-  expandedContent?: React.ReactNode
 }
 
 function formatJsonValue(value: unknown): string {
@@ -343,32 +342,49 @@ function PresentationBody({
         </div>
       )
     case "web":
-      return (
-        <div className="flex flex-col gap-2">
-          {webQuery ? (
-            <p className="truncate text-xs text-muted-foreground">
-              检索 <span className="text-foreground">{webQuery}</span>
-            </p>
-          ) : null}
-          <ul className="flex flex-col gap-1.5">
-            {(webResults ?? []).map((result) => (
-              <li key={result.url} className="min-w-0">
-                <a
-                  href={result.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block truncate text-xs font-medium text-info underline-offset-2 hover:underline"
-                >
-                  {result.title}
-                </a>
-                <p className="truncate font-mono text-xs text-muted-foreground">{result.url}</p>
-                {result.snippet ? (
-                  <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{result.snippet}</p>
-                ) : null}
-              </li>
-            ))}
+      if (webResults && webResults.length > 0) {
+        return (
+          <ul className="my-1 ml-5 flex flex-col">
+            {webResults.map((result) => {
+              let host = result.url
+              try {
+                host = new URL(result.url).hostname
+              } catch {
+                host = result.url
+              }
+              return (
+                <li key={result.url}>
+                  <a
+                    href={result.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs hover:bg-muted/65"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <GlobeIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="truncate text-foreground">{result.title}</span>
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-mono text-muted-foreground">
+                      {host}
+                      <ExternalLinkIcon aria-hidden className="size-3" />
+                    </span>
+                  </a>
+                </li>
+              )
+            })}
           </ul>
-        </div>
+        )
+      }
+      if (!webQuery) return null
+      return (
+        <a
+          href={webQuery}
+          target="_blank"
+          rel="noreferrer"
+          className="my-1 ml-5 block truncate font-mono text-xs text-info underline decoration-dotted underline-offset-4"
+        >
+          {webQuery}
+        </a>
       )
     case "question":
       return (
@@ -558,7 +574,6 @@ export function ToolCallCard({
   errorMessage,
   defaultOpen,
   onDecision,
-  expandedContent,
   className,
   ...props
 }: ToolCallCardProps) {
@@ -725,7 +740,6 @@ export function ToolCallCard({
         {hasBody && (
           <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
             <div className="flex flex-col">
-              {expandedContent ?? (
               <PresentationBody
                 presentation={resolved}
                 {...(questions === undefined ? {} : { questions })}
@@ -745,7 +759,6 @@ export function ToolCallCard({
                 input={input}
                 output={output}
               />
-              )}
 
               {/* 错误信息告警块 */}
               {errorMessage && (

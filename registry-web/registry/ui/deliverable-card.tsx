@@ -2,10 +2,7 @@
 
 import * as React from "react"
 import {
-  AlertTriangleIcon,
-  ArrowUpRightIcon,
   BookOpenTextIcon,
-  CheckCircle2Icon,
   ChevronDownIcon,
   ChevronUpIcon,
   FileCheck2Icon,
@@ -106,66 +103,29 @@ function TurnDeliverableCard({
         if (canOpen) onOpen(item)
       }}
       className={cn(
-        "group/deliverable flex w-full min-w-0 items-start gap-3 rounded-xl border border-border/80 bg-card p-3.5 text-left text-card-foreground shadow-2xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-        canOpen
-          ? "cursor-pointer hover:border-primary/35 hover:bg-accent/35"
-          : "cursor-default opacity-80",
+        "group/deliverable flex h-15 w-full min-w-0 items-center gap-3 rounded-xl border bg-card px-3 text-left text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        canOpen ? "cursor-pointer" : "cursor-default",
         className
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg",
+          "flex size-10 shrink-0 items-center justify-center rounded-lg",
           config.iconWrap
         )}
       >
         <Icon className="size-4" />
       </span>
-
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            {config.label}
-          </span>
-          {item.version !== undefined ? (
-            <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums text-foreground">
-              v{item.version}
-            </span>
-          ) : null}
-          {item.verifiedCount !== undefined && item.verifiedCount > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-success/12 px-2 py-0.5 text-xs font-medium tabular-nums text-success">
-              <CheckCircle2Icon aria-hidden className="size-3" />
-              {item.verifiedCount} 处原文已核实
-            </span>
-          ) : null}
-          {item.degradedReason ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">
-              <AlertTriangleIcon aria-hidden className="size-3" />
-              {item.degradedReason}
-            </span>
-          ) : null}
+      <span className="min-w-0">
+        <span className="block truncate text-[13px] text-foreground">{item.title}</span>
+        <span className="block truncate text-xs text-muted-foreground group-hover/deliverable:hidden">
+          {item.summary || config.label}
         </span>
-
-        <span className="truncate text-sm font-semibold text-card-foreground">
-          {item.title}
+        <span className="hidden truncate text-xs text-muted-foreground group-hover/deliverable:block">
+          Preview
         </span>
-
-        {item.summary ? (
-          <span className="line-clamp-2 text-xs/relaxed text-muted-foreground">
-            {item.summary}
-          </span>
-        ) : null}
       </span>
-
-      {canOpen ? (
-        <span
-          aria-hidden
-          className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors group-hover/deliverable:bg-muted group-hover/deliverable:text-foreground"
-        >
-          <ArrowUpRightIcon className="size-4" />
-        </span>
-      ) : null}
     </button>
   )
 }

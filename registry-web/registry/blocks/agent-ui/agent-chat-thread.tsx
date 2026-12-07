@@ -12,7 +12,6 @@ import {
   CopyIcon,
   FileCode2Icon,
   FileSpreadsheetIcon,
-  ExternalLinkIcon,
   FileTextIcon,
   GitBranchIcon,
   GlobeIcon,
@@ -62,7 +61,6 @@ import {
 import { ThreadNotice, type ThreadNoticeKind } from "@/registry/ui/thread-notice"
 import {
   resolveToolPresentation,
-  ToolCallCard,
   type ToolCallDecision,
   type ToolCallDiffLine,
   type ToolCallPresentation,
@@ -77,6 +75,7 @@ import {
   type CitationAnchorItem,
 } from "@/registry/ui/citation-badge"
 import {
+  TurnDeliverableList,
   type DeliverableKind,
   type TurnDeliverableItem,
 } from "@/registry/ui/deliverable-card"
@@ -84,7 +83,10 @@ import {
   LiteratureToolCard,
   type LiteratureToolMeta,
 } from "@/registry/ui/literature-tool-card"
-import { type SubagentDispatchItem } from "@/registry/ui/subagent-dispatch-card"
+import {
+  SubagentDispatchCard,
+  type SubagentDispatchItem,
+} from "@/registry/ui/subagent-dispatch-card"
 
 export type {
   CitationAnchorItem,
@@ -498,44 +500,6 @@ function inferDeliverableKind(kindText: string): DeliverableKind {
   return "file"
 }
 
-function ThreadFileCards({
-  items,
-  onOpen,
-}: {
-  items: TurnDeliverableItem[]
-  onOpen?: (item: TurnDeliverableItem) => void
-}) {
-  if (items.length === 0) return null
-  return (
-    <div
-      data-slot="thread-file-cards"
-      className="grid grid-cols-1 gap-2 @min-[621px]/thread:grid-cols-2"
-    >
-      {items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          onClick={() => onOpen?.(item)}
-          className="group/file flex h-15 w-full min-w-0 cursor-pointer items-center gap-3 rounded-xl border bg-card px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-            <FileTextIcon aria-hidden className="size-4" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-[13px] text-foreground">{item.title}</span>
-            <span className="block truncate text-xs text-muted-foreground group-hover/file:hidden">
-              {item.summary || "交付物"}
-            </span>
-            <span className="hidden truncate text-xs text-muted-foreground group-hover/file:block">
-              Preview
-            </span>
-          </span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
 function ThreadArtifactCard({
   artifact,
   onOpen,
@@ -544,7 +508,7 @@ function ThreadArtifactCard({
   onOpen?: (artifact: AgentArtifactRef) => void
 }) {
   return (
-    <ThreadFileCards
+    <TurnDeliverableList
       items={[
         {
           id: artifact.id,
@@ -1106,82 +1070,6 @@ function partKey(part: AgentMessagePart, index: number): string {
   }
 }
 
-function siteHost(url: string): string {
-  try {
-    return new URL(url).hostname
-  } catch {
-    return url
-  }
-}
-
-function WebSearchList({ results }: { results?: ToolCallWebResult[] }) {
-  const sources = results ?? []
-  if (sources.length === 0) return null
-  return (
-    <ul className="my-1 ml-5 flex flex-col">
-      {sources.map((result) => (
-        <li key={result.url}>
-          <a
-            href={result.url}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs hover:bg-muted/65"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <GlobeIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="truncate text-foreground">{result.title}</span>
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-muted-foreground">
-              {siteHost(result.url)}
-              <ExternalLinkIcon aria-hidden className="size-3" />
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function ThreadToolCall({
-  part,
-  onDecision,
-}: {
-  part: AgentToolCallPart
-  onDecision?: (decision: ToolCallDecision) => void
-}) {
-  const node = toToolNode(part)
-  const { id: _id, children, ...card } = node
-  const presentation = part.presentation ?? resolveToolPresentation(part.toolName)
-  const web = presentation === "web" && part.toolName !== "web_fetch"
-  return (
-    <div className="min-w-0">
-      <ToolCallCard
-        {...card}
-        {...(web
-          ? {
-              expandedContent: (
-                <WebSearchList
-                  {...(part.webResults === undefined ? {} : { results: part.webResults })}
-                />
-              ),
-            }
-          : {})}
-        {...(onDecision ? { onDecision } : {})}
-      />
-      {children && children.length > 0 ? (
-        <div className="ms-4 border-s border-border ps-3 pt-1">
-          <ToolCallTree
-            calls={children}
-            {...(onDecision
-              ? { onDecision: (_id: string, decision: ToolCallDecision) => onDecision(decision) }
-              : {})}
-          />
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
 function SubagentRow({
   part,
   onOpenChildSession,
@@ -1216,28 +1104,12 @@ function SubagentRow({
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-        <div className="my-1 ml-5 rounded-lg bg-muted px-4 py-3 text-xs">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-medium text-foreground">{part.item.agentName}</span>
-            <span className="text-muted-foreground">{part.item.status}</span>
-          </div>
-          <div className="mt-1 font-mono text-muted-foreground">{part.item.childSessionId}</div>
-          {part.item.presetId ? (
-            <div className="mt-1 text-muted-foreground">{part.item.presetId}</div>
-          ) : null}
-          <p className="mt-2 text-foreground">{part.item.task}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {onLocateInCanvas && part.item.nodeId ? (
-              <Button type="button" variant="ghost" size="xs" onClick={() => onLocateInCanvas(part.item)}>
-                在画布定位
-              </Button>
-            ) : null}
-            {onOpenChildSession && part.item.childSessionId ? (
-              <Button type="button" variant="outline" size="xs" onClick={() => onOpenChildSession(part.item)}>
-                进入分身会话
-              </Button>
-            ) : null}
-          </div>
+        <div className="py-1 ps-5">
+          <SubagentDispatchCard
+            item={part.item}
+            {...(onOpenChildSession ? { onOpenChildSession } : {})}
+            {...(onLocateInCanvas ? { onLocateInCanvas } : {})}
+          />
         </div>
       </CollapsibleContent>
     </Collapsible>
@@ -1496,12 +1368,12 @@ export function AgentChatThread({
                             )
                           case "tool-call":
                             return (
-                              <ThreadToolCall
+                              <ToolCallTree
                                 key={part.id}
-                                part={part}
+                                calls={[toToolNode(part)]}
                                 {...(onToolDecision && part.approvalId?.trim()
                                   ? {
-                                      onDecision: (decision) =>
+                                      onDecision: (_id: string, decision: ToolCallDecision) =>
                                         onToolDecision(msg.id, part.approvalId!, decision),
                                     }
                                   : {})}
@@ -1558,7 +1430,7 @@ export function AgentChatThread({
                             )
                           case "deliverables":
                             return (
-                              <ThreadFileCards
+                              <TurnDeliverableList
                                 key={part.id}
                                 items={part.items}
                                 {...(onOpenDeliverable
