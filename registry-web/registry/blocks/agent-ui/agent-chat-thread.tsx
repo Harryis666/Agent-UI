@@ -12,6 +12,7 @@ import {
   CopyIcon,
   FileCode2Icon,
   FileSpreadsheetIcon,
+  ExternalLinkIcon,
   FileTextIcon,
   GitBranchIcon,
   GlobeIcon,
@@ -1113,34 +1114,31 @@ function siteHost(url: string): string {
   }
 }
 
-function WebSearchArc({
-  query,
-  results,
-}: {
-  query?: string
-  results?: ToolCallWebResult[]
-}) {
-  const sources = (results ?? []).map((result) => ({
-    title: result.title,
-    domain: siteHost(result.url),
-    href: result.url,
-    kind: "web" as const,
-  }))
+function WebSearchList({ results }: { results?: ToolCallWebResult[] }) {
+  const sources = results ?? []
+  if (sources.length === 0) return null
   return (
-    <div className="my-1 ml-1">
-      <AgentTaskList
-        run={false}
-        revealed={2}
-        workingLabel={false}
-        collapseOnComplete={false}
-        tasks={[
-          {
-            title: query ? `检索 ${query}` : "网页搜索",
-            steps: [{ label: "", sources }],
-          },
-        ]}
-      />
-    </div>
+    <ul className="my-1 ml-5 flex flex-col">
+      {sources.map((result) => (
+        <li key={result.url}>
+          <a
+            href={result.url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs hover:bg-muted/65"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <GlobeIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate text-foreground">{result.title}</span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-muted-foreground">
+              {siteHost(result.url)}
+              <ExternalLinkIcon aria-hidden className="size-3" />
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -1162,8 +1160,7 @@ function ThreadToolCall({
         {...(web
           ? {
               expandedContent: (
-                <WebSearchArc
-                  {...(part.webQuery === undefined ? {} : { query: part.webQuery })}
+                <WebSearchList
                   {...(part.webResults === undefined ? {} : { results: part.webResults })}
                 />
               ),
