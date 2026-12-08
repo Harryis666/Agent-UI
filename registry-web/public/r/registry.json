@@ -3061,6 +3061,69 @@
       ]
     },
     {
+      "name": "block-paper-detail-drawer",
+      "type": "registry:block",
+      "title": "论文详情抽屉",
+      "description": "贴右缘、无遮罩的论文详情抽屉：可编辑题录、四步管线，以及期刊、引用、笔记、附件和标签。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-paper-detail-model",
+        "block-paper-detail-sections",
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/paper-detail-drawer.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/paper-detail-drawer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-paper-detail-model",
+      "type": "registry:block",
+      "title": "block-paper-detail-model",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/paper-detail-model.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/paper-detail-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-paper-detail-sections",
+      "type": "registry:block",
+      "title": "block-paper-detail-sections",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-paper-detail-model",
+        "button",
+        "checkbox",
+        "collapsible",
+        "input",
+        "textarea",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/paper-detail-sections.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/paper-detail-sections.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-canvas-data",
       "type": "registry:block",
       "title": "block-research-canvas-data",

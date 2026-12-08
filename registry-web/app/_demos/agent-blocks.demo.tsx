@@ -13,6 +13,7 @@ import { ResearchQuestionCanvas } from "@/registry/blocks/agent-ui/research-canv
 import { TeamHubDemo } from "@/app/research-workbench/team-hub-demo"
 import { ResearchWorkbenchDemo } from "@/app/research-workbench/research-demo"
 import { TexVisualEditor } from "@/registry/blocks/agent-ui/tex-visual-editor"
+import { PaperDetailDrawerDemo } from "@/app/_demos/paper-detail-drawer-demo"
 import { CreateCardSchemes } from "@/registry/blocks/agent-ui/screens/create-card-schemes"
 import { SettingsModal } from "@/registry/blocks/agent-ui/screens/settings-modal"
 import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showcase"
@@ -610,6 +611,31 @@ export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
   onChangeFile={(file, next) => updateFile(file, next)}
 />`,
     render: () => <TexVisualDemo />,
+  },
+  {
+    id: "block-paper-detail-drawer",
+    group: "L2 · 文献阅读与写作",
+    navTitle: "论文详情抽屉",
+    title: "论文详情抽屉 (右侧贴边)",
+    badge: "文献",
+    sourceOrigin: "custom-block",
+    registryName: "block-paper-detail-drawer",
+    sourcePath: "registry-web/registry/blocks/agent-ui/paper-detail-drawer.tsx",
+    description:
+      "贴右缘、无遮罩、无圆角。题录可改，四步管线，期刊、引用、笔记、附件和标签都在抽屉里。点外部或按 Esc 收起；引文弹层开着时 Esc 先关弹层。左侧滚轮仍滚动列表。",
+    keywords:
+      "paper detail drawer literature citation notes tags 论文 详情 抽屉 引用 笔记 标签",
+    usageSnippet: `import { PaperDetailDrawer } from "@/components/blocks/agent-ui/paper-detail-drawer"
+
+<div className="relative h-[720px]">
+  <PaperDetailDrawer
+    open={open}
+    onOpenChange={setOpen}
+    paper={paper}
+    onTitleChange={setTitle}
+  />
+</div>`,
+    render: () => <PaperDetailDrawerDemo />,
   },
   ...SCREEN_ENTRIES,
   {
