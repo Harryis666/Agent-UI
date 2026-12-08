@@ -1,3 +1,4 @@
+import type { IngestSnapshot, LibraryData, LibraryView, ModelSettingsData } from "./library-contract"
 import type { ReactNode } from "react"
 
 import type { DocumentFileTransfer, DocumentPreviewReader } from "./document-source"
@@ -20,6 +21,7 @@ export type ResearchSettingsTab =
   | "profile"
   | "general"
   | "appearance"
+  | "models"
   | "storage"
   | "agents"
 
@@ -839,6 +841,7 @@ export interface ResearchGraphNode {
 export type ResearchSidebarMode = "host" | "standalone"
 
 export interface ResearchSidebarProps {
+  ingest?: IngestSnapshot | undefined
   collapsed: boolean
   topics: ResearchTopic[]
   activeTopicId?: string
@@ -1011,6 +1014,7 @@ export interface ResearchOnboardingProps {
 }
 
 export interface ResearchSettingsProps {
+  modelSettings?: ModelSettingsData | undefined
   skin: ResearchSkin
   colorMode: ResearchColorMode
   density: ResearchDensity
@@ -1130,6 +1134,8 @@ export interface ResearchDetailProps {
 }
 
 export interface ResearchLibraryProps {
+  libraryData?: LibraryData | undefined
+  onModels?: () => void
   materials: ResearchMaterial[]
   papers?: ResearchPaper[]
   glossaryTerms?: ResearchGlossaryTerm[]
@@ -1142,8 +1148,8 @@ export interface ResearchLibraryProps {
   onActivePaperChange?: (paperId: string | undefined) => void
   retrieval: ResearchRetrieval
   /** 受控子视图；由工作台统一抬升至顶部居中胶囊时传入。 */
-  view?: "materials" | "experiments" | "papers"
-  onViewChange?: (view: "materials" | "experiments" | "papers") => void
+  view?: LibraryView
+  onViewChange?: (view: LibraryView) => void
   /** 受控四视图模式（扫主图 / 扫结果基准图 / 自定义扫图 / 对比看图）。 */
   materialViewMode?: ResearchMaterialViewMode
   onMaterialViewModeChange?: (mode: ResearchMaterialViewMode) => void
@@ -1234,6 +1240,8 @@ export interface ResearchSkillHubProps {
 export interface ResearchWorkbenchProps {
   shellVariant?: "inset" | "unified-host"
   tavotto?: Pick<import("./tavotto-panel").TavottoDetailPaneProps, "real" | "request" | "previewUrl">
+  libraryData?: LibraryData
+  modelSettings?: ModelSettingsData
   className?: string
   userName?: string
   userRole?: string

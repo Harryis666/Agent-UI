@@ -12,6 +12,10 @@ import {
   UploadIcon,
 } from "lucide-react"
 
+import { libraryViews, type LibraryView } from "./library-contract"
+import { DerivedLibrary } from "./derived-library"
+import { IngestBanner } from "./ingest-queue"
+import { Skeleton } from "@/registry/ui/skeleton"
 import { cn } from "@/registry/lib/utils"
 import { Button } from "@/registry/ui/button"
 import {
@@ -283,6 +287,8 @@ function MaterialPreview({
 export function ResearchLibrary({
   materials,
   papers = [],
+  libraryData: providedLibrary,
+  onModels,
   glossaryTerms = [],
   experiments = [],
   experimentLandscape,
@@ -322,9 +328,10 @@ export function ResearchLibrary({
   onOpenWritingPanel,
   className,
 }: ResearchLibraryProps) {
-  const [internalView, setInternalView] = React.useState<"materials" | "experiments" | "papers">("materials")
+  const libraryData = providedLibrary ?? {}
+  const [internalView, setInternalView] = React.useState<LibraryView>("papers")
   const view = controlledView ?? internalView
-  const setView = (next: "materials" | "experiments" | "papers") => {
+  const setView = (next: LibraryView) => {
     if (controlledView === undefined) setInternalView(next)
     onViewChange?.(next)
   }
@@ -356,7 +363,14 @@ export function ResearchLibrary({
   const activeTopicTitle = topics.find((t) => t.id === activeTopicId)?.title
   const selectedPaper = selectedPaperId ? papers.find((p) => p.id === selectedPaperId) : undefined
 
-  const [query, setQuery] = React.useState("")
+  const [queries, setQueries] = React.useState<Partial<Record<LibraryView, string>>>({})
+  const query = queries[view] ?? ""
+  const setQuery = (value: string) => {
+    setQueries(previous => ({ ...previous, [view]: value }))
+    libraryData.onSearch?.(view, value)
+  }
+  const [section, setSection] = React.useState("")
+  const [intent, setIntent] = React.useState("")
   const [filter, setFilter] = React.useState<MaterialFilter>("all")
   const [paperTypeFilter, setPaperTypeFilter] = React.useState<"all" | ResearchPaperType>("all")
   const [taxonomyFilter, setTaxonomyFilter] = React.useState<"all" | ResearchFigureTaxonomy>("all")
@@ -379,7 +393,7 @@ export function ResearchLibrary({
     [papers]
   )
 
-  const needle = query.trim().toLowerCase()
+  const needle = libraryData.onSearch ? "" : query.trim().toLowerCase()
   const shownMaterials = mergedMaterials.filter((material) => {
     if (!matchesMaterialViewMode(material, mode, includeSurveyFigures)) return false
     if (filter !== "all" && material.kind !== filter) return false
@@ -445,26 +459,20 @@ export function ResearchLibrary({
           <div className="flex justify-center">
             <div
               role="radiogroup"
-              aria-label="切换图表库、实验库与论文库"
+              aria-label="素材库视图"
               data-slot="research-library-switch"
               className="inline-flex h-8 items-center rounded-full border border-border/60 bg-muted/85 p-0.5"
             >
-              {(
-                [
-                  { key: "materials", label: "图表库" },
-                  { key: "experiments", label: "实验库" },
-                  { key: "papers", label: "论文库" },
-                ] as const
-              ).map((option) => (
+              {libraryViews.map((option) => (
                 <button
-                  key={option.key}
+                  key={option.id}
                   type="button"
                   role="radio"
-                  aria-checked={view === option.key}
-                  onClick={() => setView(option.key)}
+                  aria-checked={view === option.id}
+                  onClick={() => setView(option.id)}
                   className={cn(
                     "inline-flex h-7 cursor-pointer items-center rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 motion-reduce:transition-none",
-                    view === option.key
+                    view === option.id
                       ? "bg-card text-card-foreground shadow-2xs"
                       : "text-muted-foreground hover:text-foreground"
                   )}
@@ -497,8 +505,11 @@ export function ResearchLibrary({
       ) : null}
 
       {/* 四视图核心入口：扫主图 / 扫结果基准图 / 自定义扫图 / 对比看图 + 资产类型与检索 */}
-      {view !== "experiments" ? (
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5">
+      {(() => {
+        const hasExperimentWorkspace = !providedLibrary || experiments.length > 0 || experimentLandscape !== undefined || onCreateExperiment !== undefined || onCompareExperiments !== undefined || onUpdateExperimentTags !== undefined
+        return (view !== "experiments" || libraryData.experiments !== undefined || !hasExperimentWorkspace)
+      })() ? (
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-3 py-1.5">
         {view === "materials" ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div
@@ -554,7 +565,7 @@ export function ResearchLibrary({
               })}
             </div>
           </div>
-        ) : (
+        ) : view === "papers" ? (
           <div
             role="tablist"
             aria-label="论文状态"
@@ -591,7 +602,7 @@ export function ResearchLibrary({
               )
             })}
           </div>
-        )}
+        ) : view === "sentences" ? <div className="flex min-w-0 flex-wrap gap-2">{([['section','章节',section,setSection],['intent','写作意图',intent,setIntent]] as const).map(([key,label,value,setValue]) => <select key={key} aria-label={label} className="max-w-full rounded-md border bg-background p-1 text-xs" value={value} onChange={e => setValue(e.target.value)}><option value="">全部{label}</option>{Array.from(new Set([value,...(libraryData.sentences ?? []).map(s => s[key])])).filter(Boolean).map(v => <option key={v} value={v}>{v}</option>)}</select>)}</div> : <span className="text-xs text-muted-foreground">实验指标</span>}
 
         <div className="flex shrink-0 items-center gap-2">
           <label
@@ -607,7 +618,7 @@ export function ResearchLibrary({
               placeholder={
                 view === "materials"
                   ? "检索中文标签、图注、论文…"
-                  : "按标题或作者找论文…"
+                  : view === "papers" ? "按标题或作者找论文…" : view === "sentences" ? "描述要找的原句…" : "检索实验指标…"
               }
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
             />
@@ -724,6 +735,8 @@ export function ResearchLibrary({
         </div>
       ) : null}
 
+      {providedLibrary && <IngestBanner data={libraryData} retrieval={retrieval} {...(onModels ? { onModels } : {})} />}
+      {libraryData.feedback && <p role="status" className="px-3 py-1.5 text-xs text-foreground">{libraryData.feedback}</p>}
       {retrieval.degraded ? (
         <div
           role="status"
@@ -735,6 +748,11 @@ export function ResearchLibrary({
       ) : null}
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        {libraryData.renderView?.(view, query) ?? (libraryData.loading ? (
+          <div aria-label="正在加载素材" role="status"><Skeleton className="h-20 w-full" /></div>
+        ) : view === "sentences" || (view === "experiments" && ((!providedLibrary || experiments.length > 0 || experimentLandscape !== undefined || onCreateExperiment !== undefined || onCompareExperiments !== undefined || onUpdateExperimentTags !== undefined) ? (query.trim() !== "" && libraryData.experiments !== undefined) : true)) ? (
+          <DerivedLibrary data={libraryData} view={view} query={query} section={section} intent={intent} />
+        ) : <>
         {view === "materials" && mode === "compare" ? (
           <div className="mb-4">
             <ResearchFigureCompareView
@@ -977,6 +995,7 @@ export function ResearchLibrary({
             )}
           </div>
         )}
+        </>)}
       </div>
       {activeLightboxMaterial ? (
         <ResearchFigureLightbox

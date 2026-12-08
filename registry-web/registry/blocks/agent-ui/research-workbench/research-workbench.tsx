@@ -56,6 +56,7 @@ import { ResearchDock } from "./research-dock"
 import { ResearchDossier } from "./research-dossier"
 import { ResearchHome } from "./research-home"
 import { buildCompareAiPrompt } from "./figure-library-helpers"
+import { libraryViews, type LibraryView } from "./library-contract"
 import { ResearchLibrary } from "./research-library"
 import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
@@ -296,7 +297,7 @@ export function ResearchWorkbench({
   storageRoot,
   researcherProfile,
   onSaveResearcherProfile,
-  dossierMetrics,
+  dossierMetrics, libraryData, modelSettings,
 }: ResearchWorkbenchProps) {
   const defaultAgentId = agents.find((agent) => agent.kind === "auto")?.id ?? agents[0]?.id ?? ""
   const [screen, setScreenState] = useHeld(screenProp, "home" as ResearchScreen)
@@ -313,7 +314,7 @@ export function ResearchWorkbench({
   const [density, setDensityState] = useHeld(densityProp, "default" as const)
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | undefined>(undefined)
   const [agentHubView, setAgentHubViewState] = useHeld(agentHubViewProp, "team" as const)
-  const [libraryView, setLibraryView] = React.useState<"materials" | "experiments" | "papers">("materials")
+  const [libraryView, setLibraryView] = React.useState<LibraryView>("papers")
   const [selectedPaperId, setSelectedPaperId] = React.useState<string | undefined>(undefined)
   const [pendingPptFigures, setPendingPptFigures] = React.useState<PendingPptFigure[]>(() => readPendingPptFigures())
   const [skillView, setSkillView] = React.useState<"catalog" | "import">("catalog")
@@ -677,6 +678,7 @@ export function ResearchWorkbench({
 
   const sidebar = (
     <ResearchSidebar
+      ingest={libraryData?.ingest}
       collapsed={sidebarCollapsed && !narrow}
       topics={topics}
       {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
@@ -795,6 +797,8 @@ export function ResearchWorkbench({
       case "library":
         return (
           <ResearchLibrary
+            {...(libraryData !== undefined ? { libraryData } : {})}
+            onModels={() => openSettingsModal("models")}
             materials={materials}
             papers={papers}
             glossaryTerms={glossaryTerms}
@@ -891,6 +895,7 @@ export function ResearchWorkbench({
       case "settings":
         return (
           <ResearchSettings
+            {...(modelSettings !== undefined ? { modelSettings } : {})}
             embedded
             initialTab="general"
             skin={skin}
@@ -918,6 +923,7 @@ export function ResearchWorkbench({
       case "profile":
         return (
           <ResearchSettings
+            {...(modelSettings !== undefined ? { modelSettings } : {})}
             embedded
             initialTab="profile"
             skin={skin}
@@ -1025,14 +1031,10 @@ export function ResearchWorkbench({
     }
     if (screen === "library") {
       return {
-        options: [
-          { id: "materials", label: "图表库" },
-          { id: "experiments", label: "实验库" },
-          { id: "papers", label: "论文库" },
-        ],
+        options: [...libraryViews],
         activeId: libraryView,
-        label: "切换图表库、实验库与论文库",
-        onChange: (id: string) => setLibraryView(id as "materials" | "experiments" | "papers"),
+        label: "切换素材库视图",
+        onChange: (id: string) => setLibraryView(id as LibraryView),
       }
     }
     if (screen === "skills" && catalogImport !== undefined) {
@@ -1266,6 +1268,7 @@ export function ResearchWorkbench({
 
   const settingsModal = (
     <ResearchSettings
+      {...(modelSettings !== undefined ? { modelSettings } : {})}
       open={settingsOpen}
       onOpenChange={setSettingsOpen}
       initialTab={settingsTab}
