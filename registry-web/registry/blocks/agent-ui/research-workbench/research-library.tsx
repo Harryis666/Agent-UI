@@ -1017,6 +1017,7 @@ export function ResearchLibrary({
           {...(onAskMaterialQuestion ? { onAskMaterialQuestion } : {})}
           {...(onDistillMaterialQa ? { onDistillMaterialQa } : {})}
           {...(onAttachToPpt ? { onAttachToPpt } : {})}
+          {...(onImitate ? { onImitate } : {})}
         />
       ) : null}
     </div>

@@ -9,7 +9,9 @@ import {
 } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
+import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
+import { MarkdownView } from "@/registry/ui/markdown-view"
 import { PortalContainerProvider } from "@/registry/ui/portal-container"
 import {
   enqueuePendingPptFigure,
@@ -69,7 +71,10 @@ import type {
   ResearchAgent,
   ResearchDetailGuide,
   ResearchDetailTab,
+  ResearchGraphNode,
   ResearchNodeKind,
+  ResearchObjectReference,
+  ResearchObjectPreview,
   ResearchScreen,
   ResearchSettingsTab,
   ResearchWorkbenchProps,
@@ -81,7 +86,7 @@ const BUILTIN_GUIDES: ResearchDetailGuide[] = [
     id: "builtin:files",
     kind: "files",
     label: "工作区文件",
-    description: "浏览 topics/ 与 library/ 下的文件",
+    description: "浏览 objects/、library/ 与导出交付物",
     iconName: "files",
     order: 10,
   },
@@ -149,30 +154,50 @@ function useWindowsTitlebar() {
 }
 
 function detailKindFor(kind: ResearchNodeKind | "topic"): ResearchDetailTab["kind"] {
-  switch (kind) {
-    case "survey":
-      return "survey"
-    case "idea":
-      return "idea"
-    case "experiment":
-      return "experiment"
-    case "manuscript":
-      return "manuscript"
-    case "patent":
-    case "deck":
-    case "topic":
-      return "material"
-    default: {
-      const unreachable: never = kind
-      return unreachable
-    }
-  }
+  return kind === "survey" ? "survey" : "idea"
+}
+
+function objectReference(node: ResearchGraphNode): ResearchObjectReference | undefined {
+  if (node.kind === "topic") return undefined
+  return { objectId: node.id, kind: node.kind, address: `werden:${node.kind}/${node.id}`, title: node.title }
+}
+
+function GhostPreview({ reference, preview, read }: {
+  reference: ResearchObjectReference
+  preview: ResearchObjectPreview | undefined
+  read: ResearchWorkbenchProps["onReadObjectPreview"]
+}) {
+  const [loaded, setLoaded] = React.useState<{ address: string; content?: ResearchObjectPreview; failed?: true }>()
+  const { address, objectId, kind, title } = reference
+  React.useEffect(() => {
+    if (!read || preview?.markdown) return
+    let current = true
+    void Promise.resolve().then(() => read({ address, objectId, kind, title })).then(
+      (content) => { if (current) setLoaded({ address, content }) },
+      () => { if (current) setLoaded({ address, failed: true }) },
+    )
+    return () => { current = false }
+  }, [read, address, objectId, kind, title, preview?.markdown])
+  const result = loaded?.address === address ? loaded : undefined
+  const markdown = result?.content?.markdown || preview?.markdown
+  const summary = result?.content?.summary || preview?.summary
+  return (
+    <section data-slot="research-object-preview" className="mx-auto grid w-full max-w-3xl gap-3 p-4">
+      <h2 className="text-lg font-semibold break-words">{title}</h2>
+      {markdown ? <MarkdownView source={markdown} headingOffset={1} /> : summary ? (
+        <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{summary}</p>
+      ) : null}
+      {read && !result && !preview?.markdown ? <p role="status" className="text-sm text-muted-foreground">正在读取对象预览…</p> : null}
+      {result?.failed ? <p role="status" className="text-sm text-muted-foreground">无法读取对象正文。</p> : null}
+      {!markdown && !summary && (!read || (result && !result.failed)) ? <p className="text-sm text-muted-foreground">暂无可预览的内容。</p> : null}
+    </section>
+  )
 }
 
 /** `(kind, address)` 相同视为同一内容；没有地址时退回 id。 */
 function sameContent(a: ResearchDetailTab, b: ResearchDetailTab) {
   if (a.address !== undefined && b.address !== undefined) {
-    return a.kind === b.kind && a.address === b.address
+    return a.kind === b.kind && a.address === b.address && a.previewTopicId === b.previewTopicId
   }
   return a.id === b.id
 }
@@ -264,6 +289,12 @@ export function ResearchWorkbench({
   onToggleSidebar,
   onNewSession,
   onCreateTopic,
+  onShareObject,
+  onAskWithReference,
+  onReadObjectPreview,
+  onExportTopic,
+  onMoveObject,
+  onCreateObject,
   onImitateMaterial,
   onPinMaterial,
   onImportPaper,
@@ -320,6 +351,8 @@ export function ResearchWorkbench({
   const [skillView, setSkillView] = React.useState<"catalog" | "import">("catalog")
   const [navOpen, setNavOpen] = React.useState(false)
   const [dockOpen, setDockOpen] = React.useState(false)
+  const [focusObject, setFocusObject] = React.useState<{ topicId: string; objectId: string }>()
+  const [objectAction, setObjectAction] = React.useState<{ key: string; status: "pending" | "done" | "error" }>()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [settingsTab, setSettingsTab] = React.useState<ResearchSettingsTab>("profile")
   // 独立预览页没有宿主替它保管折叠状态，自己保管。
@@ -346,7 +379,7 @@ export function ResearchWorkbench({
   const detailAvailable = DETAIL_SCREENS.includes(screen)
   const detailVisible = detailOpen && detailAvailable
   const showFullDock = detailVisible && detailMode === "full"
-  const showSideDock = screen === "canvas" && !showFullDock
+  const showSideDock = screen === "canvas" && !showFullDock && topics.length > 0
   const showDock = showSideDock || showFullDock
   const guides = React.useMemo(() => {
     const byId = new Map<string, ResearchDetailGuide>()
@@ -586,22 +619,70 @@ export function ResearchWorkbench({
     else openTab(tab)
   }
 
-  function openNode(nodeId: string) {
-    const presetId = DEMO_NODE_TAB_ID[nodeId]
-    const preset = DEMO_DETAIL_TABS.find((item) => item.id === presetId)
-    if (preset !== undefined) {
-      openTab(preset)
-      return
-    }
-    const node = graphNodes.find((item) => item.id === nodeId)
+  function enterCanvasTopic(next: string, objectId?: string) {
+    setFocusObject(objectId ? { topicId: next, objectId } : undefined)
+    if (detailTabs.find((tab) => tab.id === activeDetailTabId)?.ghost) setDetailOpen(false)
+    setTopicState(next)
+    onTopicChange?.(next)
+    setCanvasScopeState("topic")
+    onCanvasScopeChange?.("topic")
+    if (screen !== "canvas") setScreen("canvas")
+  }
+
+  function openNode(node: ResearchGraphNode) {
+    const reference = objectReference(node)
+    if (!reference) return
+    if (!node.ghost && onOpenAddress?.(reference.address) === true) return
+    const presetId = DEMO_NODE_TAB_ID[node.id]
+    const supplied = DEMO_DETAIL_TABS.find((tab) => demo && (tab.address === reference.address || (presetId !== undefined && tab.id === presetId)))
     openTab({
-      id: `node-${nodeId}`,
-      kind: detailKindFor(node?.kind ?? "idea"),
-      address: `werden:node/${nodeId}`,
-      title: node?.title ?? "节点",
-      sourceLabel: "演示",
-      paragraphs: ["这是演示页。节点上的会话还没有接到 DSH。"],
+      ...supplied,
+      id: node.ghost ? `ghost:${node.topicId}:${node.id}` : `object:${node.id}`,
+      kind: supplied?.kind ?? detailKindFor(node.kind),
+      address: reference.address,
+      title: reference.title,
+      ...(node.ghost ? { ghost: node.ghost, previewTopicId: node.topicId } : {}),
+      ...(node.preview?.summary ? { paragraphs: [node.preview.summary] } : {}),
+      ...(node.preview?.markdown ? { markdown: node.preview.markdown } : {}),
     })
+  }
+
+  function nodeForDetail(tab: ResearchDetailTab) {
+    const placementTopic = tab.previewTopicId ?? topicId
+    const matches = graphNodes.filter((node) => objectReference(node)?.address === tab.address && tab.address !== undefined)
+    return matches.find((node) => node.topicId === placementTopic) ?? matches.find((node) => !node.ghost)
+  }
+
+  function renderObjectHeader(tab: ResearchDetailTab) {
+    const node = nodeForDetail(tab)
+    const reference = node && objectReference(node)
+    if (!node || !reference) return undefined
+    const shared = node.sharedTopics && node.sharedTopics.length > 1 ? node.sharedTopics : undefined
+    const ghost = node.ghost
+    const canShare = !!(ghost && onShareObject && topicId === node.topicId)
+    const canAsk = !!(onAskWithReference && topicId)
+    const key = `${node.topicId}:${node.id}`
+    const action = objectAction?.key === key ? objectAction.status : undefined
+    return (
+      <div data-slot="research-object-header" className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
+        {tab.ghost ? <Badge variant="outline">只读外部引用 · {tab.ghost.topicTitle}</Badge> : null}
+        {shared ? <Badge variant="secondary" title={shared.map((topic) => topic.title).join("、")}>共享 ×{shared.length}</Badge> : null}
+        {tab.ghost && !ghost ? <Button type="button" variant="outline" size="xs" onClick={() => openNode(node)}>打开已共享对象</Button> : null}
+        {ghost ? <Button type="button" variant="ghost" size="xs" onClick={() => enterCanvasTopic(ghost.topicId, node.id)}>转到来源课题</Button> : null}
+        {canShare ? <Button type="button" variant="outline" size="xs" disabled={action === "pending" || action === "done"} onClick={() => {
+          setObjectAction({ key, status: "pending" })
+          void Promise.resolve().then(() => onShareObject(node.topicId, node.id)).then(
+            () => setObjectAction((item) => item?.key === key ? { key, status: "done" } : item),
+            () => setObjectAction((item) => item?.key === key ? { key, status: "error" } : item),
+          )
+        }}>{action === "pending" ? "正在引入…" : action === "done" ? "已引入" : "引入并共享到本课题"}</Button> : null}
+        {canAsk ? <Button type="button" variant="ghost" size="xs" onClick={() => {
+          onAskWithReference(topicId, reference)
+          setScreen("stream")
+        }}>围绕此对象提问</Button> : null}
+        {action === "error" ? <span role="status" className="text-xs text-destructive">共享失败，请重试。</span> : null}
+      </div>
+    )
   }
 
   function openMaterial(materialId: string) {
@@ -741,6 +822,17 @@ export function ResearchWorkbench({
     ) : null
 
   const stageBody = (() => {
+    if (topics.length === 0 && onCreateTopic && MAIN_SCREENS.includes(screen)) {
+      return (
+        <section data-slot="research-first-topic" className="grid h-full place-items-center px-4 py-8">
+          <div className="grid w-full max-w-sm justify-items-start gap-3 rounded-xl border bg-card p-6">
+            <h1 className="text-xl font-semibold tracking-tight">创建你的第一个科研课题</h1>
+            <p className="text-sm text-muted-foreground">课题会把同一研究方向的对话和阶段产物归在一起。</p>
+            <Button type="button" onClick={onCreateTopic}>创建第一个课题</Button>
+          </div>
+        </section>
+      )
+    }
     switch (screen) {
       case "home":
         return (
@@ -783,13 +875,13 @@ export function ResearchWorkbench({
                 onCanvasScopeChange?.(scope)
               }}
               onOpenNode={openNode}
-              onEnterTopic={(next) => {
-                setTopicState(next)
-                onTopicChange?.(next)
-                setCanvasScopeState("topic")
-                onCanvasScopeChange?.("topic")
-              }}
+              onEnterTopic={enterCanvasTopic}
               onStartConversation={() => setScreen("stream")}
+              {...(focusObject ? { focusObject } : {})}
+              {...(onCreateTopic ? { onCreateTopic } : {})}
+              {...(onExportTopic ? { onExportTopic } : {})}
+              {...(onMoveObject ? { onMoveObject } : {})}
+              {...(onCreateObject ? { onCreateObject } : {})}
               className="h-full"
             />
           </div>
@@ -1254,6 +1346,12 @@ export function ResearchWorkbench({
         {...(onOpenExternal !== undefined ? { onOpenExternal } : {})}
         {...(onTransferFile !== undefined ? { onTransferFile } : {})}
         onOpenWorkspacePath={openWorkspacePath}
+        renderActiveHeader={renderObjectHeader}
+        renderGhostPreview={(tab) => {
+          const node = nodeForDetail(tab)
+          const reference = node && objectReference(node)
+          return reference ? <GhostPreview reference={reference} preview={node.preview} read={onReadObjectPreview} /> : undefined
+        }}
         onClose={() => setDetailOpen(false)}
         onModeChange={setDetailMode}
         onWidthChange={setDetailWidth}

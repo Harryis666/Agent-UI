@@ -61,6 +61,7 @@ export interface LibraryData {
   onOpenSentence?: (id: string) => void
   onUseSentence?: (id: string) => void
   onOpenExperiment?: (id: string) => void
+  onAskAsset?: (kind: "sentence" | "experiment", id: string) => void
   ingest?: IngestSnapshot
   onControl?: (action: IngestAction) => void
 }

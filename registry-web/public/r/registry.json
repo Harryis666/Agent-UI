@@ -3192,6 +3192,25 @@
       ]
     },
     {
+      "name": "block-derived-library",
+      "type": "registry:block",
+      "title": "block-derived-library",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-library-contract",
+        "block-library-filters",
+        "button",
+        "empty"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/derived-library.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/derived-library.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-document-pdf",
       "type": "registry:block",
       "title": "block-document-pdf",
@@ -3388,6 +3407,26 @@
       ]
     },
     {
+      "name": "block-ingest-queue",
+      "type": "registry:block",
+      "title": "block-ingest-queue",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-library-contract",
+        "block-research-types",
+        "button",
+        "popover",
+        "progress"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/ingest-queue.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/ingest-queue.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-library-auto-organize-bar",
       "type": "registry:block",
       "title": "block-library-auto-organize-bar",
@@ -3404,6 +3443,56 @@
           "path": "registry/blocks/agent-ui/research-workbench/library-auto-organize-bar.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/library-auto-organize-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-library-contract",
+      "type": "registry:block",
+      "title": "block-library-contract",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/library-contract.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/library-contract.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-library-filters",
+      "type": "registry:block",
+      "title": "block-library-filters",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-library-contract"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/library-filters.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/library-filters.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-model-settings",
+      "type": "registry:block",
+      "title": "block-model-settings",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-library-contract",
+        "button",
+        "input",
+        "progress",
+        "switch"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/model-settings.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/model-settings.tsx"
         }
       ]
     },
@@ -3500,6 +3589,7 @@
         "block-research-types",
         "button",
         "graph-canvas",
+        "input",
         "utils"
       ],
       "files": [
@@ -3684,15 +3774,19 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-derived-library",
         "block-experiment-library-panel",
         "block-figure-library-helpers",
         "block-figure-lightbox",
+        "block-ingest-queue",
         "block-library-auto-organize-bar",
+        "block-library-contract",
         "block-paper-reader-panel",
         "block-research-types",
         "button",
         "empty",
         "masonry",
+        "skeleton",
         "utils"
       ],
       "files": [
@@ -3895,6 +3989,7 @@
       ],
       "registryDependencies": [
         "badge",
+        "block-model-settings",
         "block-research-types",
         "button",
         "empty",
@@ -4024,7 +4119,8 @@
       "title": "block-research-types",
       "dependencies": [],
       "registryDependencies": [
-        "block-document-source"
+        "block-document-source",
+        "block-library-contract"
       ],
       "files": [
         {
@@ -4043,8 +4139,10 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "badge",
         "block-document-source",
         "block-figure-library-helpers",
+        "block-library-contract",
         "block-ppt-queue",
         "block-research-agent-row",
         "block-research-canvas-view",
@@ -4065,6 +4163,7 @@
         "block-tavotto-panel",
         "block-writing-provenance-panel",
         "button",
+        "markdown-view",
         "portal-container",
         "utils"
       ],

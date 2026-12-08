@@ -44,6 +44,7 @@ export function ResearchFigureLightbox({
   onAskMaterialQuestion,
   onDistillMaterialQa,
   onAttachToPpt,
+  onImitate,
 }: {
   material: ResearchMaterial
   allMaterials: readonly ResearchMaterial[]
@@ -66,6 +67,7 @@ export function ResearchFigureLightbox({
     payload: { requestKey: string; questionSummary: string; distilledZh: string }
   ) => Promise<void> | void
   onAttachToPpt?: (materialId: string, manualTags: string[]) => void
+  onImitate?: (materialId: string) => void
 }) {
   const [captionLang, setCaptionLang] = React.useState<"zh" | "en">("zh")
   const [activeTerm, setActiveTerm] = React.useState<ResearchGlossaryTerm | null>(null)
@@ -245,6 +247,22 @@ export function ResearchFigureLightbox({
             >
               <RefreshCwIcon className={cn(reEnriching && "animate-spin")} aria-hidden />
               重新多模态解析
+            </Button>
+          ) : null}
+          {onImitate ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              data-slot="figure-derive-new"
+              onClick={() => {
+                flushPendingDistill()
+                onClose()
+                onImitate(material.id)
+              }}
+            >
+              <SparklesIcon aria-hidden />
+              参考构图开新图
             </Button>
           ) : null}
           <Button

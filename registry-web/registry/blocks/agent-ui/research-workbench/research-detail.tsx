@@ -225,12 +225,12 @@ function WorkspaceFiles({
           ...topics.map((topic) => ({
             key: topic.id,
             label: topic.title,
-            items: files.filter((entry) => entry.topicId === topic.id),
+            items: files.filter((entry) => entry.topicId === topic.id || entry.topicIds?.includes(topic.id) === true),
           })),
           {
             key: "shared",
-            label: "未归属课题",
-            items: files.filter((entry) => entry.topicId === undefined),
+            label: "公共库与未归属文件",
+            items: files.filter((entry) => entry.topicId === undefined && (entry.topicIds === undefined || entry.topicIds.length === 0)),
           },
         ].filter((group) => group.items.length > 0)
 
@@ -293,7 +293,9 @@ function WorkspaceFiles({
                   grouping === "root" ? entry.path.split("/").length - 1 : 0
                 const Icon = entry.kind === "folder" ? FolderIcon : FileIcon
                 const name =
-                  grouping === "root" ? entry.path.split("/").pop() : entry.path
+                  (grouping === "topic" ? entry.topicLabel : undefined) ??
+                  entry.label ??
+                  (grouping === "root" ? entry.path.split("/").pop() : entry.path)
                 return (
                   <li key={entry.path} className="list-none">
                     <button
@@ -642,6 +644,8 @@ export function ResearchDetail({
   onPickGuide,
   onOpenAddress,
   renderBody,
+  renderActiveHeader,
+  renderGhostPreview,
   workspaceEntries = [],
   workspaceDegraded,
   topics = [],
@@ -740,6 +744,7 @@ export function ResearchDetail({
   }
 
   const renderActive = (tab: ResearchDetailTab | undefined): React.ReactNode => {
+    if (tab?.ghost) return renderGhostPreview?.(tab) ?? <ReadingBody tab={tab} onOpenAddress={undefined} />
     // 没有页签时也显示「开始」，取代原先干巴巴的空态。
     if (tab === undefined || tab.kind === "guide") {
       if (guides.length === 0) {
@@ -1008,6 +1013,7 @@ export function ResearchDetail({
         )}
       >
         <React.Fragment key={activeTab?.id ?? "guide"}>
+          {activeTab ? renderActiveHeader?.(activeTab) : null}
           {renderActive(activeTab)}
         </React.Fragment>
       </div>

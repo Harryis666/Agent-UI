@@ -73,6 +73,16 @@ export function DerivedLibrary({
               >
                 送入写作
               </Button>
+              {data.onAskAsset ? (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  data-slot="sentence-send-dialogue"
+                  onClick={() => data.onAskAsset?.("sentence", item.id)}
+                >
+                  送入对话
+                </Button>
+              ) : null}
             </div>
           </article>
         ))}
@@ -111,14 +121,26 @@ export function DerivedLibrary({
           >
             {m.source}
           </p>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={!data.onOpenExperiment}
-            onClick={() => data.onOpenExperiment?.(m.id)}
-          >
-            查看出处
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={!data.onOpenExperiment}
+              onClick={() => data.onOpenExperiment?.(m.id)}
+            >
+              查看出处
+            </Button>
+            {data.onAskAsset ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                data-slot="metric-send-dialogue"
+                onClick={() => data.onAskAsset?.("experiment", m.id)}
+              >
+                送入对话
+              </Button>
+            ) : null}
+          </div>
         </article>
       ))}
     </div>
