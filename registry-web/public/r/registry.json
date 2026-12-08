@@ -3535,21 +3535,15 @@
       "type": "registry:block",
       "title": "block-research-agent-hub",
       "dependencies": [
-        "lucide-react",
-        "radix-ui"
+        "lucide-react"
       ],
       "registryDependencies": [
         "agent-hub-model",
         "badge",
-        "button",
         "empty",
-        "input",
-        "permission-editor",
         "popover",
         "portal-container",
         "skeleton",
-        "textarea",
-        "token-input",
         "utils"
       ],
       "files": [
