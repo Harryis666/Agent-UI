@@ -241,6 +241,7 @@ export function ResearchWorkbench({
   workspaceDegraded = DEMO_WORKSPACE_DEGRADED,
   agentHub,
   renderAgentHub,
+  renderCanvas,
   agentHubView: agentHubViewProp,
   onAgentHubViewChange,
   agentHubCount,
@@ -291,6 +292,7 @@ export function ResearchWorkbench({
   onQuickPrompt,
   onToggleSidebar,
   onNewSession,
+  sessionMenu,
   onCreateTopic,
   onShareObject,
   onAskWithReference,
@@ -914,26 +916,45 @@ export function ResearchWorkbench({
             className="h-full min-h-0"
             style={dockInset !== undefined ? { paddingBottom: dockInset } : undefined}
           >
-            <ResearchCanvasView
-              topics={topics}
-              edges={edges}
-              graphNodes={graphNodes}
-              scope={canvasScope}
-              {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
-              onScopeChange={(scope) => {
-                setCanvasScopeState(scope)
-                onCanvasScopeChange?.(scope)
-              }}
-              onOpenNode={openNode}
-              onEnterTopic={enterCanvasTopic}
-              onStartConversation={() => setScreen("stream")}
-              {...(focusObject ? { focusObject } : {})}
-              {...(onCreateTopic ? { onCreateTopic } : {})}
-              {...(onExportTopic ? { onExportTopic } : {})}
-              {...(onMoveObject ? { onMoveObject } : {})}
-              {...(onCreateObject ? { onCreateObject } : {})}
-              className="h-full"
-            />
+            {renderCanvas !== undefined ? (
+              renderCanvas({
+                scope: canvasScope,
+                onScopeChange: (scope) => {
+                  setCanvasScopeState(scope)
+                  onCanvasScopeChange?.(scope)
+                },
+                ...(topicId !== undefined ? { activeTopicId: topicId } : {}),
+                ...(focusObject ? { focusObject } : {}),
+                onOpenNode: openNode,
+                onEnterTopic: enterCanvasTopic,
+                onStartConversation: () => setScreen("stream"),
+                ...(onCreateTopic ? { onCreateTopic } : {}),
+                ...(onExportTopic ? { onExportTopic } : {}),
+                ...(onMoveObject ? { onMoveObject } : {}),
+                ...(onCreateObject ? { onCreateObject } : {}),
+              })
+            ) : (
+              <ResearchCanvasView
+                topics={topics}
+                edges={edges}
+                graphNodes={graphNodes}
+                scope={canvasScope}
+                {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
+                onScopeChange={(scope) => {
+                  setCanvasScopeState(scope)
+                  onCanvasScopeChange?.(scope)
+                }}
+                onOpenNode={openNode}
+                onEnterTopic={enterCanvasTopic}
+                onStartConversation={() => setScreen("stream")}
+                {...(focusObject ? { focusObject } : {})}
+                {...(onCreateTopic ? { onCreateTopic } : {})}
+                {...(onExportTopic ? { onExportTopic } : {})}
+                {...(onMoveObject ? { onMoveObject } : {})}
+                {...(onCreateObject ? { onCreateObject } : {})}
+                className="h-full"
+              />
+            )}
           </div>
         )
       case "library":
@@ -1381,6 +1402,7 @@ export function ResearchWorkbench({
           {...(headerActions !== undefined ? { headerActions } : {})}
           onScreenChange={setScreen}
           {...(onNewSession ? { onNewSession } : {})}
+          {...(sessionMenu ? { sessionMenu } : {})}
         />
         <div className="min-h-0 min-w-0 flex-1">{stageBody}</div>
         {showSideDock ? dockNode : null}

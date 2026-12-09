@@ -1131,6 +1131,8 @@ export interface ResearchAgentRowProps {
   headerActions?: ReactNode
   onScreenChange: (screen: ResearchScreen) => void
   onNewSession?: (agentId: string) => void
+  /** 取代右上角「新会话」按钮的会话历史菜单。 */
+  sessionMenu?: ReactNode
   className?: string
 }
 
@@ -1419,6 +1421,20 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   agentHub?: ReactNode
   /** 当宿主希望把「团队配置 | 科研办公室」胶囊统一抬升至工作台顶栏正中时使用。 */
   renderAgentHub?: (view: "team" | "office") => ReactNode
+  /** 当宿主希望提供自定义的科学问题演进画布（保留多课题总览与单课题切换）时使用。 */
+  renderCanvas?: (props: {
+    scope: "global" | "topic"
+    onScopeChange: (scope: "global" | "topic") => void
+    activeTopicId?: string
+    focusObject?: { topicId: string; objectId: string }
+    onOpenNode: (node: ResearchGraphNode) => void
+    onEnterTopic: (topicId: string, objectId?: string) => void
+    onStartConversation: () => void
+    onCreateTopic?: () => void
+    onExportTopic?: (topicId: string) => void | Promise<void>
+    onMoveObject?: (topicId: string, objectId: string, position: { x: number; y: number }, expectedRevision: number) => void | Promise<void>
+    onCreateObject?: (topicId: string, input: { kind: ResearchNodeKind; title: string; position: { x: number; y: number } }) => void | Promise<void>
+  }) => ReactNode
   agentHubView?: "team" | "office"
   onAgentHubViewChange?: (view: "team" | "office") => void
   agentHubCount?: number
@@ -1494,6 +1510,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   /** 后台有子会话在跑的 Preset，在第二行亮脉冲点。 */
   runningAgentIds?: string[]
   onNewSession?: (agentId: string) => void
+  /** 放在智能体条右上角，替代「新会话」按钮。 */
+  sessionMenu?: ReactNode
   onCreateTopic?: () => void
   onImitateMaterial?: (materialId: string) => void
   onPinMaterial?: (materialId: string) => void

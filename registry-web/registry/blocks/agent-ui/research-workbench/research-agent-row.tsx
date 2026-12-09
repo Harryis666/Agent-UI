@@ -150,6 +150,7 @@ function ResearchAgentRow({
   headerActions,
   onScreenChange,
   onNewSession,
+  sessionMenu,
   className,
 }: ResearchAgentRowProps) {
   const running = new Set(runningAgentIds)
@@ -423,20 +424,22 @@ function ResearchAgentRow({
             />
           </div>
 
-          {onNewSession ? (
+          {sessionMenu || onNewSession ? (
             <div className="flex shrink-0 items-center gap-1.5">
               <span aria-hidden className="h-4 w-px bg-border/80" />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                data-slot="research-agent-new-session"
-                title="用当前选中的智能体新开一个会话"
-                onClick={() => onNewSession(activeAgentId)}
-              >
-                <PlusIcon aria-hidden />
-                新会话
-              </Button>
+              {sessionMenu ?? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  data-slot="research-agent-new-session"
+                  title="用当前选中的智能体新开一个会话"
+                  onClick={() => onNewSession?.(activeAgentId)}
+                >
+                  <PlusIcon aria-hidden />
+                  新会话
+                </Button>
+              )}
             </div>
           ) : null}
         </div>
