@@ -5,10 +5,14 @@ import { Button } from "@/registry/ui/button"
 import { Input } from "@/registry/ui/input"
 import { Switch } from "@/registry/ui/switch"
 import { Progress } from "@/registry/ui/progress"
+import { DOMAIN_KNOWLEDGE_TRADEOFFS } from "@/registry/lib/domain-knowledge-tradeoffs"
 import type {
   EngineCommand,
   EnginePrefs,
   KeyName,
+  KnowledgeModelSelection,
+  KnowledgeSettingsData,
+  KnowledgeSettingsPatch,
   ModelSettingsData,
   PackageAction,
   PackageId,
@@ -74,6 +78,179 @@ function PackageRow({ id, data }: { id: PackageId; data: ModelSettingsData }) {
         />
       ) : null}
     </div>
+  )
+}
+export function DomainKnowledgeTradeoffs({ className }: { className?: string }) {
+  return (
+    <div className={className ?? "grid gap-3 text-xs @md:grid-cols-2"}>
+      <div className="space-y-1">
+        <p className="font-medium">开启的好处</p>
+        <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+          {DOMAIN_KNOWLEDGE_TRADEOFFS.benefits.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="space-y-1">
+        <p className="font-medium">代价与何时关闭</p>
+        <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+          {DOMAIN_KNOWLEDGE_TRADEOFFS.costs.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+const modelKey = (value: Pick<KnowledgeModelSelection, "provider" | "model">) =>
+  JSON.stringify([value.provider, value.model])
+function KnowledgeModelRow({
+  field,
+  title,
+  usage,
+  follow,
+  knowledge,
+}: {
+  field: "knowledgeStrongModel" | "knowledgeWeakModel"
+  title: string
+  usage: string
+  follow: string
+  knowledge: KnowledgeSettingsData
+}) {
+  const selection =
+    field === "knowledgeStrongModel" ? knowledge.strongModel : knowledge.weakModel
+  const options = knowledge.models ?? []
+  const current = selection
+    ? options.find((option) => modelKey(option) === modelKey(selection))
+    : undefined
+  const editable = !!knowledge.onChange && selection !== undefined
+  const save = (next: KnowledgeModelSelection | null) =>
+    knowledge.onChange?.({ [field]: next } as KnowledgeSettingsPatch)
+  return (
+    <div className="space-y-1 border-t pt-3">
+      <label className={row}>
+        {title}
+        <select
+          className={select}
+          aria-label={title}
+          disabled={!editable || (!options.length && !selection)}
+          value={selection ? modelKey(selection) : ""}
+          onChange={(event) => {
+            const picked = options.find(
+              (option) => modelKey(option) === event.target.value,
+            )
+            save(picked ? { provider: picked.provider, model: picked.model } : null)
+          }}
+        >
+          <option value="">{selection === undefined ? "状态未知" : follow}</option>
+          {selection && !current && (
+            <option value={modelKey(selection)}>
+              {selection.provider} · {selection.model}（不在当前目录）
+            </option>
+          )}
+          {options.map((option) => (
+            <option key={option.id} value={modelKey(option)}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {selection && current?.efforts?.length ? (
+        <label className={row}>
+          <span className="text-xs">推理等级</span>
+          <select
+            className={select}
+            aria-label={`${title}推理等级`}
+            disabled={!editable}
+            value={selection.reasoningEffort ?? ""}
+            onChange={(event) =>
+              save({
+                provider: selection.provider,
+                model: selection.model,
+                ...(event.target.value
+                  ? { reasoningEffort: event.target.value }
+                  : {}),
+              })
+            }
+          >
+            <option value="">模型默认</option>
+            {current.efforts.map((effort) => (
+              <option key={effort.id} value={effort.id}>
+                {effort.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <p className="text-xs text-muted-foreground">{usage}</p>
+    </div>
+  )
+}
+function KnowledgeCard({ knowledge }: { knowledge: KnowledgeSettingsData }) {
+  const switches = [
+    ["domainKnowledgeAutoExtract", "autoExtract", "入库后自动抽取领域知识"],
+    ["domainKnowledgeDefaultInChat", "defaultInChat", "新会话默认带入领域知识"],
+  ] as const
+  return (
+    <section className={card} data-slot="domain-knowledge-settings">
+      <h3 className="font-semibold">领域知识与强弱模型</h3>
+      {knowledge.reason && (
+        <p role="status" className="break-words text-xs text-muted-foreground">
+          {knowledge.reason}
+        </p>
+      )}
+      {switches.map(([field, key, label]) => (
+        <label className={row} key={field}>
+          {label}
+          {knowledge[key] === undefined ? (
+            <span className="text-muted-foreground">状态未知</span>
+          ) : (
+            <Switch
+              checked={knowledge[key]}
+              disabled={!knowledge.onChange}
+              onCheckedChange={(value) =>
+                knowledge.onChange?.({ [field]: value })
+              }
+            />
+          )}
+        </label>
+      ))}
+      <div className={row}>
+        <span className="text-xs tabular-nums">
+          待抽取论文 {knowledge.pendingPapers ?? "—"} 篇
+        </span>
+        {knowledge.onRequeue && (
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={knowledge.pendingPapers === 0}
+            onClick={knowledge.onRequeue}
+          >
+            补抽历史论文
+          </Button>
+        )}
+      </div>
+      <KnowledgeModelRow
+        field="knowledgeStrongModel"
+        title="强模型"
+        usage="课题脉络归纳、洞察蒸馏与跨篇矛盾分析。"
+        follow="跟随宿主默认"
+        knowledge={knowledge}
+      />
+      <KnowledgeModelRow
+        field="knowledgeWeakModel"
+        title="弱模型"
+        usage="逐篇抽取贡献卡，快速判断证据是支持还是反驳。"
+        follow="跟随宿主（自动最低推理档）"
+        knowledge={knowledge}
+      />
+      <details className="border-t pt-3">
+        <summary className="cursor-pointer text-xs font-medium">
+          启用领域知识的利弊
+        </summary>
+        <DomainKnowledgeTradeoffs className="mt-2 grid gap-3 text-xs @md:grid-cols-2" />
+      </details>
+    </section>
   )
 }
 function Credential({
@@ -287,6 +464,7 @@ export function ModelSettings({
         ))}
         <Credential name="visionApiKey" data={data} />
       </section>
+      {data.knowledge && <KnowledgeCard knowledge={data.knowledge} />}
     </section>
   )
 }

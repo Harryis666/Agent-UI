@@ -8,7 +8,12 @@ import {
   PopoverTrigger,
   PopoverTitle,
 } from "@/registry/ui/popover"
-import type { IngestJob, IngestStage, LibraryData } from "./library-contract"
+import type {
+  CondenseStatus,
+  IngestJob,
+  IngestStage,
+  LibraryData,
+} from "./library-contract"
 import type { ResearchRetrieval } from "./research-types"
 
 const stageLabel: Record<IngestStage, string> = {
@@ -16,6 +21,7 @@ const stageLabel: Record<IngestStage, string> = {
   parsing: "解析中",
   deriving: "提取中",
   embedding: "向量化中",
+  condensing: "领域知识抽取中",
   ready: "就绪",
   degraded: "已降级",
   failed: "失败",
@@ -27,13 +33,28 @@ const extractorLabel: Record<string, string> = {
   "mineru-lite": "MinerU 云端轻量",
   "pdfjs-basic": "PDF.js 降级",
 }
+const condenseLabel: Record<CondenseStatus, string> = {
+  pending: "领域知识抽取",
+  done: "领域知识抽取",
+  skipped: "领域知识已跳过",
+  degraded: "领域知识已降级",
+}
+/** 已就绪、但领域知识被跳过或降级的论文可以单独重抽。 */
+export function canRequeueCondensing(job: IngestJob): boolean {
+  return (
+    (job.stage === "ready" || job.stage === "degraded") &&
+    (job.condenseStatus === "skipped" || job.condenseStatus === "degraded")
+  )
+}
 function StageTrack({ job }: { job?: IngestJob | undefined }) {
-  const stages = [
+  const stages: Array<readonly [string, boolean | undefined]> = [
     ["入队", !!job],
     ["MinerU 解析", job?.parseDone],
     ["图表 / 原句 / 指标提取", job?.deriveDone],
     ["DigUp 向量化", job?.embedDone],
-  ] as const
+  ]
+  if (job?.condenseStatus)
+    stages.push([condenseLabel[job.condenseStatus], job.condenseDone])
   return (
     <ol aria-label="入库阶段" className="flex flex-wrap gap-1 text-xs">
       {stages.map(([label, done]) => (
@@ -85,6 +106,11 @@ export function IngestQueuePopover({ ingest, onControl }: LibraryData) {
                 "尚未选定解析器"}{" "}
               {job.errorCode}
             </p>
+            {job.condenseReason && (
+              <p className="text-muted-foreground">
+                领域知识：{job.condenseReason}
+              </p>
+            )}
             {job.stage === "queued" && (
               <Button
                 size="xs"
@@ -109,6 +135,21 @@ export function IngestQueuePopover({ ingest, onControl }: LibraryData) {
                 重试
               </Button>
             )}
+            {canRequeueCondensing(job) && (
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={!onControl}
+                onClick={() =>
+                  onControl?.({
+                    action: "requeue-condensing",
+                    sourceId: job.sourceId,
+                  })
+                }
+              >
+                重新抽取领域知识
+              </Button>
+            )}
           </article>
         ))}
       </PopoverContent>
@@ -126,7 +167,7 @@ export function IngestBanner({
 }) {
   const { ingest, onControl } = data
   const active = ingest?.jobs.find((job) =>
-    ["parsing", "deriving", "embedding"].includes(job.stage),
+    ["parsing", "deriving", "embedding", "condensing"].includes(job.stage),
   )
   return (
     <section

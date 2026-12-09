@@ -299,6 +299,19 @@
       ]
     },
     {
+      "name": "domain-knowledge-tradeoffs",
+      "type": "registry:lib",
+      "title": "domain-knowledge-tradeoffs",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/domain-knowledge-tradeoffs.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "markdown-source",
       "type": "registry:lib",
       "title": "markdown-source",
@@ -3035,6 +3048,7 @@
         "approval-panel",
         "badge",
         "button",
+        "domain-knowledge-tradeoffs",
         "fx-star-border",
         "kbd",
         "model-providers",
@@ -3505,6 +3519,7 @@
       "registryDependencies": [
         "block-library-contract",
         "button",
+        "domain-knowledge-tradeoffs",
         "input",
         "progress",
         "switch"
