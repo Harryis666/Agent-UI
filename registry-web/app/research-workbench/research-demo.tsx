@@ -361,6 +361,9 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
   const [sessionId, setSessionId] = React.useState(SUPERVISOR_SESSION)
   const [pendingFile, setPendingFile] = React.useState<{ nonce: number; address: string; line?: number } | undefined>(undefined)
   const [transferNote, setTransferNote] = React.useState<string | undefined>(undefined)
+  const [knowledgeOverride, setKnowledgeOverride] = React.useState<boolean | null>(null)
+  const knowledgeEnabled = knowledgeOverride ?? true
+  const [settingsRequest, setSettingsRequest] = React.useState<{ nonce: number; tab: "models" } | undefined>(undefined)
   const timers = React.useRef<number[]>([])
 
   const activeMessages = lineage ? childMessages : supervisorMessages
@@ -583,10 +586,20 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
         onOpenExperiment: () => openHref(DEMO_LINK_PAPER),
         ingest: { running: true, paused: false, done: 1, total: 2, mineruChannel: '本地', jobs: [
           { sourceId: 'sample-paper', title: '乘波体前缘热流研究（演示）', stage: 'deriving', parseDone: true, deriveDone: false, embedDone: false, extractor: 'mineru-cli' },
-          { sourceId: 'sample-finished', title: '前缘半径的敏感度分析（演示）', stage: 'ready', parseDone: true, deriveDone: true, embedDone: true, extractor: 'mineru-cli' },
+          { sourceId: 'sample-finished', title: '前缘半径的敏感度分析（演示）', stage: 'ready', parseDone: true, deriveDone: true, embedDone: true, condenseDone: true, condenseStatus: 'degraded', condenseReason: '演示：模型未连接', extractor: 'mineru-cli' },
         ] },
+        onControl: action => setTransferNote(`队列操作：${action.action}（演示）`),
       }}
-      modelSettings={{ runtime: '演示 · 引擎未连接', packages: { text: { status: 'missing' }, vision: { status: 'missing' } } }}
+      modelSettings={{
+        runtime: '演示 · 引擎未连接', packages: { text: { status: 'missing' }, vision: { status: 'missing' } },
+        knowledge: {
+          autoExtract: true, defaultInChat: true, weakModel: null, strongModel: null, pendingPapers: 1,
+          reason: '演示数据，不会调用模型。',
+          models: [{ id: 'demo-flash', label: 'DeepSeek · V4 Flash', provider: 'deepseek-official', model: 'deepseek-v4-flash', efforts: [{ id: 'high', label: '高' }, { id: 'max', label: '最高' }] }],
+          onChange: patch => setTransferNote(`已保存：${Object.keys(patch).join('、')}（演示）`),
+          onRequeue: () => setTransferNote('已将 1 篇论文加入领域知识抽取（演示）'),
+        },
+      }}
       renderAgentHub={(view) => <TeamHubDemo activeView={view} hideHeader />}
       agentHubCount={5}
       {...(className !== undefined ? { className } : {})}
@@ -595,6 +608,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       sessionId={sessionId}
       documentReader={documentReader}
       pendingFile={pendingFile}
+      {...(settingsRequest ? { settingsRequest } : {})}
       onTransferFile={(file) => setTransferNote(`已把 ${file.name} 交给输入框（演示）`)}
       onOpenExternal={(address) => setTransferNote(`用系统应用打开 ${address}`)}
       onScreenChange={setScreen}
@@ -621,6 +635,17 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
           placeholder={`问问${activeAgent?.name ?? "小准"}。这是组件库演示，不会发给模型。`}
           onSubmit={(payload) => send(payload.text)}
           onStop={() => setStatus("idle")}
+          knowledge={{
+            state: knowledgeEnabled ? "pending" : "off",
+            enabled: knowledgeEnabled,
+            followsDefault: knowledgeOverride === null,
+            cardCount: 1, insightCount: 0, deadEndCount: 0,
+            progress: { done: 1, total: 2 },
+            onToggle: setKnowledgeOverride,
+            onResetDefault: () => setKnowledgeOverride(null),
+            onDistill: () => setTransferNote("已请求蒸馏当前课题（演示）"),
+            onOpenSettings: () => setSettingsRequest({ nonce: Date.now(), tab: "models" }),
+          }}
         />
       }
       thread={

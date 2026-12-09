@@ -45,11 +45,14 @@ import {
   SelectValue,
 } from "@/registry/ui/select"
 import { Switch } from "@/registry/ui/switch"
-
+import { DOMAIN_KNOWLEDGE_TRADEOFFS } from "@/registry/lib/domain-knowledge-tradeoffs"
 import type {
   EngineCommand,
   EnginePrefs,
   KeyName,
+  KnowledgeModelSelection,
+  KnowledgeSettingsData,
+  KnowledgeSettingsPatch,
   ModelOption,
   ModelSettingsData,
   PackageAction,
@@ -210,7 +213,6 @@ export function ModelPicker({
     </Popover>
   )
 }
-
 function CredentialRow({
   name,
   data,
@@ -481,12 +483,218 @@ export function ModelRoutingSettings({
         </SettingsCard>
       </div>
 
+      {data.knowledge ? <KnowledgeCard knowledge={data.knowledge} /> : null}
+
       {onOpenCapabilities ? (
         <Button type="button" size="sm" variant="ghost" className="w-fit" onClick={onOpenCapabilities}>
           前往智能体工作台配置默认起步智能体
         </Button>
       ) : null}
     </section>
+  )
+}
+
+const nativeSelectClass =
+  "h-8 max-w-56 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+
+export function DomainKnowledgeTradeoffs({ className }: { className?: string }) {
+  return (
+    <div className={className ?? "grid gap-3 text-xs @md:grid-cols-2"}>
+      <div className="space-y-1">
+        <p className="font-medium">开启的好处</p>
+        <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+          {DOMAIN_KNOWLEDGE_TRADEOFFS.benefits.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+      <div className="space-y-1">
+        <p className="font-medium">代价与何时关闭</p>
+        <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+          {DOMAIN_KNOWLEDGE_TRADEOFFS.costs.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+const knowledgeModelKey = (value: Pick<KnowledgeModelSelection, "provider" | "model">) =>
+  JSON.stringify([value.provider, value.model])
+
+function KnowledgeModelRow({
+  field,
+  title,
+  usage,
+  follow,
+  knowledge,
+}: {
+  field: "knowledgeStrongModel" | "knowledgeWeakModel"
+  title: string
+  usage: string
+  follow: string
+  knowledge: KnowledgeSettingsData
+}) {
+  const selection =
+    field === "knowledgeStrongModel" ? knowledge.strongModel : knowledge.weakModel
+  const options = knowledge.models ?? []
+  const current = selection
+    ? options.find((option) => knowledgeModelKey(option) === knowledgeModelKey(selection))
+    : undefined
+  const editable = !!knowledge.onChange && selection !== undefined
+  const save = (next: KnowledgeModelSelection | null) =>
+    knowledge.onChange?.({ [field]: next } as KnowledgeSettingsPatch)
+  return (
+    <SettingsRow label={title} description={usage}>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <select
+          className={nativeSelectClass}
+          aria-label={title}
+          disabled={!editable || (!options.length && !selection)}
+          value={selection ? knowledgeModelKey(selection) : ""}
+          onChange={(event) => {
+            const picked = options.find(
+              (option) => knowledgeModelKey(option) === event.target.value,
+            )
+            save(picked ? { provider: picked.provider, model: picked.model } : null)
+          }}
+        >
+          <option value="">{selection === undefined ? "状态未知" : follow}</option>
+          {selection && !current ? (
+            <option value={knowledgeModelKey(selection)}>
+              {selection.provider} · {selection.model}（不在当前目录）
+            </option>
+          ) : null}
+          {options.map((option) => (
+            <option key={option.id} value={knowledgeModelKey(option)}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {selection && current?.efforts?.length ? (
+          <select
+            className={nativeSelectClass}
+            aria-label={`${title}推理等级`}
+            disabled={!editable}
+            value={selection.reasoningEffort ?? ""}
+            onChange={(event) =>
+              save({
+                provider: selection.provider,
+                model: selection.model,
+                ...(event.target.value
+                  ? { reasoningEffort: event.target.value }
+                  : {}),
+              })
+            }
+          >
+            <option value="">模型默认</option>
+            {current.efforts.map((effort) => (
+              <option key={effort.id} value={effort.id}>
+                {effort.label}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </div>
+    </SettingsRow>
+  )
+}
+
+function KnowledgeCard({ knowledge }: { knowledge: KnowledgeSettingsData }) {
+  const switches = [
+    ["domainKnowledgeAutoExtract", "autoExtract", "入库后自动抽取领域知识"],
+    ["domainKnowledgeDefaultInChat", "defaultInChat", "新会话默认带入领域知识"],
+  ] as const
+  return (
+    <section className="flex flex-col gap-2" data-slot="domain-knowledge-settings">
+      <SectionLabel>领域知识与强弱模型</SectionLabel>
+      <SettingsCard>
+        {knowledge.reason ? (
+          <p role="status" className="py-2 pe-5 break-words text-xs text-muted-foreground">
+            {knowledge.reason}
+          </p>
+        ) : null}
+        {switches.map(([field, key, label]) => (
+          <SettingsRow key={field} label={label}>
+            {knowledge[key] === undefined ? (
+              <span className="text-xs text-muted-foreground">状态未知</span>
+            ) : (
+              <Switch
+                aria-label={label}
+                checked={knowledge[key]}
+                disabled={!knowledge.onChange}
+                onCheckedChange={(value) =>
+                  knowledge.onChange?.({ [field]: value })
+                }
+              />
+            )}
+          </SettingsRow>
+        ))}
+        <SettingsRow
+          label={
+            <span className="tabular-nums">
+              待抽取论文 {knowledge.pendingPapers ?? "—"} 篇
+            </span>
+          }
+          description="已入库但尚未抽取或抽取降级的论文可以随时补抽。"
+        >
+          {knowledge.onRequeue ? (
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={knowledge.pendingPapers === 0}
+              onClick={knowledge.onRequeue}
+            >
+              补抽历史论文
+            </Button>
+          ) : null}
+        </SettingsRow>
+        <KnowledgeModelRow
+          field="knowledgeStrongModel"
+          title="强模型"
+          usage="课题脉络归纳、洞察蒸馏与跨篇矛盾分析。"
+          follow="跟随宿主默认"
+          knowledge={knowledge}
+        />
+        <KnowledgeModelRow
+          field="knowledgeWeakModel"
+          title="弱模型"
+          usage="逐篇抽取贡献卡，快速判断证据是支持还是反驳。"
+          follow="跟随宿主（自动最低推理档）"
+          knowledge={knowledge}
+        />
+        <details className="py-2.5 pe-5">
+          <summary className="cursor-pointer text-xs font-medium">
+            启用领域知识的利弊
+          </summary>
+          <DomainKnowledgeTradeoffs className="mt-2 grid gap-3 text-xs @md:grid-cols-2" />
+        </details>
+      </SettingsCard>
+    </section>
+  )
+}
+
+/** Backward-compatible entry point for callers rendering model routing & knowledge controls directly. */
+export function ModelSettings({
+  data = {},
+  preferences,
+  onPreferencesChange,
+  onOpenCapabilities,
+}: {
+  data?: ModelSettingsData | undefined
+  preferences?: ResearchPreferences | undefined
+  onPreferencesChange?: ((patch: Partial<ResearchPreferences>) => void) | undefined
+  onOpenCapabilities?: (() => void) | undefined
+}) {
+  return (
+    <ModelRoutingSettings
+      data={data}
+      preferences={preferences}
+      onPreferencesChange={onPreferencesChange}
+      onOpenCapabilities={onOpenCapabilities}
+    />
   )
 }
 

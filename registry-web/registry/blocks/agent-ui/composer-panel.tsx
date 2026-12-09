@@ -16,6 +16,7 @@ import {
   FolderIcon,
   GitBranchIcon,
   ImageIcon,
+  LightbulbIcon,
   ListChecksIcon,
   MicIcon,
   PaperclipIcon,
@@ -32,6 +33,7 @@ import {
 } from "lucide-react"
 
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
+import { DOMAIN_KNOWLEDGE_TRADEOFFS } from "@/registry/lib/domain-knowledge-tradeoffs"
 import { cn } from "@/registry/lib/utils"
 import { StarBorder } from "@/registry/motion/surfaces/star-border"
 import { ApprovalPanel, type ApprovalDecision } from "@/registry/ui/approval-panel"
@@ -1201,6 +1203,159 @@ export function ComposerPermissionMenu({
 }
 
 /* ============================================================================
+ * 5B. 左下角「领域知识」胶囊开关 (ComposerKnowledgeChip)
+ * ============================================================================ */
+/**
+ * 胶囊四态由宿主判定：`on` 开启且有可用洞察；`off` 手动关闭；
+ * `pending` 开启但洞察还在抽取或尚无内容；`unavailable` 插件停用或降级。
+ */
+export type ComposerKnowledgeState = "on" | "off" | "pending" | "unavailable"
+export interface ComposerKnowledgeData {
+  state: ComposerKnowledgeState
+  /** 下一轮实际生效的开关。 */
+  enabled: boolean
+  /** true 表示跟随全局默认，false 表示本会话覆盖。 */
+  followsDefault: boolean
+  cardCount?: number
+  insightCount?: number
+  deadEndCount?: number
+  /** 抽取进度，如 3/10 篇。 */
+  progress?: { done: number; total: number }
+  /** 未就绪或降级原因，原样展示。 */
+  reason?: string
+  distilling?: boolean
+  onToggle?: (enabled: boolean) => void
+  onResetDefault?: () => void
+  onDistill?: () => void
+  onOpenSettings?: () => void
+}
+export function composerKnowledgeLabel(data: ComposerKnowledgeData): string {
+  switch (data.state) {
+    case "on":
+      return `领域知识 · 开（${data.insightCount ?? 0} 洞察）`
+    case "off":
+      return "领域知识 · 关"
+    case "pending":
+      return data.progress
+        ? `领域知识 · 抽取中 (${data.progress.done}/${data.progress.total})`
+        : "领域知识 · 待抽取"
+    case "unavailable":
+      return "领域知识 · 未就绪"
+  }
+}
+export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData }) {
+  const count = (value: number | undefined) => value ?? "—"
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-knowledge-state={data.state}
+          className={cn(
+            "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+            data.state === "on" && "bg-primary/10 text-foreground",
+            data.state === "unavailable" && "bg-warning/15 text-warning"
+          )}
+        >
+          <LightbulbIcon className="size-3.5" />
+          <span>{composerKnowledgeLabel(data)}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="start"
+        sideOffset={8}
+        aria-label="领域知识"
+        className="w-80 max-w-[calc(100vw-2rem)] space-y-3 rounded-2xl p-3 text-xs"
+      >
+        <div className="space-y-1">
+          <label className="flex items-center justify-between gap-2 font-medium text-foreground">
+            本会话启用领域知识
+            <Switch
+              size="sm"
+              checked={data.enabled}
+              disabled={!data.onToggle}
+              onCheckedChange={(next) => data.onToggle?.(next)}
+            />
+          </label>
+          <div className="flex items-center justify-between gap-2 text-muted-foreground">
+            <span>
+              {data.followsDefault ? "跟随全局默认" : "本会话覆盖"} · 下一轮生效
+            </span>
+            {!data.followsDefault && data.onResetDefault ? (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                onClick={data.onResetDefault}
+              >
+                恢复默认
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        <Separator />
+        <div className="space-y-2">
+          <p className="tabular-nums text-foreground">
+            {count(data.cardCount)} 篇贡献卡 · {count(data.insightCount)} 条洞察 ·{" "}
+            {count(data.deadEndCount)} 条死胡同
+          </p>
+          {data.reason ? (
+            <p role="status" className="break-words text-warning">
+              {data.reason}
+            </p>
+          ) : null}
+          {data.onDistill || data.onOpenSettings ? (
+            <div className="flex flex-wrap gap-1.5">
+              {data.onDistill ? (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  disabled={data.distilling}
+                  onClick={data.onDistill}
+                >
+                  {data.distilling ? "蒸馏中…" : "立即蒸馏"}
+                </Button>
+              ) : null}
+              {data.onOpenSettings ? (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost"
+                  onClick={data.onOpenSettings}
+                >
+                  前往设置调整强弱模型
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        <Separator />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <p className="font-medium text-foreground">开启的好处</p>
+            <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+              {DOMAIN_KNOWLEDGE_TRADEOFFS.benefits.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-1">
+            <p className="font-medium text-foreground">代价与何时关闭</p>
+            <ul className="list-disc space-y-0.5 pl-4 text-muted-foreground">
+              {DOMAIN_KNOWLEDGE_TRADEOFFS.costs.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/* ============================================================================
  * 6. 模块 5A：右下角「双栏厂商侧轨模型搜索 + 真实推理等级 / 6 档滑块」 (ComposerModelPicker)
  * ============================================================================ */
 export interface ComposerModelPickerProps {
@@ -2202,6 +2357,8 @@ export interface ComposerPanelProps {
   loadingModels?: boolean
   showMic?: boolean
   showPermission?: boolean
+  /** 领域知识胶囊；省略时不显示。 */
+  knowledge?: ComposerKnowledgeData
   className?: string
 }
 
@@ -2268,6 +2425,7 @@ export function ComposerPanel({
   loadingModels,
   showMic = true,
   showPermission = true,
+  knowledge,
   className,
 }: ComposerPanelProps) {
   const [internalText, setInternalText] = React.useState(defaultValue)
@@ -2602,6 +2760,8 @@ export function ComposerPanel({
                 }}
               />
             ) : null}
+
+            {knowledge ? <ComposerKnowledgeChip data={knowledge} /> : null}
           </div>
 
           {/* 右下：双栏模型路由/推理等级 + 语音声波 + 发送/终止三态钮 */}

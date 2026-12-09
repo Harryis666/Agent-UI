@@ -1443,6 +1443,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   onTransferFile?: (file: DocumentFileTransfer) => void
   /** 从对话里打开一个文件。`nonce` 变化才处理一次。 */
   pendingFile?: { nonce: number; address: string; line?: number }
+  /** 从输入舱等外部入口打开设置弹窗。`nonce` 变化才处理一次。 */
+  settingsRequest?: { nonce: number; tab: ResearchSettingsTab }
   detailOpen?: boolean
   detailMode?: "side" | "full"
   /** 拖过之后的像素宽度。缺省时详情栏占左侧栏以外区域的一半。 */

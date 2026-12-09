@@ -263,6 +263,7 @@ export function ResearchWorkbench({
   onOpenExternal,
   onTransferFile,
   pendingFile,
+  settingsRequest,
   detailOpen: detailOpenProp,
   detailMode: detailModeProp,
   detailWidth: detailWidthProp,
@@ -616,6 +617,13 @@ export function ResearchWorkbench({
     const located = splitFileLocation(pendingFile.address) ?? { address: pendingFile.address, line: pendingFile.line }
     openFileRef.current(located.address, located.line ?? pendingFile.line)
   }, [pendingFile])
+
+  const settingsSeen = React.useRef<number | undefined>(undefined)
+  React.useEffect(() => {
+    if (settingsRequest === undefined || settingsSeen.current === settingsRequest.nonce) return
+    settingsSeen.current = settingsRequest.nonce
+    openSettingsModal(settingsRequest.tab)
+  }, [settingsRequest])
 
   function openGuide() {
     const existing = detailTabs.find((item) => item.kind === "guide")

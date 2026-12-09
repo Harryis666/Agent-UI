@@ -299,6 +299,19 @@
       ]
     },
     {
+      "name": "domain-knowledge-tradeoffs",
+      "type": "registry:lib",
+      "title": "domain-knowledge-tradeoffs",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/domain-knowledge-tradeoffs.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "markdown-source",
       "type": "registry:lib",
       "title": "markdown-source",
@@ -3035,6 +3048,7 @@
         "approval-panel",
         "badge",
         "button",
+        "domain-knowledge-tradeoffs",
         "fx-star-border",
         "kbd",
         "model-providers",
@@ -3076,6 +3090,69 @@
           "path": "registry/blocks/agent-ui/investigation-panel.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/investigation-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-paper-detail-drawer",
+      "type": "registry:block",
+      "title": "论文详情抽屉",
+      "description": "贴右缘、无遮罩的论文详情抽屉：可编辑题录、四步管线，以及期刊、引用、笔记、附件和标签。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-paper-detail-model",
+        "block-paper-detail-sections",
+        "button",
+        "empty",
+        "skeleton",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/paper-detail-drawer.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/paper-detail-drawer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-paper-detail-model",
+      "type": "registry:block",
+      "title": "block-paper-detail-model",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/paper-detail-model.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/paper-detail-model.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-paper-detail-sections",
+      "type": "registry:block",
+      "title": "block-paper-detail-sections",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-paper-detail-model",
+        "button",
+        "checkbox",
+        "collapsible",
+        "input",
+        "textarea",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/paper-detail-sections.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/paper-detail-sections.tsx"
         }
       ]
     },
@@ -3512,6 +3589,7 @@
         "block-settings-primitives",
         "button",
         "collapsible",
+        "domain-knowledge-tradeoffs",
         "input-group",
         "popover",
         "progress",
@@ -3524,6 +3602,27 @@
           "path": "registry/blocks/agent-ui/research-workbench/model-settings.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/model-settings.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-paper-pdf-stage",
+      "type": "registry:block",
+      "title": "block-paper-pdf-stage",
+      "dependencies": [
+        "lucide-react",
+        "pdfjs-dist"
+      ],
+      "registryDependencies": [
+        "block-document-pdf",
+        "block-research-types",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/paper-pdf-stage.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/paper-pdf-stage.tsx"
         }
       ]
     },
@@ -3761,6 +3860,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "badge",
         "block-research-types",
         "empty",
         "utils"
@@ -3806,6 +3906,7 @@
         "block-ingest-queue",
         "block-library-auto-organize-bar",
         "block-library-contract",
+        "block-paper-pdf-stage",
         "block-paper-reader-panel",
         "block-research-types",
         "button",

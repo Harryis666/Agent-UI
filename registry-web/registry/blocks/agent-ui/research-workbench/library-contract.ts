@@ -25,6 +25,7 @@ export type IngestStage =
   | "parsing"
   | "deriving"
   | "embedding"
+  | "condensing"
   | "ready"
   | "degraded"
   | "failed"
@@ -36,9 +37,15 @@ export interface IngestJob {
   parseDone: boolean
   deriveDone: boolean
   embedDone: boolean
+  /** 领域知识抽取阶段。宿主没有这个阶段时整组省略。 */
+  condenseDone?: boolean
+  condenseStatus?: CondenseStatus
+  condenseReason?: string
   extractor?: string
   errorCode?: string
 }
+/** `skipped`：插件停用或自动抽取关闭；`degraded`：模型不可用或输出无效。 */
+export type CondenseStatus = "pending" | "done" | "skipped" | "degraded"
 export interface IngestSnapshot {
   running: boolean
   paused: boolean
@@ -50,6 +57,8 @@ export interface IngestSnapshot {
 export type IngestAction =
   | { action: "scan" | "pause" | "resume" | "retry-failed" }
   | { action: "retry-one" | "prioritize"; sourceId: string }
+  /** 重新抽取领域知识；省略 `sourceId` 时补抽全部未完成的论文。 */
+  | { action: "requeue-condensing"; sourceId?: string }
 export interface LibraryData {
   /** Preserve host-specific readers and editors within the shared view frame. */
   renderView?: (view: LibraryView, query: string) => ReactNode
@@ -131,4 +140,40 @@ export interface ModelSettingsData {
   onReasoningEffort?: (effort: string) => void
   onReturnToHost?: () => void
   onRecheck?: () => void
+  /** 省略时不显示「领域知识与强弱模型」卡片。 */
+  knowledge?: KnowledgeSettingsData
+}
+/** 宿主模型目录里的一项；`reasoningEffort` 省略表示使用默认档。 */
+export interface KnowledgeModelSelection {
+  provider: string
+  model: string
+  reasoningEffort?: string
+}
+export interface KnowledgeModelOption {
+  /** 下拉框里的稳定键。 */
+  id: string
+  label: string
+  provider: string
+  model: string
+  efforts?: Array<{ id: string; label: string }>
+}
+/** 键名与宿主偏好字段一致，`null` 表示跟随宿主默认模型。 */
+export interface KnowledgeSettingsPatch {
+  domainKnowledgeAutoExtract?: boolean
+  domainKnowledgeDefaultInChat?: boolean
+  knowledgeWeakModel?: KnowledgeModelSelection | null
+  knowledgeStrongModel?: KnowledgeModelSelection | null
+}
+export interface KnowledgeSettingsData {
+  autoExtract?: boolean
+  defaultInChat?: boolean
+  weakModel?: KnowledgeModelSelection | null
+  strongModel?: KnowledgeModelSelection | null
+  models?: KnowledgeModelOption[]
+  /** 尚未抽取或抽取降级的论文篇数。 */
+  pendingPapers?: number
+  /** 插件停用、模型不可用等原因，原样展示。 */
+  reason?: string
+  onChange?: (patch: KnowledgeSettingsPatch) => void
+  onRequeue?: () => void
 }
