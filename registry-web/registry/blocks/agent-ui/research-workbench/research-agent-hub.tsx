@@ -1,28 +1,23 @@
 "use client"
 
 import * as React from "react"
-import { Dialog, Tabs } from "radix-ui"
 import {
   AlertTriangle,
-  ArrowUpRight,
   Check,
   ChevronDown,
   Ellipsis,
+  KeyRound,
+  MessageSquare,
+  PencilLine,
   Plus,
   ShieldAlert,
-  Sparkle,
+  WifiOff,
   X,
 } from "lucide-react"
 import { Badge } from "@/registry/ui/badge"
-import { Button } from "@/registry/ui/button"
-import { Empty, EmptyTitle, EmptyDescription } from "@/registry/ui/empty"
-import { Skeleton } from "@/registry/ui/skeleton"
-import { Input } from "@/registry/ui/input"
-import { Textarea } from "@/registry/ui/textarea"
-import { PermissionEditor } from "@/registry/ui/permission-editor"
+import { Empty, EmptyDescription, EmptyTitle } from "@/registry/ui/empty"
 import {
   Popover,
-  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@/registry/ui/popover"
@@ -30,25 +25,31 @@ import {
   PortalContainerProvider,
   usePortalContainer,
 } from "@/registry/ui/portal-container"
-import {
-  TokenInput,
-  type TokenInputValue,
-  type TokenSuggestion,
-} from "@/registry/ui/token-input"
+import { Skeleton } from "@/registry/ui/skeleton"
 import { cn } from "@/registry/lib/utils"
 import {
+  agentSeal,
+  formatCompactTokens,
+  hasPromptSnippet,
+  insertPromptSnippet,
   mergePack,
+  parsePromptDocument,
   promptPreview,
+  removePromptSnippet,
+  updatePromptBlock,
   withPlugins,
+  type HubAction,
   type HubAgent,
-  type HubRuntime,
-  type HubSkill,
+  type HubCreation,
+  type HubDraft,
+  type HubFooterState,
+  type HubPack,
+  type HubPermission,
   type HubPlugin,
   type HubRun,
-  type HubDraft,
-  type HubPack,
-  type HubCreation,
-  type HubAction,
+  type HubRuntime,
+  type HubSkill,
+  type PromptSnippetSpec,
 } from "@/registry/lib/agent-hub-model"
 export type * from "@/registry/lib/agent-hub-model"
 
@@ -70,6 +71,15 @@ export interface ResearchAgentHubProps {
   onChange: (id: string, patch: Partial<HubDraft>) => void
   onSave: (id: string) => void
   saveState?: "clean" | "dirty" | "saving" | "error"
+  footerState?: HubFooterState
+  canUndo?: boolean
+  onUndo?: () => void
+  onRetrySave?: () => void
+  defaultSkillIds?: readonly string[]
+  defaultPluginIds?: readonly string[]
+  runningSessionCount?: number
+  onCreateBlank?: () => void
+  onOpenCapabilities?: () => void
   error?: string
   notice?: string
   loading?: boolean
@@ -77,7 +87,7 @@ export interface ResearchAgentHubProps {
   onAction?: (action: HubAction, id: string) => void
   onRun?: (run: HubRun) => void
   onSkill?: (id: string) => void
-  /** Open the full skill dialog directly when a mounted skill chip is clicked. */
+  /** Open the full skill dialog directly when a mounted skill row is clicked. */
   onSkillOpen?: (id: string) => void
   onConfigure?: (id: string) => void
   onReviewPermissions?: (id: string) => void
@@ -95,135 +105,181 @@ export interface ResearchAgentHubProps {
   assembledPreview?: string
   className?: string
   ref?: React.Ref<HTMLDivElement>
-  snippets?: { label: string; text: string }[]
+  snippets?: PromptSnippetSpec[]
 }
-const sections = {
+
+const SECTIONS = {
   builtin: "内置科研团队",
   external: "外部协作 Agent",
   custom: "自定义分身",
 } as const
-const statusLabels = {
-  idle: "空闲",
-  running: "运行中",
-  waiting_approval: "等待审批",
-  error: "错误",
-}
-const dots = {
-  idle: "bg-muted-foreground",
-  running: "bg-info motion-safe:animate-pulse motion-reduce:animate-none",
-  waiting_approval:
-    "bg-warning motion-safe:animate-pulse motion-reduce:animate-none",
-  error: "bg-destructive",
-}
-const tones = [
-  "text-chart-1",
-  "text-chart-2",
-  "text-chart-3",
-  "text-chart-4",
-  "text-chart-5",
-]
-const health = { ready: "就绪", "missing-key": "待配密钥", offline: "离线" }
-const snippets = [
+
+const DEFAULT_SNIPPETS: PromptSnippetSpec[] = [
   {
     label: "出处铁律",
     text: "所有学术结论须列出来源与原文页码。不确定的内容标注为待核实。",
   },
   {
     label: "批判审查模式",
-    text: "区分观察、假设与推论，列出反例并说明证据局限。",
+    text: "结论先过一遍反方：主动找反例、替代解释与偏差来源，再决定是否写入报告。",
   },
   {
     label: "PRISMA 文献流程",
-    text: "记录检索式、筛选标准、排除理由和最终纳入文献。",
+    text: "按 PRISMA 记录检索、筛选与排除的每一步；数字对不上时先停下核对。",
   },
-  { label: "物理量纲检查", text: "在计算和比较前逐项检查物理量的单位与量纲。" },
+  {
+    label: "物理量纲检查",
+    text: "公式与数值先做量纲检查；单位不一致的计算不进入结论。",
+  },
 ]
-const panel = "grid min-w-0 gap-3 rounded-2xl border border-border/75 bg-card p-4 shadow-2xs"
-const note = "text-xs text-muted-foreground"
-function Mark({ agent, large }: { agent: HubAgent; large?: boolean }) {
-  const status = agent.status ?? "idle"
+
+const RUNTIME_SHORT_LABELS: Readonly<Record<HubRuntime["id"], string>> = {
+  "dsh-native": "DSH 原生",
+  "claude-code": "Claude Code 底座",
+  codex: "Codex 底座",
+}
+
+const PERMISSION_SEGMENTS: readonly {
+  value: HubPermission
+  label: string
+  title: string
+}[] = [
+  { value: "allow", label: "自动", title: "直接执行，不再询问" },
+  { value: "ask", label: "先确认", title: "每次执行前先问你" },
+  { value: "restrict", label: "只读", title: "只读取，不改写" },
+]
+
+function nextCustomAgentName(agents: readonly HubAgent[]): string {
+  const existing = new Set(agents.map((a) => a.name.trim()))
+  if (!existing.has("新智能体")) return "新智能体"
+  let idx = 2
+  while (existing.has(`新智能体 ${idx}`)) idx += 1
+  return `新智能体 ${idx}`
+}
+
+function renderInlineMarkdown(text: string): React.ReactNode {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+  if (tokens.length <= 1) return text
+  return tokens.map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold text-foreground">
+          {part.slice(2, -2)}
+        </strong>
+      )
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={index}
+          className="rounded bg-muted/70 px-1 py-0.5 font-mono text-xs text-foreground"
+        >
+          {part.slice(1, -1)}
+        </code>
+      )
+    }
+    return <React.Fragment key={index}>{part}</React.Fragment>
+  })
+}
+
+function RosterStatus({ status }: { status: HubAgent["status"] }) {
+  if (!status || status === "idle") return null
+  const label =
+    status === "running"
+      ? "运行中"
+      : status === "waiting_approval"
+        ? "待确认"
+        : "异常"
+  const tone =
+    status === "running"
+      ? "text-info"
+      : status === "waiting_approval"
+        ? "text-warning"
+        : "text-destructive"
+  const dotTone =
+    status === "running"
+      ? "bg-info"
+      : status === "waiting_approval"
+        ? "bg-warning"
+        : "bg-destructive"
   return (
     <span
-      title={statusLabels[status]}
+      title={label}
       className={cn(
-        "relative grid shrink-0 place-items-center rounded-xl border border-border/60 bg-muted/70",
-        large ? "size-11" : "size-8",
-        tones[(agent.tone ?? 1) - 1],
+        "absolute top-2 right-2.5 inline-flex items-center gap-1.5 text-xs whitespace-nowrap",
+        tone,
       )}
     >
-      <Sparkle aria-hidden="true" className={large ? "size-6" : "size-4"} />
-      <span
-        className={cn(
-          "absolute right-0 bottom-0 size-2 rounded-full ring-2 ring-card",
-          dots[status],
-        )}
-      />
-      <span className="sr-only">{statusLabels[status]}</span>
+      <span aria-hidden="true" className={cn("size-1.5 rounded-full", dotTone)} />
+      <span className="sr-only @6xl/agents:not-sr-only">{label}</span>
     </span>
   )
 }
-function RuntimeSelect({
+
+function RuntimeInlineMenu({
   value,
   runtimes,
-  change,
+  onChange,
 }: {
-  value: string
+  value: HubRuntime["id"]
   runtimes: HubRuntime[]
-  change: (value: HubRuntime["id"]) => void
+  onChange: (next: HubRuntime["id"]) => void
 }) {
   const [open, setOpen] = React.useState(false)
   const container = usePortalContainer()
-  const active = runtimes.find((r) => r.id === value)
+  const currentLabel =
+    RUNTIME_SHORT_LABELS[value] ??
+    runtimes.find((r) => r.id === value)?.label ??
+    value
+
+  if (runtimes.length <= 1) {
+    return <span>{currentLabel}</span>
+  }
+
   return (
     <Popover modal={false} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
           type="button"
           aria-label="运行底座"
-          className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-border/80 bg-card px-3 text-xs font-medium text-card-foreground shadow-2xs outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="inline-flex cursor-pointer items-center gap-0.5 rounded px-1 -mx-1 text-muted-foreground transition-colors hover:bg-secondary/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "size-2 rounded-full",
-              active?.available ? "bg-success" : "bg-warning"
-            )}
-          />
-          <span className="truncate">
-            {active ? active.label : value || "选择底座"}
-          </span>
-          <ChevronDown aria-hidden="true" className="size-3.5 text-muted-foreground" />
+          <span>{currentLabel}</span>
+          <ChevronDown aria-hidden="true" className="size-3 opacity-70" />
         </button>
       </PopoverTrigger>
       {container ? (
         <PopoverContent
           container={container}
-          align="end"
+          align="start"
           aria-label="切换运行底座"
-          className="pointer-events-auto grid w-64 gap-1 rounded-xl border border-border/80 bg-popover p-1.5 text-popover-foreground shadow-lg"
+          className="pointer-events-auto grid w-60 gap-1 rounded-xl border border-border/90 bg-popover p-1.5 text-popover-foreground shadow-lg"
         >
           {runtimes.map((r) => {
             const selected = r.id === value
+            const shortLabel = RUNTIME_SHORT_LABELS[r.id] ?? r.label
             return (
               <button
                 key={r.id}
                 type="button"
                 disabled={!r.available}
                 onClick={() => {
-                  change(r.id)
+                  onChange(r.id)
                   setOpen(false)
                 }}
                 className={cn(
                   "flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
                   !r.available
-                    ? "cursor-not-allowed opacity-60"
+                    ? "cursor-not-allowed opacity-55"
                     : selected
                       ? "bg-accent font-medium text-accent-foreground"
-                      : "cursor-pointer hover:bg-muted"
+                      : "cursor-pointer hover:bg-muted",
                 )}
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-foreground">{r.label}</span>
+                  <span className="block truncate text-foreground">
+                    {shortLabel}
+                  </span>
                   {!r.available && r.reason ? (
                     <span className="block truncate text-muted-foreground">
                       {r.reason}
@@ -241,780 +297,1616 @@ function RuntimeSelect({
     </Popover>
   )
 }
-function Drawer({
-  label,
-  children,
-  trigger,
+
+function InlineLineEdit({
+  value,
+  ariaLabel,
+  placeholder,
+  editable,
+  className,
+  inputClassName,
+  autoEdit = false,
+  onCommit,
 }: {
-  label: string
-  children: (close: () => void) => React.ReactNode
-  trigger: React.ReactElement
+  value: string
+  ariaLabel: string
+  placeholder: string
+  editable: boolean
+  className?: string
+  inputClassName?: string
+  autoEdit?: boolean
+  onCommit: (next: string) => void
 }) {
-  const [open, setOpen] = React.useState(false)
-  const container = usePortalContainer()
-  return (
-    <Dialog.Root modal={false} open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
-      {container && (
-        <Dialog.Portal container={container}>
-          <Dialog.Content
-            aria-describedby={undefined}
-            className="pointer-events-auto absolute inset-y-0 right-0 z-50 flex w-full max-w-xl flex-col gap-4 overflow-y-auto border-l bg-background p-5 text-foreground shadow-lg"
-          >
-            <div className="flex items-center justify-between gap-4">
-              <Dialog.Title className="text-lg font-semibold">
-                {label}
-              </Dialog.Title>
-              <Dialog.Close asChild>
-                <Button variant="ghost" size="icon-sm" aria-label="关闭面板">
-                  <X />
-                </Button>
-              </Dialog.Close>
-            </div>
-            {children(() => setOpen(false))}
-          </Dialog.Content>
-        </Dialog.Portal>
-      )}
-    </Dialog.Root>
-  )
-}
-function CreateForm({
-  p,
-  close,
-}: {
-  p: ResearchAgentHubProps
-  close: () => void
-}) {
-  const [runtime, setRuntime] = React.useState<HubRuntime["id"] | undefined>(
-    () => p.runtimes.find((r) => r.available)?.id,
-  )
-  const [templateId, setTemplateId] = React.useState("")
-  const selectedRuntime = runtime ?? p.runtimes.find((r) => r.available)?.id
-  const hasAvailableRuntime = p.runtimes.some((r) => r.available)
-  return (
-    <form
-      className="grid gap-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const fd = new FormData(e.currentTarget)
-        const name = String(fd.get("name")).trim()
-        const role = String(fd.get("role")).trim()
-        const prompt = String(fd.get("prompt") ?? "").trim()
-        if (!selectedRuntime || !name || !role) return
-        p.onCreate?.({
-          name,
-          role,
-          runtime: selectedRuntime,
-          ...(prompt ? { prompt } : {}),
-          ...(templateId ? { templateId } : {}),
-        })
-        close()
-      }}
-    >
-      <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-        分身名称
-        <Input required name="name" pattern=".*\S.*" placeholder="如：物理量纲审计员" />
-      </label>
-      <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-        专业职责定位
-        <Input required name="role" pattern=".*\S.*" placeholder="如：专门检查公式量纲一致性与物理边界条件" />
-      </label>
-      <label className="grid gap-1 text-xs font-medium text-muted-foreground">
-        系统提示词（可选，留空将沿用模板或职责定位）
-        <Textarea
-          name="prompt"
-          rows={4}
-          placeholder="填写该分身的角色设定、输出规范与验收标记…"
-        />
-      </label>
-      <div className="grid gap-1 text-xs font-medium text-muted-foreground">
-        <span>初始运行底座</span>
-        <div>
-          <RuntimeSelect
-            value={selectedRuntime ?? ""}
-            runtimes={p.runtimes}
-            change={setRuntime}
-          />
-        </div>
-        {!hasAvailableRuntime ? (
-          <p role="alert" className="text-xs text-warning">
-            当前未探测到可用运行底座（请确认后端已加载最新版本并刷新重试）。
-          </p>
-        ) : null}
-      </div>
-      <div className="grid gap-1.5 text-xs font-medium text-muted-foreground">
-        <span>克隆起始模板</span>
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: "", name: "空白智能体" },
-            ...p.agents.map((item) => ({ id: item.id, name: item.name })),
-          ].map((tpl) => {
-            const active = templateId === tpl.id
-            return (
-              <button
-                key={tpl.id || "__blank"}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTemplateId(tpl.id)}
-                className={cn(
-                  "cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
-                  active
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "border-border/70 bg-card text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {tpl.name}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-      <Button disabled={!selectedRuntime} type="submit">
-        创建智能体分身
-      </Button>
-    </form>
-  )
-}
-interface Row extends TokenSuggestion {
-  meta: string
-  dot: string
-}
-function CapabilityInput({
-  ids,
-  rows,
-  type,
-  label,
-  change,
-  detail,
-  activate,
-}: {
-  ids: string[]
-  rows: Row[]
-  type: string
-  label: string
-  change: (ids: string[]) => void
-  detail: (id: string, close: () => void) => React.ReactNode
-  activate?: ((id: string) => void) | undefined
-}) {
-  const [draft, setDraft] = React.useState<TokenInputValue>([])
-  const [active, setActive] = React.useState<{
-    id: string
-    el: HTMLElement
-  } | null>(null)
-  const anchor = React.useRef<HTMLElement | null>(null)
-  const container = usePortalContainer()
-  const values = (v: TokenInputValue) => [
-    ...new Set(
-      v.flatMap((t) =>
-        typeof t === "string" || t.type !== type ? [] : [t.value],
-      ),
-    ),
-  ]
-  const equal = (a: string[], b: string[]) =>
-    a.length === b.length && a.every((id, i) => id === b[i])
-  const value = equal(values(draft), ids)
-    ? draft
-    : ids.map((id) => ({
-        id: `${type}:${id}`,
-        type,
-        value: id,
-        label: rows.find((row) => row.id === id)?.label ?? id,
-      }))
-  const close = () => setActive(null)
-  return (
-    <Popover
-      modal={false}
-      open={!!active && ids.includes(active.id)}
-      onOpenChange={(open) => {
-        if (!open) close()
-      }}
-    >
-      <PopoverAnchor virtualRef={anchor as React.RefObject<HTMLElement>} />
-      <div className="rounded-lg border bg-background p-2 focus-within:ring-2 focus-within:ring-ring">
-        <TokenInput
-          tokensOnly
-          dedupe
-          value={value}
-          renderToken={(token) => {
-            const row = rows.find((item) => item.id === token.value)
-            return (
-              <>
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "size-2 shrink-0 rounded-full",
-                    row?.dot ?? "bg-muted-foreground",
-                  )}
-                />
-                <span className="truncate">{row?.label ?? token.label}</span>
-                <span className="sr-only">{row?.meta}</span>
-              </>
-            )
-          }}
-          aria-label={label}
-          placeholder={`搜索${label}，回车挂载…`}
-          menuClassName="pointer-events-auto"
-          onTokenClick={(token, el) => {
-            if (activate) {
-              activate(token.value)
-              return
-            }
-            anchor.current = el
-            setActive({ id: token.value, el })
-          }}
-          onValueChange={(next) => {
-            setDraft(next)
-            const nextIds = values(next).filter(
-              (id) => ids.includes(id) || rows.some((row) => row.id === id),
-            )
-            if (!equal(nextIds, ids)) change(nextIds)
-          }}
-          triggers={[
-            {
-              char: "",
-              openOnFocus: true,
-              type,
-              items: rows,
-              title: label,
-              emptyState: "没有匹配的候选项",
-              renderItem: (item) => {
-                const row = item as Row
-                return (
-                  <span className="grid min-w-0 flex-1 gap-0.5">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className={cn("size-2 shrink-0 rounded-full", row.dot)}
-                      />
-                      <span className="truncate font-medium">{row.label}</span>
-                      <span className="ml-auto shrink-0 rounded bg-muted px-1 text-xs">
-                        {row.meta}
-                      </span>
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {row.description}
-                    </span>
-                  </span>
-                )
-              },
-            },
-          ]}
-        />
-      </div>
-      {container && active && (
-        <PopoverContent
-          container={container}
-          aria-label={`${label}详情`}
-          className="pointer-events-auto max-w-full"
-          onCloseAutoFocus={(e) => {
-            e.preventDefault()
-            if (active.el.isConnected) active.el.focus()
-          }}
-        >
-          {detail(active.id, close)}
-        </PopoverContent>
-      )}
-    </Popover>
-  )
-}
-function Prompt({
-  agent: a,
-  p,
-}: {
-  agent: HubAgent
-  p: ResearchAgentHubProps
-}) {
-  const change = (prompt: string) => p.onChange(a.id, { prompt })
-  const tab =
-    "rounded-md px-3 py-1.5 text-sm data-[state=active]:bg-muted focus-visible:outline-ring"
-  const editor = React.useRef<HTMLTextAreaElement>(null)
-  return (
-    <section className={panel}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">系统提示词</h3>
-        <Drawer
-          label="完整系统提示词"
-          trigger={
-            <Button type="button" size="sm" variant="ghost">
-              展开完整编辑 <ArrowUpRight />
-            </Button>
-          }
-        >
-          {() => (
-            <Tabs.Root
-              defaultValue="edit"
-              className="flex min-h-0 flex-1 flex-col gap-4"
-            >
-              <Tabs.List
-                aria-label="提示词视图"
-                className="flex gap-1 border-b pb-2"
-              >
-                <Tabs.Trigger value="edit" className={tab}>
-                  编辑 Markdown
-                </Tabs.Trigger>
-                <Tabs.Trigger value="preview" className={tab}>
-                  最终拼装预览
-                </Tabs.Trigger>
-              </Tabs.List>
-              <Tabs.Content
-                value="edit"
-                className="flex min-h-0 flex-1 flex-col gap-3"
-              >
-                <div className="flex flex-wrap gap-2">
-                  {(p.snippets ?? snippets).map((s) => (
-                    <Button
-                      key={s.label}
-                      variant="outline"
-                      size="xs"
-                      onClick={() => {
-                        const el = editor.current
-                        if (!el) return
-                        const start = el.selectionStart,
-                          end = el.selectionEnd
-                        const insert = `\n${s.text}\n`
-                        change(
-                          a.prompt.slice(0, start) +
-                            insert +
-                            a.prompt.slice(end),
-                        )
-                        requestAnimationFrame(() => {
-                          if (el.isConnected) {
-                            el.focus()
-                            el.setSelectionRange(
-                              start + insert.length,
-                              start + insert.length,
-                            )
-                          }
-                        })
-                      }}
-                    >
-                      <Plus />
-                      {s.label}
-                    </Button>
-                  ))}
-                </div>
-                <Textarea
-                  aria-label="完整 Markdown 提示词"
-                  ref={editor}
-                  value={a.prompt}
-                  onChange={(e) => change(e.target.value)}
-                  className="min-h-48 flex-1"
-                />
-              </Tabs.Content>
-              <Tabs.Content
-                value="preview"
-                className="min-h-0 flex-1 overflow-auto"
-              >
-                <p className={note}>
-                  {p.assembledPreview === undefined
-                    ? "当前草稿的装配结构预览"
-                    : "运行时装配上下文"}
-                </p>
-                <pre className="mt-3 whitespace-pre-wrap break-words text-sm">
-                  {p.assembledPreview ?? promptPreview(a, p.skills)}
-                </pre>
-              </Tabs.Content>
-            </Tabs.Root>
-          )}
-        </Drawer>
-      </div>
-      <Textarea
-        aria-label="系统提示词"
-        rows={5}
-        value={a.prompt}
-        onChange={(e) => change(e.target.value)}
-        className="field-sizing-fixed"
-      />
-      <p className="text-right text-xs text-muted-foreground tabular-nums">
-        {Array.from(a.prompt).length} 字符 · 约{" "}
-        {Math.ceil(Array.from(a.prompt).length / 3)} Token（估算）
-      </p>
-    </section>
-  )
-}
-function Editor({
-  agent: a,
-  p,
-}: {
-  agent: HubAgent
-  p: ResearchAgentHubProps
-}) {
-  const change = (patch: Partial<HubDraft>) => p.onChange(a.id, patch)
-  const container = usePortalContainer()
-  const [actions, setActions] = React.useState(false)
-  const [confirm, setConfirm] = React.useState<"delete" | "reset" | null>(null)
-  const doAction = (act: HubAction) => {
-    setActions(false)
-    setConfirm(null)
-    p.onAction?.(act, a.id)
+  const [editing, setEditing] = React.useState(autoEdit)
+  const [draft, setDraft] = React.useState(value)
+  const inputRef = React.useRef<HTMLInputElement>(null)
+
+  React.useEffect(() => {
+    if (!editing) setDraft(value)
+  }, [value, editing])
+
+  React.useEffect(() => {
+    if (editing && inputRef.current) {
+      inputRef.current.focus()
+      inputRef.current.select()
+    }
+  }, [editing])
+
+  if (!editable) {
+    return <span className={className}>{value}</span>
   }
-  const categories = [...new Set(p.skills.map((s) => s.category))].sort()
-  const skillRows = p.skills.map((s) => ({
-    ...s,
-    meta: s.category,
-    dot:
-      ["bg-chart-1", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"][
-        categories.indexOf(s.category) % 5
-      ] ?? "bg-muted-foreground",
-    keywords: [s.description, s.category, s.id, ...(s.tags ?? [])],
-  }))
-  const pluginRows = p.plugins.map((s) => ({
-    ...s,
-    meta: `${s.kind === "mcp" ? "MCP" : "插件"} · ${health[s.status]}`,
-    dot:
-      s.status === "ready"
-        ? "bg-success"
-        : s.status === "offline"
-          ? "bg-muted-foreground"
-          : "bg-warning",
-    keywords: [s.kind, s.id, s.description ?? "", health[s.status]],
-  }))
-  return (
-    <div className="grid min-w-0 content-start gap-4 p-4 @3xl/agents:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <Mark agent={a} large />
-          <div className="grid min-w-0 gap-1">
-            <Input
-              aria-label="成员名称"
-              value={a.name}
-              onChange={(e) => change({ name: e.target.value })}
-            />
-            <span className="truncate font-mono text-xs text-muted-foreground">
-              @{a.id}
-            </span>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <RuntimeSelect
-            value={a.runtime}
-            runtimes={p.runtimes}
-            change={(runtime) => change({ runtime })}
-          />
-          <Button
-            size="sm"
-            disabled={
-              !p.onAction ||
-              !p.runtimes.some((r) => r.id === a.runtime && r.available)
-            }
-            onClick={() => doAction("chat")}
-          >
-            去对话 <ArrowUpRight />
-          </Button>
-          <Popover
-            open={actions}
-            onOpenChange={(v) => {
-              setActions(v)
-              setConfirm(null)
-            }}
-            modal={false}
-          >
-            <PopoverTrigger asChild>
-              <Button
-                size="icon-sm"
-                variant="outline"
-                disabled={!p.onAction}
-                aria-label="更多成员操作"
-              >
-                <Ellipsis />
-              </Button>
-            </PopoverTrigger>
-            {container && (
-              <PopoverContent
-                align="end"
-                aria-label="成员操作"
-                className="pointer-events-auto grid gap-1"
-              >
-                {confirm ? (
-                  <>
-                    <p className="text-sm">
-                      {confirm === "delete"
-                        ? "删除这个自定义分身？"
-                        : "用内置默认配置替换当前配置？"}
-                    </p>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => doAction(confirm)}
-                    >
-                      确认{confirm === "delete" ? "删除" : "恢复"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setConfirm(null)}
-                    >
-                      取消
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button variant="ghost" onClick={() => doAction("clone")}>
-                      克隆为新智能体
-                    </Button>
-                    <Button variant="ghost" onClick={() => doAction("export")}>
-                      导出为 Markdown
-                    </Button>
-                    {a.kind === "builtin" && a.isModified && (
-                      <Button
-                        variant="ghost"
-                        onClick={() => setConfirm("reset")}
-                      >
-                        恢复默认
-                      </Button>
-                    )}
-                    {a.kind === "custom" && (
-                      <Button
-                        variant="ghost"
-                        onClick={() => setConfirm("delete")}
-                      >
-                        删除
-                      </Button>
-                    )}
-                  </>
-                )}
-              </PopoverContent>
-            )}
-          </Popover>
-        </div>
-      </header>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground tabular-nums">
-        <Badge variant="secondary">{a.role || "未设置角色定位"}</Badge>
-        <span>Token 消耗 · {a.stats?.tokens.toLocaleString() ?? "未统计"}</span>
-        <span>累计任务 · {a.stats?.tasks.toLocaleString() ?? "未统计"}</span>
-        {a.stats?.demo ? <Badge variant="outline">演示统计</Badge> : null}
-      </div>
-      {a.permissionsMapped === false ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3.5 py-2.5 text-xs text-foreground"
-        >
-          <span className="flex items-center gap-2">
-            <ShieldAlert aria-hidden="true" className="size-4 shrink-0 text-warning" />
-            <span>该外部导入分身包含待人工确认的权限映射，复核后方可正式启用。</span>
-          </span>
-          {p.onReviewPermissions ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              onClick={() => p.onReviewPermissions?.(a.id)}
-            >
-              已核对权限，确认复核
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-      {p.pendingRuns && p.pendingRuns.length > 0 ? (
-        <div className="grid gap-2">
-          {p.pendingRuns.map((run) => (
-            <div
-              key={run.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/80 bg-card px-3.5 py-2.5 text-xs shadow-2xs"
-            >
-              <span className="min-w-0 flex-1 truncate font-medium text-card-foreground">
-                {run.summary}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {run.status === "waiting_approval" && p.onApproveRun ? (
-                  <Button
-                    type="button"
-                    size="xs"
-                    onClick={() => p.onApproveRun?.(run.id)}
-                  >
-                    批准运行
-                  </Button>
-                ) : null}
-                {p.onAbortRun ? (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    onClick={() => p.onAbortRun?.(run.id)}
-                  >
-                    取消运行
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      <Prompt agent={a} p={p} />
-      <section className={panel}>
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold">
-            技能 <span className={note}>Skills</span>
-          </h3>
-          <span className="text-xs text-muted-foreground tabular-nums">
-            已挂 {a.skills.length} 项
-          </span>
-        </div>
-        <CapabilityInput
-          label="技能"
-          type="skill"
-          ids={a.skills}
-          rows={skillRows}
-          change={(skills) => change({ skills })}
-          activate={p.onSkillOpen}
-          detail={(id, close) => {
-            const s = p.skills.find((x) => x.id === id)
-            return (
-              <div className="grid min-w-0 gap-2 break-words text-sm">
-                <strong>{s?.label ?? id}</strong>
-                <p>{s?.description ?? "目录中没有该技能"}</p>
-                {!!s?.dependencies?.length && (
-                  <p>依赖：{s.dependencies.join("、")}</p>
-                )}
-                {!!s?.missingDependencies?.length && (
-                  <p className="rounded-md bg-warning/15 p-2">
-                    缺少依赖：{s.missingDependencies.join("、")}
-                  </p>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!p.onSkill || !s}
-                  onClick={() => {
-                    close()
-                    p.onSkill?.(id)
-                  }}
-                >
-                  查看完整 SKILL.md
-                </Button>
-              </div>
-            )
-          }}
-        />
-        {!!p.packs?.length && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={note}>快捷技能包</span>
-            {p.packs.map((pack) => {
-              const next = mergePack(a.skills, pack.skills, p.skills)
-              return (
-                <Button
-                  key={pack.id}
-                  size="xs"
-                  variant="outline"
-                  disabled={next.length === a.skills.length}
-                  onClick={() => change({ skills: next })}
-                >
-                  <Plus />
-                  {pack.label}
-                </Button>
-              )
-            })}
-          </div>
-        )}
-      </section>
-      <section className={panel}>
-        <div className="flex flex-wrap items-baseline justify-between gap-1">
-          <h3 className="font-semibold">插件与 MCP</h3>
-          <span className={note}>点击已挂载标签调整权限</span>
-        </div>
-        <CapabilityInput
-          label="插件与 MCP"
-          type="plugin"
-          ids={a.plugins}
-          rows={pluginRows}
-          change={(plugins) => change(withPlugins(a, plugins))}
-          detail={(id, close) => {
-            const plugin = p.plugins.find((x) => x.id === id)
-            return (
-              <PermissionEditor
-                name={plugin?.label ?? id}
-                value={a.permissions[id] ?? "ask"}
-                onChange={(mode) =>
-                  change({ permissions: { ...a.permissions, [id]: mode } })
-                }
-                hint={plugin ? health[plugin.status] : "不在当前目录"}
-                {...(plugin?.status === "missing-key" && p.onConfigure
-                  ? {
-                      onConfigure: () => {
-                        close()
-                        p.onConfigure?.(id)
-                      },
-                    }
-                  : {})}
-              />
-            )
-          }}
-        />
-      </section>
-      <section className="grid min-w-0 gap-2">
-        <h3 className="text-sm font-semibold">近期执行记录</h3>
-        {p.history?.length ? (
-          <ul className="divide-y rounded-lg border px-3">
-            {p.history.map((run) => (
-              <li
-                key={run.id}
-                className="flex min-w-0 flex-wrap items-center gap-2 py-2"
-              >
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {run.date}
-                </span>
-                <span
-                  title={run.title}
-                  className="min-w-0 flex-1 truncate text-sm"
-                >
-                  {run.title}
-                </span>
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  disabled={!p.onRun}
-                  onClick={() => p.onRun?.(run)}
-                >
-                  {run.action === "log" ? "运行日志" : "查看对话"}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={note}>这个成员还没有执行记录。</p>
-        )}
-      </section>
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-        <span
-          role="status"
-          className="text-xs text-muted-foreground tabular-nums"
-        >
-          {p.saveState === "saving"
-            ? "正在保存…"
-            : p.saveState === "error"
-              ? p.error || "保存失败，请重试"
-              : p.saveState === "dirty"
-                ? "有未保存的更改"
-                : `已保存 v${a.revision}`}{" "}
-          · 对新开会话生效，当前会话保持原预设
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={
-            !a.name.trim() ||
-            (p.saveState !== "dirty" && p.saveState !== "error")
+
+  if (editing) {
+    const finish = () => {
+      setEditing(false)
+      const trimmed = draft.trim()
+      if (trimmed && trimmed !== value) {
+        onCommit(trimmed)
+      } else {
+        setDraft(value)
+      }
+    }
+    return (
+      <input
+        ref={inputRef}
+        type="text"
+        aria-label={ariaLabel}
+        value={draft}
+        placeholder={placeholder}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={finish}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault()
+            finish()
+          } else if (e.key === "Escape") {
+            e.preventDefault()
+            setDraft(value)
+            setEditing(false)
           }
-          onClick={() => p.onSave(a.id)}
-        >
-          保存配置
-        </Button>
-      </footer>
+        }}
+        className={cn(
+          "w-full rounded-md bg-secondary/20 px-1.5 py-0.5 text-foreground ring-1 ring-ring/35 outline-none",
+          inputClassName,
+        )}
+      />
+    )
+  }
+
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      aria-label={`点击修改${ariaLabel}`}
+      onClick={() => {
+        setDraft(value)
+        setEditing(true)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault()
+          setDraft(value)
+          setEditing(true)
+        }
+      }}
+      className={cn(
+        "cursor-text rounded-md px-1 -mx-1 transition-colors hover:bg-secondary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        className,
+      )}
+    >
+      {value || placeholder}
+    </span>
+  )
+}
+
+function EditableClauseText({
+  value,
+  ariaLabel,
+  mono = false,
+  insideSnippet = false,
+  failed = false,
+  autoFocus = false,
+  onEditingChange,
+  onChangeValue,
+  onRetry,
+}: {
+  value: string
+  ariaLabel: string
+  mono?: boolean
+  insideSnippet?: boolean
+  failed?: boolean
+  autoFocus?: boolean
+  onEditingChange?: (editing: boolean) => void
+  onChangeValue: (next: string) => void
+  onRetry?: () => void
+}) {
+  const [editing, setEditing] = React.useState(autoFocus)
+  const [draft, setDraft] = React.useState(value)
+  const areaRef = React.useRef<HTMLTextAreaElement>(null)
+  const startValueRef = React.useRef(value)
+
+  React.useEffect(() => {
+    if (!editing) setDraft(value)
+  }, [value, editing])
+
+  const resize = React.useCallback(() => {
+    const el = areaRef.current
+    if (!el) return
+    el.style.height = "0px"
+    el.style.height = `${Math.max(el.scrollHeight, 24)}px`
+  }, [])
+
+  React.useEffect(() => {
+    if (editing) {
+      resize()
+      const el = areaRef.current
+      if (el) {
+        el.focus()
+        const len = el.value.length
+        el.setSelectionRange(len, len)
+      }
+    }
+  }, [editing, resize])
+
+  const startEdit = () => {
+    startValueRef.current = value
+    setDraft(value)
+    setEditing(true)
+    onEditingChange?.(true)
+  }
+
+  const commitEdit = () => {
+    setEditing(false)
+    onEditingChange?.(false)
+    if (draft !== value) {
+      onChangeValue(draft)
+    }
+  }
+
+  const cancelEdit = () => {
+    const original = startValueRef.current
+    setDraft(original)
+    setEditing(false)
+    onEditingChange?.(false)
+    if (value !== original) {
+      onChangeValue(original)
+    }
+  }
+
+  if (editing) {
+    return (
+      <div className="min-w-0">
+        <textarea
+          ref={areaRef}
+          aria-label={ariaLabel}
+          value={draft}
+          rows={1}
+          onChange={(e) => {
+            const next = e.target.value
+            setDraft(next)
+            resize()
+            onChangeValue(next)
+          }}
+          onBlur={commitEdit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault()
+              e.currentTarget.blur()
+            } else if (e.key === "Escape") {
+              e.preventDefault()
+              cancelEdit()
+            }
+          }}
+          className={cn(
+            "block w-full resize-none overflow-hidden rounded-md px-1.5 py-0.5 -mx-1.5 -my-0.5 text-foreground outline-none",
+            mono ? "font-mono text-xs leading-relaxed" : "font-serif text-sm leading-relaxed",
+            insideSnippet
+              ? "bg-transparent"
+              : "bg-secondary/20 ring-1 ring-ring/35",
+          )}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-w-0">
+      <div
+        role="textbox"
+        tabIndex={0}
+        aria-label={ariaLabel}
+        onClick={startEdit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault()
+            startEdit()
+          }
+        }}
+        className={cn(
+          "cursor-text rounded-md px-1.5 py-0.5 -mx-1.5 -my-0.5 whitespace-pre-wrap transition-colors hover:bg-secondary/25 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/35",
+          mono ? "font-mono text-xs leading-relaxed" : "font-serif text-sm leading-relaxed",
+          failed && "bg-warning/10 ring-1 ring-warning/45",
+        )}
+      >
+        {mono ? value : renderInlineMarkdown(value)}
+      </div>
+      {failed && !insideSnippet && onRetry ? (
+        <p className="mt-1 flex items-center gap-2 font-sans text-xs text-warning">
+          <span>没保存上</span>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="cursor-pointer font-semibold underline underline-offset-2"
+          >
+            重试
+          </button>
+        </p>
+      ) : null}
     </div>
   )
 }
+
+function DossierPaper({
+  agent: a,
+  p,
+  autoFocusTitle,
+}: {
+  agent: HubAgent
+  p: ResearchAgentHubProps
+  autoFocusTitle: boolean
+}) {
+  const container = usePortalContainer()
+  const textColRef = React.useRef<HTMLDivElement>(null)
+  const [scrollable, setScrollable] = React.useState(false)
+  const [moreOpen, setMoreOpen] = React.useState(false)
+  const [confirmKind, setConfirmKind] = React.useState<"delete" | "reset" | null>(null)
+  const [previewOpen, setPreviewOpen] = React.useState(false)
+  const [skillPickerOpen, setSkillPickerOpen] = React.useState(false)
+  const [skillQuery, setSkillQuery] = React.useState("")
+  const [pluginPickerOpen, setPluginPickerOpen] = React.useState(false)
+  const [writingFirst, setWritingFirst] = React.useState(false)
+  const [firstLineDraft, setFirstLineDraft] = React.useState("")
+  const [editingSnippetId, setEditingSnippetId] = React.useState<string | null>(null)
+  const [autoFocusSnippetLabel, setAutoFocusSnippetLabel] = React.useState<string | null>(null)
+  const [lastEditedKey, setLastEditedKey] = React.useState<string | null>(null)
+  const [freshSkillIds, setFreshSkillIds] = React.useState<ReadonlySet<string>>(new Set())
+  const [localSavedFlash, setLocalSavedFlash] = React.useState(false)
+  const firstInputRef = React.useRef<HTMLTextAreaElement>(null)
+
+  const activeSnippets = p.snippets ?? DEFAULT_SNIPPETS
+  const snippetLabels = React.useMemo(
+    () => activeSnippets.map((s) => s.label),
+    [activeSnippets],
+  )
+  const promptDoc = React.useMemo(
+    () => parsePromptDocument(a.prompt, snippetLabels),
+    [a.prompt, snippetLabels],
+  )
+  const isPromptEmpty = promptDoc.blocks.length === 0
+
+  const defaultSkillSet = React.useMemo(
+    () => new Set(p.defaultSkillIds ?? []),
+    [p.defaultSkillIds],
+  )
+  const defaultPluginSet = React.useMemo(
+    () => new Set(p.defaultPluginIds ?? []),
+    [p.defaultPluginIds],
+  )
+
+  // Unmanaged callers (e.g. standalone demos without `footerState`) still get 600ms debounced auto-save.
+  React.useEffect(() => {
+    if (p.footerState !== undefined || p.saveState !== "dirty") return
+    const timer = setTimeout(() => {
+      p.onSave(a.id)
+      setLocalSavedFlash(true)
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [a.id, a.prompt, a.skills, a.plugins, a.permissions, a.name, a.runtime, p])
+
+  React.useEffect(() => {
+    if (!localSavedFlash) return
+    const timer = setTimeout(() => setLocalSavedFlash(false), 5000)
+    return () => clearTimeout(timer)
+  }, [localSavedFlash])
+
+  const effectiveFooterState: HubFooterState =
+    p.footerState ??
+    (p.saveState === "saving" || p.saveState === "dirty"
+      ? "saving"
+      : p.saveState === "error"
+        ? "failed"
+        : localSavedFlash
+          ? "saved"
+          : "idle")
+
+  const updateScrollFade = React.useCallback(() => {
+    const el = textColRef.current
+    if (!el) return
+    const hasMore = el.scrollHeight - el.scrollTop - el.clientHeight > 2
+    setScrollable(hasMore)
+  }, [])
+
+  React.useEffect(() => {
+    updateScrollFade()
+    const timer = setTimeout(updateScrollFade, 90)
+    return () => clearTimeout(timer)
+  }, [a.prompt, a.skills.length, a.plugins.length, effectiveFooterState, updateScrollFade])
+
+  React.useEffect(() => {
+    if (writingFirst && firstInputRef.current) {
+      firstInputRef.current.focus()
+    }
+  }, [writingFirst])
+
+  const change = (patch: Partial<HubDraft>) => p.onChange(a.id, patch)
+  const doAction = (act: HubAction) => {
+    setMoreOpen(false)
+    setConfirmKind(null)
+    p.onAction?.(act, a.id)
+  }
+
+  const handleRetry = () => {
+    if (p.onRetrySave) p.onRetrySave()
+    else p.onSave(a.id)
+  }
+
+  const markFreshSkills = (ids: readonly string[]) => {
+    setFreshSkillIds(new Set(ids))
+    setTimeout(() => setFreshSkillIds(new Set()), 2400)
+  }
+
+  // Order skills so user-mounted & specialist-specific skills come before generic shared defaults.
+  const orderedSkills = React.useMemo(() => {
+    const extra = a.skills.filter((id) => !defaultSkillSet.has(id))
+    const defaults = a.skills.filter((id) => defaultSkillSet.has(id))
+    const domainDefaults = defaults.filter((id) => {
+      const row = p.skills.find((s) => s.id === id)
+      return !row?.tags?.includes("shared")
+    })
+    const sharedDefaults = defaults.filter((id) => {
+      const row = p.skills.find((s) => s.id === id)
+      return !!row?.tags?.includes("shared")
+    })
+    return [...domainDefaults, ...extra, ...sharedDefaults]
+  }, [a.skills, defaultSkillSet, p.skills])
+
+  const mountedSkillSet = React.useMemo(() => new Set(a.skills), [a.skills])
+  const availableSkills = React.useMemo(() => {
+    const q = skillQuery.trim().toLowerCase()
+    return p.skills.filter((s) => {
+      if (mountedSkillSet.has(s.id)) return false
+      if (!q) return true
+      return (
+        s.label.toLowerCase().includes(q) ||
+        s.category.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q)
+      )
+    })
+  }, [p.skills, mountedSkillSet, skillQuery])
+
+  const mountedPluginSet = React.useMemo(() => new Set(a.plugins), [a.plugins])
+  const unmountedPlugins = React.useMemo(
+    () => p.plugins.filter((item) => !mountedPluginSet.has(item.id)),
+    [p.plugins, mountedPluginSet],
+  )
+
+  const runtimeReady =
+    p.runtimes.length === 0 ||
+    p.runtimes.some((r) => r.id === a.runtime && r.available)
+  const chatButtonLabel =
+    isPromptEmpty && !(p.history && p.history.length > 0) ? "开始对话" : "去对话"
+  const runningCount =
+    p.runningSessionCount ?? (a.status === "running" ? 1 : 0)
+
+  return (
+    <main className="flex min-h-0 min-w-0 justify-center overflow-hidden px-4 pt-3 @6xl/agents:px-8 @6xl/agents:pt-4">
+      <article
+        aria-label={`${a.name} · 岗位说明书`}
+        className="flex h-full min-h-0 w-full max-w-237 flex-col rounded-t-md border border-b-0 border-border/75 bg-card text-card-foreground shadow-sm"
+      >
+        <div className="relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_12.5rem] overflow-hidden @6xl/agents:grid-cols-[minmax(0,1fr)_14.5rem]">
+          {/* Left Document Column */}
+          <div
+            ref={textColRef}
+            onScroll={updateScrollFade}
+            className="min-w-0 overflow-y-auto px-7 pt-4 pb-5 @6xl/agents:pt-5.5 @6xl/agents:pr-10 @6xl/agents:pl-11"
+          >
+            {/* Document Header */}
+            <header className="flex items-start justify-between gap-4 border-b border-border/80 pb-3.5">
+              <div className="min-w-0 flex-1">
+                <h1 className="font-serif text-2xl leading-snug font-semibold tracking-tight text-foreground">
+                  <InlineLineEdit
+                    value={a.name}
+                    ariaLabel="成员名称"
+                    placeholder="填写智能体名称"
+                    editable={a.kind !== "builtin"}
+                    autoEdit={autoFocusTitle}
+                    onCommit={(name) => {
+                      setLastEditedKey("header:name")
+                      change({ name })
+                    }}
+                  />
+                </h1>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                  <InlineLineEdit
+                    value={a.role}
+                    ariaLabel="职责定位"
+                    placeholder="点击填写一句话职责"
+                    editable={a.kind !== "builtin"}
+                    onCommit={(role) => {
+                      setLastEditedKey("header:role")
+                      change({ role })
+                    }}
+                  />
+                  <span aria-hidden="true" className="text-muted-foreground/55">
+                    ·
+                  </span>
+                  <span className="font-mono text-xs">@{a.id}</span>
+                  {a.kind === "custom" ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="hidden text-muted-foreground/55 @6xl/agents:inline"
+                      >
+                        ·
+                      </span>
+                      <span className="hidden @6xl/agents:inline">自定义</span>
+                    </>
+                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className="hidden text-muted-foreground/55 @6xl/agents:inline"
+                  >
+                    ·
+                  </span>
+                  <span className="hidden @6xl/agents:inline">
+                    <RuntimeInlineMenu
+                      value={a.runtime}
+                      runtimes={p.runtimes}
+                      onChange={(runtime) => {
+                        setLastEditedKey("header:runtime")
+                        change({ runtime })
+                      }}
+                    />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="hidden text-muted-foreground/55 @6xl/agents:inline"
+                  >
+                    ·
+                  </span>
+                  <span className="hidden @6xl/agents:inline">
+                    {!a.model || a.model === "auto" ? "自动选模型" : a.model}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1 pt-1">
+                <button
+                  type="button"
+                  disabled={!p.onAction || !runtimeReady}
+                  onClick={() => doAction("chat")}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-medium whitespace-nowrap text-foreground transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <MessageSquare
+                    aria-hidden="true"
+                    className="size-3.5 text-muted-foreground"
+                  />
+                  <span>{chatButtonLabel}</span>
+                </button>
+
+                <Popover
+                  modal={false}
+                  open={moreOpen}
+                  onOpenChange={(next) => {
+                    setMoreOpen(next)
+                    if (!next) setConfirmKind(null)
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      disabled={!p.onAction}
+                      aria-label="更多操作"
+                      className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Ellipsis aria-hidden="true" className="size-4" />
+                    </button>
+                  </PopoverTrigger>
+                  {container ? (
+                    <PopoverContent
+                      container={container}
+                      align="end"
+                      aria-label="成员操作"
+                      className="pointer-events-auto grid w-48 gap-1 rounded-xl border border-border/90 bg-popover p-1.5 text-popover-foreground shadow-lg"
+                    >
+                      {confirmKind ? (
+                        <div className="grid gap-1.5 p-1.5">
+                          <p className="text-xs text-foreground">
+                            {confirmKind === "delete"
+                              ? "删除这个自定义分身？"
+                              : "恢复为内置默认配置？"}
+                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => doAction(confirmKind)}
+                              className="flex-1 cursor-pointer rounded-md bg-destructive px-2.5 py-1.5 text-xs font-medium text-destructive-foreground transition-opacity hover:opacity-90"
+                            >
+                              确认{confirmKind === "delete" ? "删除" : "恢复"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmKind(null)}
+                              className="cursor-pointer rounded-md px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              取消
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => doAction("clone")}
+                            className="w-full cursor-pointer rounded-lg px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted"
+                          >
+                            克隆为新智能体
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => doAction("export")}
+                            className="w-full cursor-pointer rounded-lg px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted"
+                          >
+                            导出为 Markdown
+                          </button>
+                          {a.kind === "builtin" && a.isModified ? (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmKind("reset")}
+                              className="w-full cursor-pointer rounded-lg px-2.5 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted"
+                            >
+                              恢复默认
+                            </button>
+                          ) : null}
+                          {a.kind === "custom" ? (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmKind("delete")}
+                              className="w-full cursor-pointer rounded-lg px-2.5 py-1.5 text-left text-xs text-destructive transition-colors hover:bg-destructive/10"
+                            >
+                              删除
+                            </button>
+                          ) : null}
+                        </>
+                      )}
+                    </PopoverContent>
+                  ) : null}
+                </Popover>
+              </div>
+            </header>
+
+            {a.permissionsMapped === false ? (
+              <div
+                role="alert"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-foreground"
+              >
+                <span className="flex items-center gap-2">
+                  <ShieldAlert
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-warning"
+                  />
+                  <span>
+                    该外部导入分身含待复核的权限映射，确认后方可正式启用。
+                  </span>
+                </span>
+                {p.onReviewPermissions ? (
+                  <button
+                    type="button"
+                    onClick={() => p.onReviewPermissions?.(a.id)}
+                    className="cursor-pointer rounded-md border border-warning/45 bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-accent/50"
+                  >
+                    确认复核
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Clause 1: System Prompt */}
+            <section className="mt-3.5">
+              <h2 className="flex flex-wrap items-baseline gap-2.5 font-serif text-base leading-snug font-semibold text-foreground">
+                <span className="min-w-4.5 font-medium text-muted-foreground">
+                  一
+                </span>
+                <span>它被告知什么</span>
+                <span className="ml-auto inline-flex items-baseline gap-2.5 font-sans text-xs font-normal text-muted-foreground">
+                  <span>
+                    {isPromptEmpty && !writingFirst
+                      ? "系统提示词 · 0 字"
+                      : "系统提示词 · Markdown"}
+                  </span>
+                  {!isPromptEmpty ? (
+                    <span className="inline-flex items-center gap-1">
+                      <PencilLine aria-hidden="true" className="size-3" />
+                      <span>点正文就能改</span>
+                    </span>
+                  ) : null}
+                  <Popover
+                    modal={false}
+                    open={previewOpen}
+                    onOpenChange={setPreviewOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="cursor-pointer font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        拼装预览
+                      </button>
+                    </PopoverTrigger>
+                    {container ? (
+                      <PopoverContent
+                        container={container}
+                        align="end"
+                        role="dialog"
+                        aria-label="拼装后的提示词"
+                        className="pointer-events-auto flex max-h-[62vh] w-117 max-w-[90vw] flex-col rounded-xl border border-border/90 bg-card p-3.5 text-card-foreground shadow-lg"
+                      >
+                        <h5 className="pb-2 text-xs font-semibold text-muted-foreground">
+                          拼装后的提示词 · 只读
+                        </h5>
+                        <pre className="min-h-0 flex-1 overflow-auto font-serif text-xs leading-relaxed whitespace-pre-wrap text-foreground">
+                          {p.assembledPreview ??
+                            (isPromptEmpty
+                              ? "（还没有写提示词）"
+                              : promptPreview(a, p.skills))}
+                        </pre>
+                        <p className="mt-2 border-t border-border/60 pt-2 text-xs text-muted-foreground">
+                          改完正文或插入条款，这里会跟着变。
+                        </p>
+                      </PopoverContent>
+                    ) : null}
+                  </Popover>
+                </span>
+              </h2>
+
+              <div className="mt-1.5 ml-7 font-serif text-sm leading-relaxed text-foreground">
+                {isPromptEmpty ? (
+                  writingFirst ? (
+                    <div className="mt-1 rounded-lg border border-dashed border-border/90 p-3">
+                      <textarea
+                        ref={firstInputRef}
+                        aria-label="系统提示词首句"
+                        value={firstLineDraft}
+                        rows={2}
+                        placeholder="写下它的核心职责与完成标准，回车生效…"
+                        onChange={(e) => setFirstLineDraft(e.target.value)}
+                        onBlur={() => {
+                          const trimmed = firstLineDraft.trim()
+                          setWritingFirst(false)
+                          setFirstLineDraft("")
+                          if (trimmed) {
+                            setLastEditedKey("prompt:first")
+                            change({ prompt: trimmed })
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault()
+                            e.currentTarget.blur()
+                          } else if (e.key === "Escape") {
+                            e.preventDefault()
+                            setFirstLineDraft("")
+                            setWritingFirst(false)
+                          }
+                        }}
+                        className="block w-full resize-none bg-transparent font-serif text-sm leading-relaxed text-foreground outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <div className="mt-1 rounded-lg border border-dashed border-border/90 px-4 py-3.5">
+                      <p className="font-serif text-sm leading-relaxed text-muted-foreground">
+                        告诉它做什么、按什么标准判断做完了。
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setWritingFirst(true)}
+                        className="mt-2 cursor-pointer font-sans text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        写第一句
+                      </button>
+                    </div>
+                  )
+                ) : (
+                  <div className="space-y-1.5">
+                    {promptDoc.blocks.map((block) => {
+                      if (block.kind === "heading") {
+                        const key = block.id
+                        return (
+                          <div key={key} className="pt-1 first:pt-0">
+                            <EditableClauseText
+                              value={block.text}
+                              ariaLabel={`小节标题 ${block.text}`}
+                              failed={
+                                effectiveFooterState === "failed" &&
+                                lastEditedKey === key
+                              }
+                              onRetry={handleRetry}
+                              onChangeValue={(next) => {
+                                setLastEditedKey(key)
+                                change({
+                                  prompt: updatePromptBlock(
+                                    a.prompt,
+                                    snippetLabels,
+                                    block.id,
+                                    next,
+                                  ),
+                                })
+                              }}
+                            />
+                          </div>
+                        )
+                      }
+
+                      if (block.kind === "list") {
+                        return (
+                          <ol key={block.id} className="space-y-1">
+                            {block.items.map((item, idx) => {
+                              const key = `${block.id}:${item.id}`
+                              return (
+                                <li
+                                  key={item.id}
+                                  className="grid grid-cols-[1.375rem_minmax(0,1fr)] items-baseline"
+                                >
+                                  <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                                    {idx + 1}
+                                  </span>
+                                  <EditableClauseText
+                                    value={item.text}
+                                    ariaLabel={`第 ${idx + 1} 条工作准则`}
+                                    failed={
+                                      effectiveFooterState === "failed" &&
+                                      lastEditedKey === key
+                                    }
+                                    onRetry={handleRetry}
+                                    onChangeValue={(next) => {
+                                      setLastEditedKey(key)
+                                      change({
+                                        prompt: updatePromptBlock(
+                                          a.prompt,
+                                          snippetLabels,
+                                          block.id,
+                                          next,
+                                          item.id,
+                                        ),
+                                      })
+                                    }}
+                                  />
+                                </li>
+                              )
+                            })}
+                          </ol>
+                        )
+                      }
+
+                      if (block.kind === "snippet") {
+                        const key = `snippet:${block.label.trim()}`
+                        const isEditing = editingSnippetId === block.id
+                        const isFailed =
+                          effectiveFooterState === "failed" &&
+                          lastEditedKey === key
+                        const shouldAutoFocus =
+                          autoFocusSnippetLabel === block.label.trim()
+                        return (
+                          <div
+                            key={block.id}
+                            className={cn(
+                              "-mx-2 mt-1.5 rounded-lg px-2 py-1.5 transition-colors",
+                              isEditing &&
+                                "bg-secondary/20 ring-1 ring-ring/30",
+                              isFailed &&
+                                "bg-warning/10 ring-1 ring-warning/45",
+                            )}
+                          >
+                            <h3 className="flex items-baseline justify-between gap-2 text-xs font-semibold text-foreground/75">
+                              <span>{block.label}</span>
+                              <span className="inline-flex items-center gap-1.5">
+                                {isEditing ? (
+                                  <span className="font-sans text-xs font-normal text-muted-foreground">
+                                    编辑中
+                                  </span>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  aria-label="移除这条条款"
+                                  title="移除这条条款"
+                                  onClick={() => {
+                                    setLastEditedKey(key)
+                                    change({
+                                      prompt: removePromptSnippet(
+                                        a.prompt,
+                                        snippetLabels,
+                                        block.label,
+                                      ),
+                                    })
+                                  }}
+                                  className="grid size-5 cursor-pointer place-items-center rounded text-sm leading-none text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
+                                >
+                                  ×
+                                </button>
+                              </span>
+                            </h3>
+                            <EditableClauseText
+                              value={block.body}
+                              ariaLabel={`条款 ${block.label}`}
+                              insideSnippet
+                              autoFocus={shouldAutoFocus}
+                              onEditingChange={(ed) => {
+                                setEditingSnippetId(ed ? block.id : null)
+                                if (!ed && shouldAutoFocus) {
+                                  setAutoFocusSnippetLabel(null)
+                                }
+                              }}
+                              onChangeValue={(next) => {
+                                setLastEditedKey(key)
+                                change({
+                                  prompt: updatePromptBlock(
+                                    a.prompt,
+                                    snippetLabels,
+                                    block.id,
+                                    next,
+                                  ),
+                                })
+                              }}
+                            />
+                            {isFailed ? (
+                              <p className="mt-1 flex items-center gap-2 font-sans text-xs text-warning">
+                                <span>没保存上</span>
+                                <button
+                                  type="button"
+                                  onClick={handleRetry}
+                                  className="cursor-pointer font-semibold underline underline-offset-2"
+                                >
+                                  重试
+                                </button>
+                              </p>
+                            ) : null}
+                          </div>
+                        )
+                      }
+
+                      if (block.kind === "code") {
+                        const key = block.id
+                        return (
+                          <div
+                            key={key}
+                            className="rounded-md bg-muted/55 px-2.5 py-1.5"
+                          >
+                            <EditableClauseText
+                              value={block.raw}
+                              ariaLabel="代码块提示词"
+                              mono
+                              failed={
+                                effectiveFooterState === "failed" &&
+                                lastEditedKey === key
+                              }
+                              onRetry={handleRetry}
+                              onChangeValue={(next) => {
+                                setLastEditedKey(key)
+                                change({
+                                  prompt: updatePromptBlock(
+                                    a.prompt,
+                                    snippetLabels,
+                                    block.id,
+                                    next,
+                                  ),
+                                })
+                              }}
+                            />
+                          </div>
+                        )
+                      }
+
+                      const key = block.id
+                      return (
+                        <EditableClauseText
+                          key={key}
+                          value={block.text}
+                          ariaLabel="提示词正文段落"
+                          failed={
+                            effectiveFooterState === "failed" &&
+                            lastEditedKey === key
+                          }
+                          onRetry={handleRetry}
+                          onChangeValue={(next) => {
+                            setLastEditedKey(key)
+                            change({
+                              prompt: updatePromptBlock(
+                                a.prompt,
+                                snippetLabels,
+                                block.id,
+                                next,
+                              ),
+                            })
+                          }}
+                        />
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+
+            {/* Clause 2: Skills */}
+            <section className="mt-4">
+              <h2 className="flex items-baseline gap-2.5 font-serif text-base leading-snug font-semibold text-foreground">
+                <span className="min-w-4.5 font-medium text-muted-foreground">
+                  二
+                </span>
+                <span>它会哪些技能</span>
+                <span className="ml-auto font-sans text-xs font-normal text-muted-foreground tabular-nums">
+                  技能 · {orderedSkills.length} 项
+                </span>
+              </h2>
+
+              <ol className="mt-1.5 ml-7 space-y-0.5">
+                {orderedSkills.length === 0 ? (
+                  <li className="py-0.5 font-serif text-xs text-muted-foreground">
+                    还没挂技能 · 从技能目录里挑一项
+                  </li>
+                ) : (
+                  orderedSkills.map((id, idx) => {
+                    const skill = p.skills.find((s) => s.id === id)
+                    const isDefault = defaultSkillSet.has(id)
+                    const isFresh = freshSkillIds.has(id)
+                    const missing = skill?.missingDependencies?.length
+                      ? `（缺依赖：${skill.missingDependencies.join("、")}）`
+                      : ""
+                    return (
+                      <li
+                        key={id}
+                        className={cn(
+                          "-mx-1.5 grid min-h-7 grid-cols-[2.125rem_minmax(0,1fr)_auto] items-baseline gap-3 rounded-md px-1.5 transition-colors hover:bg-muted/40 @6xl/agents:grid-cols-[2.125rem_auto_minmax(0,1fr)_auto]",
+                          isFresh && "bg-secondary/25",
+                        )}
+                      >
+                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                          2.{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (p.onSkillOpen) p.onSkillOpen(id)
+                            else p.onSkill?.(id)
+                          }}
+                          className="cursor-pointer truncate text-left font-serif text-sm font-medium text-foreground transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          {skill?.label ?? id}
+                        </button>
+                        <span className="hidden truncate text-xs text-muted-foreground @6xl/agents:inline">
+                          {skill?.description ?? ""}
+                          {missing ? (
+                            <span className="ml-1 text-warning">{missing}</span>
+                          ) : null}
+                        </span>
+                        <span className="inline-flex items-center gap-2.5 justify-self-end">
+                          <span className="text-xs text-muted-foreground">
+                            {skill?.category ?? ""}
+                          </span>
+                          {isDefault ? (
+                            <span className="text-xs text-muted-foreground/70">
+                              默认
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLastEditedKey(`skill:${id}`)
+                                change({
+                                  skills: a.skills.filter((s) => s !== id),
+                                })
+                              }}
+                              className="cursor-pointer text-xs text-muted-foreground transition-colors hover:text-destructive"
+                            >
+                              移除
+                            </button>
+                          )}
+                        </span>
+                      </li>
+                    )
+                  })
+                )}
+              </ol>
+
+              <div className="mt-1 ml-7 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-muted-foreground">
+                <Popover
+                  modal={false}
+                  open={skillPickerOpen}
+                  onOpenChange={(next) => {
+                    setSkillPickerOpen(next)
+                    if (!next) setSkillQuery("")
+                  }}
+                >
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex h-7.5 cursor-pointer items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      <Plus aria-hidden="true" className="size-3.5" />
+                      <span>添一项技能</span>
+                    </button>
+                  </PopoverTrigger>
+                  {container ? (
+                    <PopoverContent
+                      container={container}
+                      align="start"
+                      role="dialog"
+                      aria-label="技能目录"
+                      className="pointer-events-auto w-78 rounded-xl border border-border/90 bg-card p-1.5 text-card-foreground shadow-lg"
+                    >
+                      <div className="flex items-center justify-between gap-2 px-2 py-1">
+                        <h5 className="text-xs font-semibold text-muted-foreground">
+                          技能目录
+                        </h5>
+                      </div>
+                      {p.skills.length > 6 ? (
+                        <div className="px-2 pb-1.5">
+                          <input
+                            type="search"
+                            aria-label="筛选技能"
+                            value={skillQuery}
+                            onChange={(e) => setSkillQuery(e.target.value)}
+                            placeholder="按名称或分类筛选…"
+                            className="h-7 w-full rounded-md border border-border/80 bg-background px-2 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
+                          />
+                        </div>
+                      ) : null}
+                      <div className="max-h-60 overflow-y-auto">
+                        {availableSkills.length === 0 ? (
+                          <p className="px-2.5 py-2 text-xs text-muted-foreground">
+                            {skillQuery.trim()
+                              ? "没有匹配的未挂载技能。"
+                              : "能挂的方法都挂上了。"}
+                          </p>
+                        ) : (
+                          availableSkills.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                const nextSkills = [...a.skills, item.id]
+                                setLastEditedKey(`skill:${item.id}`)
+                                markFreshSkills([item.id])
+                                change({ skills: nextSkills })
+                                setSkillPickerOpen(false)
+                                setSkillQuery("")
+                              }}
+                              className="flex w-full cursor-pointer items-baseline gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-secondary/30"
+                            >
+                              <b className="truncate text-xs font-medium text-foreground">
+                                {item.label}
+                              </b>
+                              <span className="shrink-0 text-xs text-muted-foreground">
+                                {item.category}
+                              </span>
+                              <em className="ml-auto shrink-0 not-italic text-xs text-primary">
+                                +
+                              </em>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                      <p className="mt-1 border-t border-border/60 px-2.5 pt-2 pb-1 text-xs text-muted-foreground">
+                        装更多技能，去
+                        {p.onOpenCapabilities ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSkillPickerOpen(false)
+                              p.onOpenCapabilities?.()
+                            }}
+                            className="ml-1 cursor-pointer text-primary underline underline-offset-2"
+                          >
+                            科研能力库
+                          </button>
+                        ) : (
+                          "「科研能力库」"
+                        )}
+                      </p>
+                    </PopoverContent>
+                  ) : null}
+                </Popover>
+
+                {p.packs && p.packs.length > 0 ? (
+                  <span>
+                    或整组加入{" "}
+                    {p.packs.map((pack, idx) => {
+                      const merged = mergePack(a.skills, pack.skills, p.skills)
+                      const added = merged.filter((id) => !mountedSkillSet.has(id))
+                      return (
+                        <React.Fragment key={pack.id}>
+                          {idx > 0 ? " · " : null}
+                          <button
+                            type="button"
+                            disabled={added.length === 0}
+                            onClick={() => {
+                              setLastEditedKey(`pack:${pack.id}`)
+                              markFreshSkills(added)
+                              change({ skills: merged })
+                            }}
+                            className="cursor-pointer text-primary underline decoration-primary/35 underline-offset-3 disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
+                          >
+                            {pack.label}
+                          </button>
+                        </React.Fragment>
+                      )
+                    })}
+                  </span>
+                ) : null}
+              </div>
+            </section>
+
+            {/* Clause 3: Tools (Plugins & MCPs) */}
+            <section className="mt-4">
+              <h2 className="flex flex-wrap items-baseline gap-2.5 font-serif text-base leading-snug font-semibold text-foreground">
+                <span className="min-w-4.5 font-medium text-muted-foreground">
+                  三
+                </span>
+                <span>它能用哪些工具</span>
+                <span className="ml-auto inline-flex items-baseline gap-2.5 font-sans text-xs font-normal text-muted-foreground tabular-nums">
+                  <span>插件与 MCP · {a.plugins.length} 项</span>
+                  {a.plugins.length > 0 ? <span>权限按行改</span> : null}
+                </span>
+              </h2>
+
+              <ul className="mt-1.5 ml-7">
+                {a.plugins.length === 0 ? (
+                  <li className="py-1 font-serif text-xs text-muted-foreground">
+                    还没有挂工具
+                  </li>
+                ) : (
+                  a.plugins.map((id) => {
+                    const plugin = p.plugins.find((x) => x.id === id)
+                    const status = plugin?.status ?? "ready"
+                    const kindLabel = plugin?.kind === "mcp" ? "MCP" : "插件"
+                    const currentPerm: HubPermission = a.permissions[id] ?? "ask"
+                    const removable = !defaultPluginSet.has(id) && a.kind === "custom"
+                    return (
+                      <li
+                        key={id}
+                        className="grid min-h-8.5 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-dashed border-border/90 last:border-b-0"
+                      >
+                        <span className="flex min-w-0 items-baseline gap-3">
+                          <b
+                            className={cn(
+                              "truncate font-serif text-sm font-medium",
+                              status === "offline"
+                                ? "text-muted-foreground"
+                                : "text-foreground",
+                            )}
+                          >
+                            {plugin?.label ?? id}
+                          </b>
+                          {status === "missing-key" ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-warning">
+                              <KeyRound aria-hidden="true" className="size-3.5" />
+                              <span>{kindLabel} · 待配密钥</span>
+                              {p.onConfigure ? (
+                                <button
+                                  type="button"
+                                  onClick={() => p.onConfigure?.(id)}
+                                  className="ml-0.5 cursor-pointer text-primary underline decoration-primary/35 underline-offset-3"
+                                >
+                                  去配置
+                                </button>
+                              ) : null}
+                            </span>
+                          ) : status === "offline" ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                              <WifiOff aria-hidden="true" className="size-3.5" />
+                              <span>{kindLabel} · 离线，暂不可用</span>
+                            </span>
+                          ) : (
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {kindLabel} · 就绪
+                            </span>
+                          )}
+                          {removable ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLastEditedKey(`plugin:remove:${id}`)
+                                change(
+                                  withPlugins(
+                                    a,
+                                    a.plugins.filter((item) => item !== id),
+                                  ),
+                                )
+                              }}
+                              className="cursor-pointer text-xs text-muted-foreground hover:text-destructive"
+                            >
+                              移除
+                            </button>
+                          ) : null}
+                        </span>
+
+                        <span
+                          role="group"
+                          aria-label={`${plugin?.label ?? id} 权限`}
+                          className="inline-grid grid-cols-3 gap-0.5 rounded-md bg-muted/75 p-0.5"
+                        >
+                          {PERMISSION_SEGMENTS.map((seg) => {
+                            const active = currentPerm === seg.value
+                            return (
+                              <button
+                                key={seg.value}
+                                type="button"
+                                title={seg.title}
+                                aria-pressed={active}
+                                onClick={() => {
+                                  if (active) return
+                                  setLastEditedKey(`perm:${id}`)
+                                  change({
+                                    permissions: {
+                                      ...a.permissions,
+                                      [id]: seg.value,
+                                    },
+                                  })
+                                }}
+                                className={cn(
+                                  "h-6 cursor-pointer rounded px-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+                                  active
+                                    ? "bg-card font-semibold text-foreground shadow-2xs ring-1 ring-inset ring-ring/25"
+                                    : "text-muted-foreground hover:text-foreground",
+                                )}
+                              >
+                                {seg.label}
+                              </button>
+                            )
+                          })}
+                        </span>
+                      </li>
+                    )
+                  })
+                )}
+              </ul>
+
+              <div className="mt-2 ml-7 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                <span>
+                  连接器都在
+                  {p.onOpenCapabilities ? (
+                    <button
+                      type="button"
+                      onClick={p.onOpenCapabilities}
+                      className="mx-0.5 cursor-pointer text-primary underline decoration-primary/35 underline-offset-3"
+                    >
+                      科研能力库
+                    </button>
+                  ) : (
+                    "「科研能力库」"
+                  )}
+                  里安装、移除和配密钥。
+                </span>
+                {unmountedPlugins.length > 0 ? (
+                  <Popover
+                    modal={false}
+                    open={pluginPickerOpen}
+                    onOpenChange={setPluginPickerOpen}
+                  >
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="cursor-pointer font-medium text-primary hover:underline"
+                      >
+                        + 挂载已装连接器
+                      </button>
+                    </PopoverTrigger>
+                    {container ? (
+                      <PopoverContent
+                        container={container}
+                        align="start"
+                        aria-label="已装连接器"
+                        className="pointer-events-auto w-72 rounded-xl border border-border/90 bg-card p-1.5 text-card-foreground shadow-lg"
+                      >
+                        <h5 className="px-2 py-1 text-xs font-semibold text-muted-foreground">
+                          挂载已装插件或 MCP
+                        </h5>
+                        <div className="max-h-52 overflow-y-auto">
+                          {unmountedPlugins.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setLastEditedKey(`plugin:add:${item.id}`)
+                                change(withPlugins(a, [...a.plugins, item.id]))
+                                setPluginPickerOpen(false)
+                              }}
+                              className="flex w-full cursor-pointer items-baseline justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors hover:bg-secondary/30"
+                            >
+                              <span className="truncate font-medium text-foreground">
+                                {item.label}
+                              </span>
+                              <span className="shrink-0 text-muted-foreground">
+                                {item.kind === "mcp" ? "MCP" : "插件"}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    ) : null}
+                  </Popover>
+                ) : null}
+              </div>
+            </section>
+          </div>
+
+          {/* Right Margin Column */}
+          <aside
+            aria-label="页边"
+            className="flex flex-col gap-5 overflow-y-auto border-l border-border/65 px-3.5 pt-5 pb-4 @6xl/agents:px-5 @6xl/agents:pt-6.5"
+          >
+            <section>
+              <h4 className="mb-2 text-xs font-semibold text-muted-foreground">
+                可插入条款
+              </h4>
+              <ul className="divide-y divide-border/60">
+                {activeSnippets.map((snip) => {
+                  const inserted = hasPromptSnippet(
+                    a.prompt,
+                    snip,
+                    snippetLabels,
+                  )
+                  if (inserted) {
+                    return (
+                      <li
+                        key={snip.label}
+                        className="-mx-2 flex h-7.5 items-center justify-between gap-2 px-2 text-xs text-muted-foreground"
+                      >
+                        <span className="truncate">{snip.label}</span>
+                        <em className="shrink-0 not-italic text-muted-foreground/80">
+                          已插入
+                        </em>
+                      </li>
+                    )
+                  }
+                  return (
+                    <li key={snip.label} className="-mx-2 h-7.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWritingFirst(false)
+                          setLastEditedKey(`snippet:${snip.label.trim()}`)
+                          setAutoFocusSnippetLabel(snip.label.trim())
+                          change({
+                            prompt: insertPromptSnippet(a.prompt, snip),
+                          })
+                        }}
+                        className="flex size-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                      >
+                        <span className="truncate">{snip.label}</span>
+                        <span className="shrink-0 font-medium text-primary">
+                          +
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+
+            <section className="hidden @6xl/agents:block">
+              <h4 className="mb-2 text-xs font-semibold text-muted-foreground">
+                近期执行
+              </h4>
+              {a.stats ? (
+                <p className="mb-2 text-xs text-muted-foreground tabular-nums">
+                  30 天 {a.stats.tasks} 次 ·{" "}
+                  <span className="whitespace-nowrap">
+                    {formatCompactTokens(a.stats.tokens)}
+                  </span>
+                </p>
+              ) : null}
+              {p.history && p.history.length > 0 ? (
+                <ul className="space-y-1.5">
+                  {p.history.slice(0, 5).map((run) => (
+                    <li key={run.id}>
+                      {p.onRun ? (
+                        <button
+                          type="button"
+                          onClick={() => p.onRun?.(run)}
+                          className="-mx-1.5 grid w-full cursor-pointer rounded-md px-1.5 py-1 text-left text-xs leading-snug transition-colors hover:bg-secondary/25"
+                        >
+                          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                            {run.date}
+                          </span>
+                          <span className="line-clamp-2 text-foreground">
+                            {run.title}
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="grid py-0.5 text-xs leading-snug">
+                          <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                            {run.date}
+                          </span>
+                          <span className="line-clamp-2 text-foreground">
+                            {run.title}
+                          </span>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  还没有执行记录 · 去对话里发第一句
+                </p>
+              )}
+            </section>
+          </aside>
+
+          {/* Bottom scroll fade indicator */}
+          <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-linear-to-b from-transparent to-card transition-opacity",
+              scrollable ? "opacity-100" : "opacity-0",
+            )}
+          />
+        </div>
+
+        {/* Footer Sign Bar */}
+        <footer
+          data-state={effectiveFooterState}
+          className={cn(
+            "flex h-14.5 shrink-0 items-center justify-between gap-4 border-t border-border/85 pr-3.5 pl-7 transition-colors @6xl/agents:pr-5 @6xl/agents:pl-11",
+            effectiveFooterState === "failed"
+              ? "bg-warning/10"
+              : "bg-muted/40",
+          )}
+        >
+          <p
+            role="status"
+            aria-live="polite"
+            className="flex min-w-0 items-center gap-2 text-xs"
+          >
+            {effectiveFooterState === "saving" ? (
+              <span
+                aria-hidden="true"
+                className="size-3.5 shrink-0 rounded-full border-2 border-muted-foreground/35 border-t-muted-foreground motion-safe:animate-spin"
+              />
+            ) : effectiveFooterState === "failed" ? (
+              <AlertTriangle
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-warning"
+              />
+            ) : (
+              <Check
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-success"
+              />
+            )}
+
+            <b
+              className={cn(
+                "font-semibold whitespace-nowrap",
+                effectiveFooterState === "failed"
+                  ? "text-warning"
+                  : "text-foreground",
+              )}
+            >
+              {effectiveFooterState === "saving"
+                ? "保存中…"
+                : effectiveFooterState === "saved"
+                  ? "已保存"
+                  : effectiveFooterState === "undone"
+                    ? "已撤销"
+                    : effectiveFooterState === "failed"
+                      ? "没保存上"
+                      : "改动即保存"}
+            </b>
+
+            <span className="truncate text-muted-foreground">
+              {effectiveFooterState === "saving"
+                ? "不用点保存"
+                : effectiveFooterState === "undone"
+                  ? "· 恢复成改动前的样子"
+                  : effectiveFooterState === "failed"
+                    ? p.error
+                      ? `· ${p.error}`
+                      : "· 内容还在这页上"
+                    : "· 之后新开的会话生效"}
+            </span>
+
+            {effectiveFooterState === "saved" && p.canUndo && p.onUndo ? (
+              <button
+                type="button"
+                onClick={p.onUndo}
+                className="cursor-pointer font-medium whitespace-nowrap text-primary underline decoration-primary/35 underline-offset-3"
+              >
+                撤销
+              </button>
+            ) : null}
+
+            {effectiveFooterState === "failed" ? (
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="h-6.5 cursor-pointer rounded-md border border-warning/45 bg-card px-2.5 text-xs font-medium whitespace-nowrap text-warning hover:bg-accent/50"
+              >
+                重试
+              </button>
+            ) : null}
+          </p>
+
+          <p className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+            {runningCount > 0
+              ? `它正在跑的 ${runningCount} 个会话不受影响`
+              : "还没有正在跑的会话"}
+          </p>
+        </footer>
+      </article>
+    </main>
+  )
+}
+
 export function ResearchAgentHub(p: ResearchAgentHubProps) {
   const [root, setRoot] = React.useState<HTMLDivElement | null>(null)
   const [localView, setLocalView] = React.useState<"team" | "office">("team")
+  const [freshCustomId, setFreshCustomId] = React.useState<string | null>(null)
+  const prevIdsRef = React.useRef<ReadonlySet<string>>(
+    new Set(p.agents.map((x) => x.id)),
+  )
+  const pendingBlankRef = React.useRef(false)
   const inherited = usePortalContainer()
   const a = p.agents.find((agent) => agent.id === p.selectedId)
   const currentView = p.activeView ?? localView
-  const canShowOffice = p.officeSlot !== undefined || p.onActiveViewChange !== undefined
+  const canShowOffice =
+    p.officeSlot !== undefined || p.onActiveViewChange !== undefined
+
+  React.useEffect(() => {
+    const prev = prevIdsRef.current
+    const current = new Set(p.agents.map((x) => x.id))
+    if (pendingBlankRef.current) {
+      const added = p.agents.find((x) => x.kind === "custom" && !prev.has(x.id))
+      if (added) {
+        setFreshCustomId(added.id)
+        pendingBlankRef.current = false
+      }
+    }
+    prevIdsRef.current = current
+  }, [p.agents])
+
+  React.useEffect(() => {
+    if (freshCustomId && p.selectedId !== freshCustomId) {
+      setFreshCustomId(null)
+    }
+  }, [freshCustomId, p.selectedId])
 
   const switchView = (next: "team" | "office") => {
     setLocalView(next)
     p.onActiveViewChange?.(next)
   }
+
+  const handleCreateBlank = () => {
+    pendingBlankRef.current = true
+    if (p.onCreateBlank) {
+      p.onCreateBlank()
+      return
+    }
+    if (p.onCreate) {
+      const defaultRuntime =
+        p.runtimes.find((r) => r.available)?.id ?? "dsh-native"
+      p.onCreate({
+        name: nextCustomAgentName(p.agents),
+        role: "点击填写一句话职责",
+        runtime: defaultRuntime,
+        prompt: "",
+      })
+    }
+  }
+
+  const canCreate = !!(p.onCreateBlank || p.onCreate)
+  const anyRunning = p.agents.some((agent) => agent.status === "running")
 
   return (
     <div
@@ -1034,8 +1926,10 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
         {!p.hideHeader ? (
           <div className="grid h-11 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border/60 px-3">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="truncate text-sm font-medium text-foreground">科研智能体团队</h2>
-              <Badge variant="outline">{p.agents.length} 名成员</Badge>
+              <h2 className="truncate text-sm font-medium text-foreground">
+                智能体
+              </h2>
+              <Badge variant="outline">{p.agents.length}</Badge>
             </div>
 
             <div className="flex justify-center">
@@ -1053,7 +1947,7 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                     "inline-flex h-7 cursor-pointer items-center rounded-full px-3.5 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
                     currentView === "team"
                       ? "bg-card text-card-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   团队配置
@@ -1070,7 +1964,7 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                       ? "cursor-not-allowed text-muted-foreground/50"
                       : currentView === "office"
                         ? "cursor-pointer bg-card text-card-foreground shadow-2xs"
-                        : "cursor-pointer text-muted-foreground hover:text-foreground"
+                        : "cursor-pointer text-muted-foreground hover:text-foreground",
                   )}
                 >
                   科研办公室
@@ -1087,7 +1981,10 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
             role="status"
             className="flex items-start gap-2 border-b border-warning/35 bg-warning/10 px-4 py-2 text-xs text-foreground"
           >
-            <AlertTriangle aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-warning" />
+            <AlertTriangle
+              aria-hidden="true"
+              className="mt-0.5 size-3.5 shrink-0 text-warning"
+            />
             <span className="min-w-0 break-words">{p.notice}</span>
           </div>
         ) : null}
@@ -1101,81 +1998,114 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
             <Skeleton className="h-40 w-full" />
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 min-w-0 overflow-y-auto @3xl/agents:grid-cols-[minmax(12.5rem,16rem)_minmax(0,1fr)]">
+          <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[13.25rem_minmax(0,1fr)] overflow-hidden @6xl/agents:grid-cols-[14.75rem_minmax(0,1fr)]">
             <nav
               aria-label="团队成员"
-              className="flex min-w-0 items-center gap-2 overflow-x-auto border-b border-border/60 bg-muted/25 p-3 @3xl/agents:flex-col @3xl/agents:items-stretch @3xl/agents:border-r @3xl/agents:border-b-0"
+              className="flex min-h-0 flex-col gap-0.5 overflow-y-auto border-r border-border/70 bg-sidebar/55 px-2.5 py-3.5"
             >
-              {(Object.keys(sections) as (keyof typeof sections)[]).map(
-                (kind) => {
+              {(Object.keys(SECTIONS) as (keyof typeof SECTIONS)[]).map(
+                (kind, sectionIdx) => {
                   const group = p.agents.filter((x) => x.kind === kind)
+                  if (group.length === 0) return null
                   return (
-                    group.length > 0 && (
-                      <div key={kind} className="flex gap-1 @3xl/agents:grid">
-                        <h3 className="sr-only text-xs font-medium text-muted-foreground @3xl/agents:not-sr-only @3xl/agents:px-2 @3xl/agents:py-1.5">
-                          {sections[kind]}
-                        </h3>
-                        {group.map((agent) => {
-                          const selected = agent.id === p.selectedId
-                          return (
-                            <button
-                              type="button"
-                              key={agent.id}
-                              aria-current={selected ? "true" : undefined}
-                              title={`${agent.name} · ${agent.role}`}
-                              onClick={() => p.onSelect(agent.id)}
+                    <div
+                      key={kind}
+                      className={cn(
+                        "flex flex-col gap-0.5",
+                        sectionIdx > 0 && "mt-3",
+                      )}
+                    >
+                      <p className="px-2.5 py-1.5 text-xs text-muted-foreground">
+                        {SECTIONS[kind]}
+                      </p>
+                      {group.map((agent) => {
+                        const selected = agent.id === p.selectedId
+                        const hasStatus =
+                          !!agent.status && agent.status !== "idle"
+                        return (
+                          <button
+                            type="button"
+                            key={agent.id}
+                            aria-current={selected ? "true" : undefined}
+                            title={`${agent.name} · ${agent.role}`}
+                            onClick={() => p.onSelect(agent.id)}
+                            className={cn(
+                              "relative grid h-13 w-full shrink-0 cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                              selected
+                                ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/90"
+                                : "text-foreground hover:bg-muted/70",
+                            )}
+                          >
+                            <span
+                              aria-hidden="true"
                               className={cn(
-                                "flex h-12 min-w-0 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+                                "grid size-7.5 place-items-center rounded-md border font-serif text-base leading-none font-semibold",
                                 selected
-                                  ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/80"
-                                  : "hover:bg-muted/80"
+                                  ? "border-foreground bg-foreground text-card"
+                                  : agent.kind === "builtin"
+                                    ? "border-foreground/25 bg-card text-foreground"
+                                    : "border-dashed border-foreground/25 bg-card text-foreground",
                               )}
                             >
-                              <Mark agent={agent} />
-                              <span className="sr-only min-w-0 flex-1 @3xl/agents:not-sr-only">
-                                <span className="block truncate text-sm font-medium">
-                                  {agent.name}
-                                </span>
-                                <span className="block truncate text-xs text-muted-foreground">
-                                  {agent.role}
-                                </span>
-                              </span>
-                              {agent.runtime !== "dsh-native" && (
-                                <span className="hidden rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground @3xl/agents:block">
-                                  {agent.runtime === "codex" ? "Codex" : "Claude"}
-                                </span>
-                              )}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )
+                              {agentSeal(agent)}
+                            </span>
+                            <span className="grid min-w-0">
+                              <b
+                                className={cn(
+                                  "truncate text-sm font-medium",
+                                  hasStatus && "pr-3 @6xl/agents:pr-14",
+                                )}
+                              >
+                                {agent.name}
+                              </b>
+                              <small className="truncate text-xs text-muted-foreground">
+                                {agent.role}
+                              </small>
+                            </span>
+                            <RosterStatus status={agent.status} />
+                          </button>
+                        )
+                      })}
+                    </div>
                   )
                 },
               )}
-              <div className="pt-1">
-                <Drawer
-                  label="自建智能体"
-                  trigger={
-                    <Button disabled={!p.onCreate} variant="outline" size="sm">
-                      <Plus />
-                      自建智能体
-                    </Button>
-                  }
-                >
-                  {(close) => <CreateForm p={p} close={close} />}
-                </Drawer>
-              </div>
+
+              <button
+                type="button"
+                disabled={!canCreate}
+                onClick={handleCreateBlank}
+                className="mt-2.5 inline-flex h-8.5 cursor-pointer items-center gap-1.5 self-start rounded-lg px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Plus aria-hidden="true" className="size-3.5" />
+                <span>自建智能体</span>
+              </button>
+
+              {anyRunning ? (
+                <p className="mt-auto flex items-center gap-1.5 px-2.5 pt-3 pb-1 text-xs text-muted-foreground @6xl/agents:hidden">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-info"
+                  />
+                  <span>蓝点 = 有会话在跑</span>
+                </p>
+              ) : null}
             </nav>
+
             {a ? (
-              <Editor key={a.id} agent={a} p={p} />
+              <DossierPaper
+                key={a.id}
+                agent={a}
+                p={p}
+                autoFocusTitle={freshCustomId === a.id}
+              />
             ) : (
               <Empty>
                 <EmptyTitle>
                   {p.agents.length ? "选择团队成员" : "团队中暂无成员"}
                 </EmptyTitle>
                 <EmptyDescription>
-                  选择或创建智能体以编辑预设。
+                  从左侧目录选择成员，或点击「自建智能体」开启空白岗位说明书。
                 </EmptyDescription>
               </Empty>
             )}
@@ -1193,15 +2123,14 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                 {p.inspectorTitle ?? "详情查看器"}
               </strong>
               {p.onCloseInspector ? (
-                <Button
+                <button
                   type="button"
-                  size="icon-sm"
-                  variant="ghost"
                   aria-label="关闭详情查看器"
                   onClick={p.onCloseInspector}
+                  className="grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <X />
-                </Button>
+                  <X aria-hidden="true" className="size-4" />
+                </button>
               ) : null}
             </div>
             <pre className="mt-3 min-h-0 flex-1 overflow-auto rounded-xl border border-border/60 bg-muted/40 p-3 font-mono text-xs leading-5 whitespace-pre-wrap break-words text-foreground">
