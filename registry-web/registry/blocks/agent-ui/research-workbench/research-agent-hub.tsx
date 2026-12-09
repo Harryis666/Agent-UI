@@ -197,15 +197,43 @@ function rosterFamily(agent: HubAgent, agents: readonly HubAgent[]): HubAgent[] 
   return children.length > 0 ? [agent, ...children] : [agent]
 }
 
+const BRANCH_Y = 18
+const BRANCH_RADIUS = 6
+const BRANCH_WIDTH = 12
+const BRANCH_PATH = `M0.5 0 V${BRANCH_Y - BRANCH_RADIUS} Q0.5 ${BRANCH_Y} ${0.5 + BRANCH_RADIUS} ${BRANCH_Y} H11.5`
+
+function RosterBranch({ last }: { last: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 left-0 w-3 text-border"
+    >
+      <svg
+        width={BRANCH_WIDTH}
+        height={BRANCH_Y + 1}
+        viewBox={`0 0 ${BRANCH_WIDTH} ${BRANCH_Y + 1}`}
+        fill="none"
+        className="absolute top-0 left-0"
+      >
+        <path d={BRANCH_PATH} stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+      {last ? null : (
+        <span
+          className="absolute left-0 w-px bg-border"
+          style={{ top: BRANCH_Y - BRANCH_RADIUS, bottom: 0 }}
+        />
+      )}
+    </span>
+  )
+}
+
 function RosterMemberButton({
   agent,
   selected,
-  grouped = false,
   onSelect,
 }: {
   agent: HubAgent
   selected: boolean
-  grouped?: boolean
   onSelect: (id: string) => void
 }) {
   const hasStatus = !!agent.status && agent.status !== "idle"
@@ -219,9 +247,7 @@ function RosterMemberButton({
         "relative grid h-13 w-full shrink-0 cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
         selected
           ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/90"
-          : grouped
-            ? "bg-card text-foreground hover:bg-accent/50"
-            : "text-foreground hover:bg-muted/70",
+          : "text-foreground hover:bg-muted/70",
       )}
     >
       <span
@@ -240,8 +266,7 @@ function RosterMemberButton({
       <span className="grid min-w-0">
         <b
           className={cn(
-            "truncate text-sm",
-            grouped ? "font-semibold" : "font-medium",
+            "truncate text-sm font-medium",
             hasStatus && "pr-3 @6xl/agents:pr-14",
           )}
         >
@@ -2039,7 +2064,8 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                       </p>
                       {group.map((agent) => {
                         const family = rosterFamily(agent, p.agents)
-                        if (family.length === 1) {
+                        const [parent, ...children] = family
+                        if (!parent || children.length === 0) {
                           return (
                             <RosterMemberButton
                               key={agent.id}
@@ -2050,20 +2076,28 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                           )
                         }
                         return (
-                          <div
-                            key={agent.id}
-                            data-slot="agent-family"
-                            className="flex flex-col gap-1.5 rounded-xl border border-border/80 bg-muted p-1.5"
-                          >
-                            {family.map((member) => (
-                              <RosterMemberButton
-                                key={member.id}
-                                agent={member}
-                                grouped
-                                selected={member.id === p.selectedId}
-                                onSelect={p.onSelect}
-                              />
-                            ))}
+                          <div key={agent.id} data-slot="agent-family">
+                            <RosterMemberButton
+                              agent={parent}
+                              selected={parent.id === p.selectedId}
+                              onSelect={p.onSelect}
+                            />
+                            <ul>
+                              {children.map((member, index) => (
+                                <li
+                                  key={member.id}
+                                  data-slot="agent-family-branch"
+                                  className="relative pl-4"
+                                >
+                                  <RosterBranch last={index === children.length - 1} />
+                                  <RosterMemberButton
+                                    agent={member}
+                                    selected={member.id === p.selectedId}
+                                    onSelect={p.onSelect}
+                                  />
+                                </li>
+                              ))}
+                            </ul>
                           </div>
                         )
                       })}
