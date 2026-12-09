@@ -9,9 +9,10 @@ import { cn } from "@/registry/lib/utils"
  * pdfjs-dist 在加载时会读 DOMMatrix，服务端渲染不能顶层 import。
  * 预览挂载后再加载，并把 worker 指到静态资源。
  */
-async function loadPdfjs() {
+export async function loadPdfjs() {
   const pdfjs = await import("pdfjs-dist")
-  const base = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "")
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+  const base = (env?.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "")
   pdfjs.GlobalWorkerOptions.workerSrc = `${base}/pdf.worker.min.mjs`
   return pdfjs
 }

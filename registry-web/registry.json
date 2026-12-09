@@ -3035,7 +3035,6 @@
         "approval-panel",
         "badge",
         "button",
-        "fx-agent-limits-card",
         "fx-star-border",
         "kbd",
         "model-providers",
@@ -3048,7 +3047,6 @@
         "slider",
         "switch",
         "todo-strip",
-        "tooltip",
         "use-motion-config",
         "utils"
       ],
@@ -3257,6 +3255,25 @@
       ]
     },
     {
+      "name": "block-derived-library",
+      "type": "registry:block",
+      "title": "block-derived-library",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-library-contract",
+        "block-library-filters",
+        "button",
+        "empty"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/derived-library.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/derived-library.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-document-pdf",
       "type": "registry:block",
       "title": "block-document-pdf",
@@ -3331,6 +3348,273 @@
       ]
     },
     {
+      "name": "block-experiment-library-panel",
+      "type": "registry:block",
+      "title": "block-experiment-library-panel",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/experiment-library-panel.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/experiment-library-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-figure-library-helpers",
+      "type": "registry:block",
+      "title": "block-figure-library-helpers",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-research-types"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/figure-library-helpers.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/figure-library-helpers.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-figure-lightbox-sections",
+      "type": "registry:block",
+      "title": "block-figure-lightbox-sections",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-figure-library-helpers",
+        "block-figure-ocr-overlay",
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/figure-lightbox-sections.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/figure-lightbox-sections.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-figure-lightbox",
+      "type": "registry:block",
+      "title": "block-figure-lightbox",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-figure-library-helpers",
+        "block-figure-lightbox-sections",
+        "block-figure-tag-modal",
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/figure-lightbox.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/figure-lightbox.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-figure-ocr-overlay",
+      "type": "registry:block",
+      "title": "block-figure-ocr-overlay",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-figure-library-helpers",
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/figure-ocr-overlay.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/figure-ocr-overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-figure-tag-modal",
+      "type": "registry:block",
+      "title": "block-figure-tag-modal",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/figure-tag-modal.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/figure-tag-modal.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-ingest-queue",
+      "type": "registry:block",
+      "title": "block-ingest-queue",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-library-contract",
+        "block-research-types",
+        "button",
+        "popover",
+        "progress"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/ingest-queue.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/ingest-queue.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-library-auto-organize-bar",
+      "type": "registry:block",
+      "title": "block-library-auto-organize-bar",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/library-auto-organize-bar.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/library-auto-organize-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-library-contract",
+      "type": "registry:block",
+      "title": "block-library-contract",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/library-contract.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/library-contract.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-library-filters",
+      "type": "registry:block",
+      "title": "block-library-filters",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-library-contract"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/library-filters.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/library-filters.ts"
+        }
+      ]
+    },
+    {
+      "name": "block-model-settings",
+      "type": "registry:block",
+      "title": "block-model-settings",
+      "dependencies": [],
+      "registryDependencies": [
+        "block-library-contract",
+        "button",
+        "input",
+        "progress",
+        "switch"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/model-settings.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/model-settings.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-paper-pdf-stage",
+      "type": "registry:block",
+      "title": "block-paper-pdf-stage",
+      "dependencies": [
+        "lucide-react",
+        "pdfjs-dist"
+      ],
+      "registryDependencies": [
+        "block-document-pdf",
+        "block-research-types",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/paper-pdf-stage.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/paper-pdf-stage.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-paper-reader-panel",
+      "type": "registry:block",
+      "title": "block-paper-reader-panel",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/paper-reader-panel.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/paper-reader-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-ppt-queue",
+      "type": "registry:block",
+      "title": "block-ppt-queue",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/ppt-queue.ts",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/ppt-queue.ts"
+        }
+      ]
+    },
+    {
       "name": "block-research-agent-hub",
       "type": "registry:block",
       "title": "block-research-agent-hub",
@@ -3389,6 +3673,7 @@
         "block-research-types",
         "button",
         "graph-canvas",
+        "input",
         "utils"
       ],
       "files": [
@@ -3573,10 +3858,20 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "block-derived-library",
+        "block-experiment-library-panel",
+        "block-figure-library-helpers",
+        "block-figure-lightbox",
+        "block-ingest-queue",
+        "block-library-auto-organize-bar",
+        "block-library-contract",
+        "block-paper-pdf-stage",
+        "block-paper-reader-panel",
         "block-research-types",
         "button",
         "empty",
         "masonry",
+        "skeleton",
         "utils"
       ],
       "files": [
@@ -3779,6 +4074,7 @@
       ],
       "registryDependencies": [
         "badge",
+        "block-model-settings",
         "block-research-types",
         "button",
         "empty",
@@ -3908,7 +4204,8 @@
       "title": "block-research-types",
       "dependencies": [],
       "registryDependencies": [
-        "block-document-source"
+        "block-document-source",
+        "block-library-contract"
       ],
       "files": [
         {
@@ -3927,7 +4224,11 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "badge",
         "block-document-source",
+        "block-figure-library-helpers",
+        "block-library-contract",
+        "block-ppt-queue",
         "block-research-agent-row",
         "block-research-canvas-view",
         "block-research-capabilities",
@@ -3943,7 +4244,11 @@
         "block-research-skill-hub",
         "block-research-topbar",
         "block-research-types",
+        "block-sentence-detail-view",
+        "block-tavotto-panel",
+        "block-writing-provenance-panel",
         "button",
+        "markdown-view",
         "portal-container",
         "utils"
       ],
@@ -3952,6 +4257,88 @@
           "path": "registry/blocks/agent-ui/research-workbench/research-workbench.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/research-workbench.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-sentence-detail-view",
+      "type": "registry:block",
+      "title": "block-sentence-detail-view",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/sentence-detail-view.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/sentence-detail-view.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-skill-detail-dialog",
+      "type": "registry:block",
+      "title": "block-skill-detail-dialog",
+      "dependencies": [
+        "lucide-react",
+        "radix-ui"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "portal-container",
+        "switch",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/skill-detail-dialog.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/skill-detail-dialog.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-tavotto-panel",
+      "type": "registry:block",
+      "title": "block-tavotto-panel",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "masonry"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/tavotto-panel.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/tavotto-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-writing-provenance-panel",
+      "type": "registry:block",
+      "title": "block-writing-provenance-panel",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "block-research-types",
+        "block-sentence-detail-view",
+        "button",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/writing-provenance-panel.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/writing-provenance-panel.tsx"
         }
       ]
     },

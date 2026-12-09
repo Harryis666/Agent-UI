@@ -267,6 +267,7 @@ export interface AgentToolCallPart {
   id: string
   toolName: string
   title?: string
+  allowSession?: boolean
   approvalId?: string
   status: ToolCallStatus
   duration?: string
@@ -601,16 +602,18 @@ function MessageActionBar({
           )}
         </Button>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label="分支"
-          title="从这条回答开一个分支"
-          onClick={onBranch}
-        >
-          <GitBranchIcon className="text-muted-foreground" />
-        </Button>
+        {onBranch && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="分支"
+            title="从这条回答开一个分支"
+            onClick={onBranch}
+          >
+            <GitBranchIcon className="text-muted-foreground" />
+          </Button>
+        )}
 
         {onRegenerate && (
           <Button
@@ -707,6 +710,7 @@ function toToolNode(part: AgentToolCallPart): ToolCallNode {
   return {
     id: part.id,
     toolName: part.toolName,
+    ...(part.allowSession === undefined ? {} : { allowSession: part.allowSession }),
     status: part.status,
     ...(part.title === undefined ? {} : { title: part.title }),
     ...(part.duration === undefined ? {} : { duration: part.duration }),

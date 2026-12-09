@@ -10,6 +10,7 @@ export interface ApprovalPanelProps {
   summary: string
   detail?: string
   /** 顶栏短句，默认「等待批准」。 */
+  allowSession?: boolean
   waitingLabel?: string
   onDecision?: (decision: ApprovalDecision) => void
   className?: string
@@ -19,6 +20,7 @@ export function ApprovalPanel({
   title,
   summary,
   detail,
+  allowSession = true,
   waitingLabel = "等待批准",
   onDecision,
   className,
@@ -50,9 +52,9 @@ export function ApprovalPanel({
         <Button type="button" variant="outline" size="sm" onClick={() => onDecision?.("allow-once")}>
           允许一次
         </Button>
-        <Button type="button" size="sm" onClick={() => onDecision?.("allow-session")}>
+        {allowSession ? <Button type="button" size="sm" onClick={() => onDecision?.("allow-session")}>
           本会话始终允许
-        </Button>
+        </Button> : null}
       </div>
     </section>
   )

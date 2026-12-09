@@ -2,11 +2,27 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { ArrowUpRightIcon } from "lucide-react"
+import {
+  ArrowUpRightIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+} from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
+import { Badge } from "@/registry/ui/badge"
 import { Button } from "@/registry/ui/button"
+import { MarkdownView } from "@/registry/ui/markdown-view"
 import { PortalContainerProvider } from "@/registry/ui/portal-container"
+import {
+  enqueuePendingPptFigure,
+  readPendingPptFigures,
+  removePendingPptFigure,
+  subscribePendingPptFigures,
+  type PendingPptFigure,
+} from "./ppt-queue"
+import { TavottoDetailPane, extractOpenStemFromAddress } from "./tavotto-panel"
+import { SentenceDetailView } from "./sentence-detail-view"
+import { WritingProvenancePanel } from "./writing-provenance-panel"
 
 import {
   DEMO_AGENTS,
@@ -17,6 +33,8 @@ import {
   DEMO_DOSSIER_HEADLINE,
   DEMO_DOSSIER_INTERESTS,
   DEMO_EDGES,
+  DEMO_EXPERIMENTS,
+  DEMO_GLOSSARY_TERMS,
   DEMO_GRAPH_NODES,
   DEMO_INSPIRATIONS,
   DEMO_MATERIALS,
@@ -25,6 +43,7 @@ import {
   DEMO_QUICK_ACTIONS,
   DEMO_RETRIEVAL,
   DEMO_SKILL_ITEMS,
+  DEMO_TEXT_MATERIALS,
   DEMO_TOPICS,
   DEMO_USER_NAME,
   DEMO_USER_ROLE,
@@ -38,19 +57,24 @@ import { ResearchDetail } from "./research-detail"
 import { ResearchDock } from "./research-dock"
 import { ResearchDossier } from "./research-dossier"
 import { ResearchHome } from "./research-home"
+import { buildCompareAiPrompt } from "./figure-library-helpers"
+import { libraryViews, type LibraryView } from "./library-contract"
 import { ResearchLibrary } from "./research-library"
 import { ResearchOnboarding } from "./research-onboarding"
 import { ResearchSettings } from "./research-settings"
+import { ResearchTopbar } from "./research-topbar"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
 import { fileAddress, filePath, splitFileLocation } from "./document-source"
-import { ResearchTopbar } from "./research-topbar"
 import { focusPaperTab, upsertDetailTab } from "./research-types"
 import type {
   ResearchAgent,
   ResearchDetailGuide,
   ResearchDetailTab,
+  ResearchGraphNode,
   ResearchNodeKind,
+  ResearchObjectReference,
+  ResearchObjectPreview,
   ResearchScreen,
   ResearchSettingsTab,
   ResearchWorkbenchProps,
@@ -62,9 +86,17 @@ const BUILTIN_GUIDES: ResearchDetailGuide[] = [
     id: "builtin:files",
     kind: "files",
     label: "工作区文件",
-    description: "浏览 topics/ 与 library/ 下的文件",
+    description: "浏览 objects/、library/ 与导出交付物",
     iconName: "files",
     order: 10,
+  },
+  {
+    id: "builtin:writing",
+    kind: "writing",
+    label: "论文写作与句级溯源",
+    description: "按标签召回原句，点击草稿句在右侧对照原文",
+    iconName: "file",
+    order: 20,
   },
 ]
 
@@ -99,31 +131,73 @@ function useNarrow(node: HTMLElement | null) {
   return narrow
 }
 
+/** 只读观测宿主是否处于 Windows Electron 标题栏模式（`html[data-windows-titlebar]`），不改写任何宿主属性。 */
+function useWindowsTitlebar() {
+  const [active, setActive] = React.useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.documentElement.hasAttribute("data-windows-titlebar")
+  )
+  React.useEffect(() => {
+    if (typeof document === "undefined") return
+    const root = document.documentElement
+    const sync = () => setActive(root.hasAttribute("data-windows-titlebar"))
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-windows-titlebar"],
+    })
+    return () => observer.disconnect()
+  }, [])
+  return active
+}
+
 function detailKindFor(kind: ResearchNodeKind | "topic"): ResearchDetailTab["kind"] {
-  switch (kind) {
-    case "survey":
-      return "survey"
-    case "idea":
-      return "idea"
-    case "experiment":
-      return "experiment"
-    case "manuscript":
-      return "manuscript"
-    case "patent":
-    case "deck":
-    case "topic":
-      return "material"
-    default: {
-      const unreachable: never = kind
-      return unreachable
-    }
-  }
+  return kind === "survey" ? "survey" : "idea"
+}
+
+function objectReference(node: ResearchGraphNode): ResearchObjectReference | undefined {
+  if (node.kind === "topic") return undefined
+  return { objectId: node.id, kind: node.kind, address: `werden:${node.kind}/${node.id}`, title: node.title }
+}
+
+function GhostPreview({ reference, preview, read }: {
+  reference: ResearchObjectReference
+  preview: ResearchObjectPreview | undefined
+  read: ResearchWorkbenchProps["onReadObjectPreview"]
+}) {
+  const [loaded, setLoaded] = React.useState<{ address: string; content?: ResearchObjectPreview; failed?: true }>()
+  const { address, objectId, kind, title } = reference
+  React.useEffect(() => {
+    if (!read || preview?.markdown) return
+    let current = true
+    void Promise.resolve().then(() => read({ address, objectId, kind, title })).then(
+      (content) => { if (current) setLoaded({ address, content }) },
+      () => { if (current) setLoaded({ address, failed: true }) },
+    )
+    return () => { current = false }
+  }, [read, address, objectId, kind, title, preview?.markdown])
+  const result = loaded?.address === address ? loaded : undefined
+  const markdown = result?.content?.markdown || preview?.markdown
+  const summary = result?.content?.summary || preview?.summary
+  return (
+    <section data-slot="research-object-preview" className="mx-auto grid w-full max-w-3xl gap-3 p-4">
+      <h2 className="text-lg font-semibold break-words">{title}</h2>
+      {markdown ? <MarkdownView source={markdown} headingOffset={1} /> : summary ? (
+        <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">{summary}</p>
+      ) : null}
+      {read && !result && !preview?.markdown ? <p role="status" className="text-sm text-muted-foreground">正在读取对象预览…</p> : null}
+      {result?.failed ? <p role="status" className="text-sm text-muted-foreground">无法读取对象正文。</p> : null}
+      {!markdown && !summary && (!read || (result && !result.failed)) ? <p className="text-sm text-muted-foreground">暂无可预览的内容。</p> : null}
+    </section>
+  )
 }
 
 /** `(kind, address)` 相同视为同一内容；没有地址时退回 id。 */
 function sameContent(a: ResearchDetailTab, b: ResearchDetailTab) {
   if (a.address !== undefined && b.address !== undefined) {
-    return a.kind === b.kind && a.address === b.address
+    return a.kind === b.kind && a.address === b.address && a.previewTopicId === b.previewTopicId
   }
   return a.id === b.id
 }
@@ -150,7 +224,13 @@ export function ResearchWorkbench({
   quickActions = DEMO_QUICK_ACTIONS,
   inspirations = DEMO_INSPIRATIONS,
   materials = DEMO_MATERIALS,
+  glossaryTerms = DEMO_GLOSSARY_TERMS,
   papers = DEMO_PAPERS,
+  experiments = DEMO_EXPERIMENTS,
+  experimentLandscape,
+  textMaterials = DEMO_TEXT_MATERIALS,
+  autoOrganize,
+  onTriggerAutoOrganize,
   retrieval = DEMO_RETRIEVAL,
   modules = DEMO_MODULES,
   skillItems = DEMO_SKILL_ITEMS,
@@ -209,11 +289,35 @@ export function ResearchWorkbench({
   onToggleSidebar,
   onNewSession,
   onCreateTopic,
+  onShareObject,
+  onAskWithReference,
+  onReadObjectPreview,
+  onExportTopic,
+  onMoveObject,
+  onCreateObject,
   onImitateMaterial,
   onPinMaterial,
   onImportPaper,
+  onUpdateMaterial,
+  onReEnrichMaterial,
+  onResolveGlossaryTerm,
+  onAskMaterialQuestion,
+  onDistillMaterialQa,
+  onAttachToPpt,
+  onLoadPaperReader,
+  onLoadPaperPdf,
+  onCuratePaperText,
+  onRecallTextMaterials,
+  onLoadWritingDraft,
+  onSaveWritingDraft,
+  onRecallWriting,
+  onCreateExperiment,
+  onUpdateExperimentTags,
+  onCompareExperiments,
   onOpenAddress,
   renderDetailBody,
+  tavotto,
+  shellVariant = "inset",
   resolveGuide,
   sidebarHost,
   stageHost,
@@ -225,7 +329,7 @@ export function ResearchWorkbench({
   storageRoot,
   researcherProfile,
   onSaveResearcherProfile,
-  dossierMetrics,
+  dossierMetrics, libraryData, modelSettings,
 }: ResearchWorkbenchProps) {
   const defaultAgentId = agents.find((agent) => agent.kind === "auto")?.id ?? agents[0]?.id ?? ""
   const [screen, setScreenState] = useHeld(screenProp, "home" as ResearchScreen)
@@ -242,10 +346,14 @@ export function ResearchWorkbench({
   const [density, setDensityState] = useHeld(densityProp, "default" as const)
   const [selectedModuleId, setSelectedModuleId] = React.useState<string | undefined>(undefined)
   const [agentHubView, setAgentHubViewState] = useHeld(agentHubViewProp, "team" as const)
-  const [libraryView, setLibraryView] = React.useState<"materials" | "papers">("materials")
+  const [libraryView, setLibraryView] = React.useState<LibraryView>("papers")
+  const [selectedPaperId, setSelectedPaperId] = React.useState<string | undefined>(undefined)
+  const [pendingPptFigures, setPendingPptFigures] = React.useState<PendingPptFigure[]>(() => readPendingPptFigures())
   const [skillView, setSkillView] = React.useState<"catalog" | "import">("catalog")
   const [navOpen, setNavOpen] = React.useState(false)
   const [dockOpen, setDockOpen] = React.useState(false)
+  const [focusObject, setFocusObject] = React.useState<{ topicId: string; objectId: string }>()
+  const [objectAction, setObjectAction] = React.useState<{ key: string; status: "pending" | "done" | "error" }>()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [settingsTab, setSettingsTab] = React.useState<ResearchSettingsTab>("profile")
   // 独立预览页没有宿主替它保管折叠状态，自己保管。
@@ -253,7 +361,9 @@ export function ResearchWorkbench({
   const [portalEl, setPortalEl] = React.useState<HTMLElement | null>(null)
   const [stageEl, setStageEl] = React.useState<HTMLElement | null>(null)
   const narrow = useNarrow(stageEl)
+  const windowsTitlebar = useWindowsTitlebar()
   const split = sidebarHost !== undefined && sidebarHost !== null && stageHost !== undefined && stageHost !== null
+  const inWindowsCaption = windowsTitlebar && split
 
   const sidebarCollapsed = sidebarMode === "host" ? collapsed : collapsed || localCollapsed
   const toggleSidebar = () => {
@@ -270,11 +380,32 @@ export function ResearchWorkbench({
   const detailAvailable = DETAIL_SCREENS.includes(screen)
   const detailVisible = detailOpen && detailAvailable
   const showFullDock = detailVisible && detailMode === "full"
-  const showSideDock = screen === "canvas" && !showFullDock
+  const showSideDock = screen === "canvas" && !showFullDock && topics.length > 0
   const showDock = showSideDock || showFullDock
-  const guides = React.useMemo(
-    () => [...BUILTIN_GUIDES, ...detailGuides].sort((a, b) => a.order - b.order),
-    [detailGuides]
+  const guides = React.useMemo(() => {
+    const byId = new Map<string, ResearchDetailGuide>()
+    for (const g of BUILTIN_GUIDES) byId.set(g.id, g)
+    for (const g of detailGuides) byId.set(g.id, g)
+    return [...byId.values()].sort((a, b) => a.order - b.order)
+  }, [detailGuides])
+
+  React.useEffect(() => subscribePendingPptFigures(setPendingPptFigures), [])
+
+  const handleAttachToPpt = React.useCallback(
+    (materialId: string, manualTags: string[]) => {
+      const mat = materials.find((item) => item.id === materialId)
+      const nextQueue = enqueuePendingPptFigure({
+        materialId,
+        title: mat?.summaryTagZh ?? mat?.title ?? materialId,
+        ...(mat?.paperTitle ? { paperTitle: mat.paperTitle } : {}),
+        ...(mat?.page !== undefined ? { page: mat.page } : {}),
+        ...(mat?.imageSrc ? { imageSrc: mat.imageSrc } : {}),
+        manualTags,
+      })
+      setPendingPptFigures(nextQueue)
+      onAttachToPpt?.(materialId, manualTags)
+    },
+    [materials, onAttachToPpt]
   )
 
   function setScreen(next: ResearchScreen) {
@@ -326,7 +457,7 @@ export function ResearchWorkbench({
 
   const detailSlice = React.useRef({ open: detailOpen, tabs: detailTabs, activeTabId: activeDetailTabId })
   detailSlice.current = { open: detailOpen, tabs: detailTabs, activeTabId: activeDetailTabId }
-  const sessionMemory = React.useRef<Record<string, { open: boolean; tabs: ResearchDetailTab[]; activeTabId?: string }>>({})
+  const sessionMemory = React.useRef<Record<string, { open: boolean; tabs: ResearchDetailTab[]; activeTabId?: string | undefined }>>({})
   const sessionSeen = React.useRef(sessionId)
   const [revealNonce, setRevealNonce] = React.useState(0)
   React.useEffect(() => {
@@ -372,6 +503,7 @@ export function ResearchWorkbench({
     const changed = incoming.line !== undefined || incoming.focusPath !== undefined
     return {
       ...current,
+      ...(incoming.sentenceDetail ? { sentenceDetail: incoming.sentenceDetail, title: incoming.title } : {}),
       ...(incoming.line !== undefined ? { line: incoming.line } : {}),
       ...(incoming.focusPath !== undefined ? { focusPath: incoming.focusPath } : {}),
       ...(changed ? { nav: (current.nav ?? 0) + 1 } : {}),
@@ -462,10 +594,14 @@ export function ResearchWorkbench({
   }
 
   function pickGuide(guide: ResearchDetailGuide, replaceId: string | undefined) {
+    const external = resolveGuide?.(guide)
     const tab: ResearchDetailTab | undefined =
-      guide.kind === "files"
+      external ??
+      (guide.kind === "files"
         ? { id: "builtin:files", kind: "files", title: "工作区文件", address: "werden:files/" }
-        : resolveGuide?.(guide)
+        : guide.kind === "writing"
+          ? { id: "builtin:writing", kind: "writing", title: "论文写作与句级溯源", address: "werden:writing/" }
+          : undefined)
     if (tab === undefined) return
     openTab(tab, replaceId)
   }
@@ -484,25 +620,74 @@ export function ResearchWorkbench({
     else openTab(tab)
   }
 
-  function openNode(nodeId: string) {
-    const presetId = DEMO_NODE_TAB_ID[nodeId]
-    const preset = DEMO_DETAIL_TABS.find((item) => item.id === presetId)
-    if (preset !== undefined) {
-      openTab(preset)
-      return
-    }
-    const node = graphNodes.find((item) => item.id === nodeId)
+  function enterCanvasTopic(next: string, objectId?: string) {
+    setFocusObject(objectId ? { topicId: next, objectId } : undefined)
+    if (detailTabs.find((tab) => tab.id === activeDetailTabId)?.ghost) setDetailOpen(false)
+    setTopicState(next)
+    onTopicChange?.(next)
+    setCanvasScopeState("topic")
+    onCanvasScopeChange?.("topic")
+    if (screen !== "canvas") setScreen("canvas")
+  }
+
+  function openNode(node: ResearchGraphNode) {
+    const reference = objectReference(node)
+    if (!reference) return
+    if (!node.ghost && onOpenAddress?.(reference.address) === true) return
+    const presetId = DEMO_NODE_TAB_ID[node.id]
+    const supplied = DEMO_DETAIL_TABS.find((tab) => demo && (tab.address === reference.address || (presetId !== undefined && tab.id === presetId)))
     openTab({
-      id: `node-${nodeId}`,
-      kind: detailKindFor(node?.kind ?? "idea"),
-      address: `werden:node/${nodeId}`,
-      title: node?.title ?? "节点",
-      sourceLabel: "演示",
-      paragraphs: ["这是演示页。节点上的会话还没有接到 DSH。"],
+      ...supplied,
+      id: node.ghost ? `ghost:${node.topicId}:${node.id}` : `object:${node.id}`,
+      kind: supplied?.kind ?? detailKindFor(node.kind),
+      address: reference.address,
+      title: reference.title,
+      ...(node.ghost ? { ghost: node.ghost, previewTopicId: node.topicId } : {}),
+      ...(node.preview?.summary ? { paragraphs: [node.preview.summary] } : {}),
+      ...(node.preview?.markdown ? { markdown: node.preview.markdown } : {}),
     })
   }
 
+  function nodeForDetail(tab: ResearchDetailTab) {
+    const placementTopic = tab.previewTopicId ?? topicId
+    const matches = graphNodes.filter((node) => objectReference(node)?.address === tab.address && tab.address !== undefined)
+    return matches.find((node) => node.topicId === placementTopic) ?? matches.find((node) => !node.ghost)
+  }
+
+  function renderObjectHeader(tab: ResearchDetailTab) {
+    const node = nodeForDetail(tab)
+    const reference = node && objectReference(node)
+    if (!node || !reference) return undefined
+    const shared = node.sharedTopics && node.sharedTopics.length > 1 ? node.sharedTopics : undefined
+    const ghost = node.ghost
+    const canShare = !!(ghost && onShareObject && topicId === node.topicId)
+    const canAsk = !!(onAskWithReference && topicId)
+    const key = `${node.topicId}:${node.id}`
+    const action = objectAction?.key === key ? objectAction.status : undefined
+    return (
+      <div data-slot="research-object-header" className="flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2">
+        {tab.ghost ? <Badge variant="outline">只读外部引用 · {tab.ghost.topicTitle}</Badge> : null}
+        {shared ? <Badge variant="secondary" title={shared.map((topic) => topic.title).join("、")}>共享 ×{shared.length}</Badge> : null}
+        {tab.ghost && !ghost ? <Button type="button" variant="outline" size="xs" onClick={() => openNode(node)}>打开已共享对象</Button> : null}
+        {ghost ? <Button type="button" variant="ghost" size="xs" onClick={() => enterCanvasTopic(ghost.topicId, node.id)}>转到来源课题</Button> : null}
+        {canShare ? <Button type="button" variant="outline" size="xs" disabled={action === "pending" || action === "done"} onClick={() => {
+          setObjectAction({ key, status: "pending" })
+          void Promise.resolve().then(() => onShareObject(node.topicId, node.id)).then(
+            () => setObjectAction((item) => item?.key === key ? { key, status: "done" } : item),
+            () => setObjectAction((item) => item?.key === key ? { key, status: "error" } : item),
+          )
+        }}>{action === "pending" ? "正在引入…" : action === "done" ? "已引入" : "引入并共享到本课题"}</Button> : null}
+        {canAsk ? <Button type="button" variant="ghost" size="xs" onClick={() => {
+          onAskWithReference(topicId, reference)
+          setScreen("stream")
+        }}>围绕此对象提问</Button> : null}
+        {action === "error" ? <span role="status" className="text-xs text-destructive">共享失败，请重试。</span> : null}
+      </div>
+    )
+  }
+
   function openMaterial(materialId: string) {
+    if (!demo && onOpenAddress?.(`werden:material/${materialId}`) === true) return
     const material = materials.find((item) => item.id === materialId)
     openTab({
       id: `material-${materialId}`,
@@ -530,34 +715,33 @@ export function ResearchWorkbench({
   }
 
   function openPaper(paperId: string) {
-    const preset = libraryPaperTab(
-      papers.find((item) => item.id === paperId) ?? {
-        id: paperId,
-        title: "论文",
-        authors: "",
-        venue: "",
-        year: 0,
-        stage: "needs-fulltext",
-        topicIds: [],
-      }
-    )
-    if (preset !== undefined) {
-      openTab(preset)
-      return
+    if (!onLoadPaperReader) {
+      const paper = papers.find((item) => item.id === paperId)
+      const preset = paper && libraryPaperTab(paper)
+      if (preset) { openTab(preset); return }
     }
-    const paper = papers.find((item) => item.id === paperId)
+    setScreen("library")
+    setLibraryView("papers")
+    setSelectedPaperId(paperId)
+  }
+
+  function openSentenceDetail(payload: import("./research-types").ResearchSentenceDetailPayload) {
     openTab({
-      id: `paper-${paperId}`,
-      kind: "paper",
-      address: `werden:paper/${paperId}`,
-      title: paper?.title ?? "论文",
-      sourceLabel:
-        paper !== undefined ? `${paper.authors} · ${paper.venue} · ${paper.year}` : "演示论文",
-      paragraphs: ["这是论文详情的演示页。全文与解析结果要等文献插件接上。"],
-      ...(paper !== undefined
-        ? { citation: `${paper.authors}. ${paper.title}. ${paper.venue}, ${paper.year}.` }
-        : {}),
+      id: "text-sentence-active",
+      kind: "text-sentence",
+      title: payload.title,
+      sentenceDetail: payload,
     })
+  }
+
+  function openWritingPanel() {
+    openTab({
+      id: "builtin:writing",
+      kind: "writing",
+      title: "论文写作与句级溯源",
+      address: "werden:writing/",
+    })
+    setDetailMode("full")
   }
 
   const handleDetailToggle = (next: boolean) => {
@@ -576,6 +760,7 @@ export function ResearchWorkbench({
 
   const sidebar = (
     <ResearchSidebar
+      ingest={libraryData?.ingest}
       collapsed={sidebarCollapsed && !narrow}
       topics={topics}
       {...(topicId !== undefined ? { activeTopicId: topicId } : {})}
@@ -594,6 +779,7 @@ export function ResearchWorkbench({
       onExit={() => onExit?.()}
       onToggleSidebar={toggleSidebar}
       showHeaderToggle={!narrow}
+      hideCollapseButton={inWindowsCaption}
       {...(onCreateTopic ? { onCreateTopic } : {})}
     />
   )
@@ -601,14 +787,60 @@ export function ResearchWorkbench({
   // 画布底部给极简悬浮坞让位：收起态只让出迷你胶囊，展开态再让出毛玻璃对话流。
   const dockInset = showSideDock ? (dockOpen ? DOCK_OPEN_INSET : `${DOCK_INSET}px`) : undefined
 
+  const pptQueueTray =
+    pendingPptFigures.length > 0 ? (
+      <div
+        data-slot="ppt-queue-tray"
+        className="mb-1.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-xs"
+      >
+        <span className="font-medium text-foreground">待制作 PPT 图表（{pendingPptFigures.length}）：</span>
+        {pendingPptFigures.map((fig) => (
+          <span key={fig.materialId} data-slot="ppt-queue-chip" className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-foreground">
+            <span className="max-w-36 truncate">{fig.title}</span>
+            <button
+              type="button"
+              aria-label={`移出 PPT 队列 ${fig.title}`}
+              onClick={() => setPendingPptFigures(removePendingPptFigure(fig.materialId))}
+              className="cursor-pointer text-muted-foreground hover:text-foreground"
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        <button
+          type="button"
+          data-slot="ppt-queue-send"
+          onClick={() => {
+            const refs = pendingPptFigures.map((f) => f.markdownRef).join("\n")
+            onQuickPrompt?.(`请基于以下已入队图表生成科研组会 PPT：\n${refs}`)
+            setScreen(topicId !== undefined ? "stream" : "home")
+          }}
+          className="ml-auto cursor-pointer rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium hover:bg-accent"
+        >
+          带图发起 PPT 生成
+        </button>
+      </div>
+    ) : null
+
   const stageBody = (() => {
+    if (topics.length === 0 && onCreateTopic && MAIN_SCREENS.includes(screen)) {
+      return (
+        <section data-slot="research-first-topic" className="grid h-full place-items-center px-4 py-8">
+          <div className="grid w-full max-w-sm justify-items-start gap-3 rounded-xl border bg-card p-6">
+            <h1 className="text-xl font-semibold tracking-tight">创建你的第一个科研课题</h1>
+            <p className="text-sm text-muted-foreground">课题会把同一研究方向的对话和阶段产物归在一起。</p>
+            <Button type="button" onClick={onCreateTopic}>创建第一个课题</Button>
+          </div>
+        </section>
+      )
+    }
     switch (screen) {
       case "home":
         return (
           <ResearchHome
             userName={userName}
             agentName={agent?.name ?? "小准"}
-            composer={composer}
+            composer={<>{pptQueueTray}{composer}</>}
             quickActions={quickActions}
             topics={topics}
             inspirations={inspirations}
@@ -623,7 +855,7 @@ export function ResearchWorkbench({
               {thread ?? <p className="p-6 text-sm text-muted-foreground">还没有消息</p>}
             </div>
             {!showDock ? (
-              <div className="mx-auto w-full max-w-3xl shrink-0 px-3 pb-3">{composer}</div>
+              <div className="mx-auto w-full max-w-3xl shrink-0 px-3 pb-3">{pptQueueTray}{composer}</div>
             ) : null}
           </div>
         )
@@ -644,13 +876,13 @@ export function ResearchWorkbench({
                 onCanvasScopeChange?.(scope)
               }}
               onOpenNode={openNode}
-              onEnterTopic={(next) => {
-                setTopicState(next)
-                onTopicChange?.(next)
-                setCanvasScopeState("topic")
-                onCanvasScopeChange?.("topic")
-              }}
+              onEnterTopic={enterCanvasTopic}
               onStartConversation={() => setScreen("stream")}
+              {...(focusObject ? { focusObject } : {})}
+              {...(onCreateTopic ? { onCreateTopic } : {})}
+              {...(onExportTopic ? { onExportTopic } : {})}
+              {...(onMoveObject ? { onMoveObject } : {})}
+              {...(onCreateObject ? { onCreateObject } : {})}
               className="h-full"
             />
           </div>
@@ -658,8 +890,18 @@ export function ResearchWorkbench({
       case "library":
         return (
           <ResearchLibrary
+            {...(libraryData !== undefined ? { libraryData } : {})}
+            onModels={() => openSettingsModal("models")}
             materials={materials}
             papers={papers}
+            glossaryTerms={glossaryTerms}
+            experiments={experiments}
+            {...(experimentLandscape ? { experimentLandscape } : {})}
+            textMaterials={textMaterials}
+            topics={topics}
+            {...(topicId ? { activeTopicId: topicId } : {})}
+            {...(selectedPaperId !== undefined ? { activePaperId: selectedPaperId } : {})}
+            onActivePaperChange={setSelectedPaperId}
             retrieval={retrieval}
             view={libraryView}
             onViewChange={setLibraryView}
@@ -668,6 +910,26 @@ export function ResearchWorkbench({
             onOpenDetail={() => handleDetailToggle(true)}
             onOpenMaterial={openMaterial}
             onOpenPaper={openPaper}
+            {...(onUpdateMaterial ? { onUpdateMaterial } : {})}
+            {...(onReEnrichMaterial ? { onReEnrichMaterial } : {})}
+            {...(onResolveGlossaryTerm ? { onResolveGlossaryTerm } : {})}
+            {...(onAskMaterialQuestion ? { onAskMaterialQuestion } : {})}
+            {...(onDistillMaterialQa ? { onDistillMaterialQa } : {})}
+            onAttachToPpt={handleAttachToPpt}
+            {...(onLoadPaperReader ? { onLoadPaperReader } : {})}
+            {...(onLoadPaperPdf ? { onLoadPaperPdf } : {})}
+            {...(onCuratePaperText ? { onCuratePaperText } : {})}
+            onSelectSentence={openSentenceDetail}
+            {...(onCreateExperiment ? { onCreateExperiment } : {})}
+            {...(onUpdateExperimentTags ? { onUpdateExperimentTags } : {})}
+            {...(onCompareExperiments ? { onCompareExperiments } : {})}
+            {...(autoOrganize ? { autoOrganize } : {})}
+            {...(onTriggerAutoOrganize ? { onTriggerAutoOrganize } : {})}
+            onOpenWritingPanel={openWritingPanel}
+            onCompareWithAi={(selectedItems) => {
+              onQuickPrompt?.(buildCompareAiPrompt(selectedItems))
+              setScreen(topicId !== undefined ? "stream" : "home")
+            }}
             onImitate={(materialId) => {
               if (onImitateMaterial) {
                 onImitateMaterial(materialId)
@@ -727,6 +989,7 @@ export function ResearchWorkbench({
       case "settings":
         return (
           <ResearchSettings
+            {...(modelSettings !== undefined ? { modelSettings } : {})}
             embedded
             initialTab="general"
             skin={skin}
@@ -754,6 +1017,7 @@ export function ResearchWorkbench({
       case "profile":
         return (
           <ResearchSettings
+            {...(modelSettings !== undefined ? { modelSettings } : {})}
             embedded
             initialTab="profile"
             skin={skin}
@@ -861,13 +1125,10 @@ export function ResearchWorkbench({
     }
     if (screen === "library") {
       return {
-        options: [
-          { id: "materials", label: "素材瀑布流" },
-          { id: "papers", label: "论文库" },
-        ],
+        options: [...libraryViews],
         activeId: libraryView,
-        label: "切换素材瀑布流与论文库",
-        onChange: (id: string) => setLibraryView(id as "materials" | "papers"),
+        label: "切换素材库视图",
+        onChange: (id: string) => setLibraryView(id as LibraryView),
       }
     }
     if (screen === "skills" && catalogImport !== undefined) {
@@ -886,9 +1147,19 @@ export function ResearchWorkbench({
 
   const headerActions =
     screen === "library" ? (
-      <span className="hidden shrink-0 text-xs text-muted-foreground @lg/agents:inline">
-        {retrievalModeText}
-      </span>
+      <div className="flex items-center gap-2">
+        {pendingPptFigures.length > 0 ? (
+          <span data-slot="library-ppt-queue-badge" className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-foreground">
+            PPT 待用 {pendingPptFigures.length}
+          </span>
+        ) : null}
+        <Button type="button" variant="outline" size="xs" data-slot="library-open-writing" onClick={openWritingPanel}>
+          论文写作
+        </Button>
+        <span className="hidden shrink-0 text-xs text-muted-foreground @lg/agents:inline">
+          {retrievalModeText}
+        </span>
+      </div>
     ) : screen === "skills" ? (
       <Button
         type="button"
@@ -918,15 +1189,44 @@ export function ResearchWorkbench({
   )
 
   /**
-   * Kimi 式 L 形一体化应用外壳（App Shell） + 四角圆角内嵌舞台（Inset Stage）：
-   * 外层由 `ResearchSidebar`（左竖臂）与 `ResearchTopbar`（上横臂）共享同一 `--sidebar` 底色、零分隔线连成 L 形外框；
-   * 主舞台 `stageSurface` 为 `--background` 抬升圆角卡片，在真宿主双 Portal 与独立预览页保持完全一致的空间层次。
+   * Kimi 式纯粹 L 形外壳 + 内嵌圆角主界面（Inset Stage）：
+   * - L 形外框只包含顶部窗口栏（或 8px 外框边）与左侧栏（`--sidebar` 同底色）；
+   * - Windows 桌面端左栏折叠/展开键固定在窗口栏左上角「应用」按钮左侧（`left: 12px`）；
+   * - 「对话 / 画布」切换行归入 `stageSurface` 主界面内部，去除页头分割线，直接作为主画布的一部分。
    */
-  const topbarNode = (
+  const TitlebarToggleIcon = sidebarCollapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon
+  const titlebarToggleLabel = sidebarCollapsed ? "展开左栏" : "收起左栏"
+  const windowsTitlebarToggle = inWindowsCaption ? (
+    <button
+      type="button"
+      aria-label={titlebarToggleLabel}
+      title={titlebarToggleLabel}
+      data-slot="research-titlebar-sidebar-toggle"
+      onClick={toggleSidebar}
+      style={
+        {
+          position: "fixed",
+          left: 12,
+          top: "calc((var(--dsh-windows-titlebar-height, 36px) - 28px) / 2)",
+          width: 28,
+          height: 28,
+          zIndex: 50,
+          WebkitAppRegion: "no-drag",
+        } as React.CSSProperties
+      }
+      className="pointer-events-auto flex cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring/50 motion-reduce:transition-none"
+    >
+      <TitlebarToggleIcon aria-hidden className="size-4" />
+    </button>
+  ) : null
+
+  const stageInsetClass = inWindowsCaption ? "mt-0" : "mt-2"
+
+  const topbarNode = shellVariant === "unified-host" ? (
     <ResearchTopbar
       demo={demo}
       sidebarCollapsed={sidebarCollapsed}
-      showSidebarToggle={sidebarCollapsed && !narrow}
+      showSidebarToggle={sidebarCollapsed && !narrow && !inWindowsCaption}
       detailOpen={detailVisible}
       showDetailToggle={detailAvailable}
       screen={screen}
@@ -949,14 +1249,16 @@ export function ResearchWorkbench({
       onExit={() => onExit?.()}
       {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
     />
-  )
+  ) : null
 
   const stageSurface = (
     <div
       data-slot="research-stage-surface"
       className={cn(
-        "relative flex min-h-0 flex-1 flex-row overflow-hidden rounded-2xl border border-sidebar-border/80 bg-background shadow-xs",
-        !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2"
+        "relative flex min-h-0 flex-1 flex-row overflow-hidden border-sidebar-border/80 bg-background",
+        shellVariant === "unified-host"
+          ? cn("rounded-2xl border shadow-xs", !narrow && !sidebarCollapsed ? "mr-2 mb-2 ml-0" : "mx-2 mb-2")
+          : cn("rounded-tl-2xl border-t border-l", stageInsetClass)
       )}
     >
       <div
@@ -964,6 +1266,7 @@ export function ResearchWorkbench({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <ResearchAgentRow
+          presetsOnly={shellVariant === "unified-host"}
           agents={agents}
           activeAgentId={agent?.id ?? defaultAgentId}
           runningAgentIds={runningAgentIds}
@@ -973,13 +1276,12 @@ export function ResearchWorkbench({
           {...(lineage !== undefined ? { lineage } : {})}
           {...(onReturnToParent ? { onReturnToParent } : {})}
           sidebarCollapsed={sidebarCollapsed}
-          showSidebarToggle={sidebarCollapsed && !narrow}
+          showSidebarToggle={sidebarCollapsed && !narrow && !inWindowsCaption}
           onToggleSidebar={toggleSidebar}
           {...(narrow ? { onOpenNavigation: () => setNavOpen(true) } : {})}
           {...(onExit ? { onExit: () => onExit() } : {})}
           demo={demo}
           showPresets={isMainScreen}
-          presetsOnly
           detailOpen={detailVisible}
           detailAvailable={detailAvailable}
           onActiveAgentChange={setAgent}
@@ -1013,7 +1315,28 @@ export function ResearchWorkbench({
         topics={topics}
         workspaceEntries={workspaceEntries}
         {...(workspaceDegraded !== undefined ? { workspaceDegraded } : {})}
-        {...(renderDetailBody ? { renderBody: renderDetailBody } : {})}
+        renderBody={(tab) => {
+          const external = renderDetailBody?.(tab)
+          if (external !== undefined) return external
+          if (tavotto && tab.address?.startsWith("werden:tavotto/")) {
+            const stem = extractOpenStemFromAddress(tab.address)
+            return <TavottoDetailPane {...tavotto} {...(topicId ? { topicId } : {})} {...(stem ? { openStem: stem } : {})} />
+          }
+          if (tab.kind === "text-sentence") return <SentenceDetailView tab={tab} />
+          if (tab.kind === "writing") {
+            return (
+              <WritingProvenancePanel
+                {...(topicId ? { topicId } : {})}
+                initialTextMaterials={textMaterials}
+                {...(onLoadWritingDraft ? { onLoadDraft: onLoadWritingDraft } : {})}
+                {...(onSaveWritingDraft ? { onSaveDraft: onSaveWritingDraft } : {})}
+                {...(onRecallTextMaterials ? { onRecallTextMaterials } : {})}
+                {...(onRecallWriting ? { onRecallWriting } : {})}
+              />
+            )
+          }
+          return undefined
+        }}
         bottomInset={showFullDock ? DOCK_INSET : 0}
         onActiveTabChange={setActiveTab}
         onCloseTab={(tabId) => closeTabs([tabId])}
@@ -1025,6 +1348,12 @@ export function ResearchWorkbench({
         {...(onOpenExternal !== undefined ? { onOpenExternal } : {})}
         {...(onTransferFile !== undefined ? { onTransferFile } : {})}
         onOpenWorkspacePath={openWorkspacePath}
+        renderActiveHeader={renderObjectHeader}
+        renderGhostPreview={(tab) => {
+          const node = nodeForDetail(tab)
+          const reference = node && objectReference(node)
+          return reference ? <GhostPreview reference={reference} preview={node.preview} read={onReadObjectPreview} /> : undefined
+        }}
         onClose={() => setDetailOpen(false)}
         onModeChange={setDetailMode}
         onWidthChange={setDetailWidth}
@@ -1039,6 +1368,7 @@ export function ResearchWorkbench({
 
   const settingsModal = (
     <ResearchSettings
+      {...(modelSettings !== undefined ? { modelSettings } : {})}
       open={settingsOpen}
       onOpenChange={setSettingsOpen}
       initialTab={settingsTab}
@@ -1067,19 +1397,25 @@ export function ResearchWorkbench({
 
   const hasFullOverlay = overlayHost !== undefined && overlayHost !== null
 
-  // 真宿主分栏模式：有 overlayHost（shell.overlay）时模态窗跨整窗居中；无 overlayHost 时左栏同步渲染变暗遮罩并锁定交互。
+  // 真宿主分栏模式：有 overlayHost（shell.overlay）时模态窗与窗口栏左折叠键跨整窗挂载；containerType 放在内层避免捕获 fixed 定位。
   const splitStage = (
     <div
-      ref={setStageEl}
       data-werden-ui=""
       data-theme={skin}
       data-density={density}
       data-slot="research-workbench"
       className={frame("relative flex h-full min-h-0 min-w-0 flex-1 flex-col")}
-      style={{ containerType: "size", containerName: "stage", colorScheme: colorMode }}
+      style={{ colorScheme: colorMode }}
     >
-      {topbarNode}
-      {stageSurface}
+      {!hasFullOverlay ? windowsTitlebarToggle : null}
+      <div
+        ref={setStageEl}
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+        style={{ containerType: "size", containerName: "stage" }}
+      >
+        {topbarNode}
+          {stageSurface}
+      </div>
       {!hasFullOverlay ? settingsModal : null}
       {!hasFullOverlay ? (
         <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
@@ -1123,6 +1459,7 @@ export function ResearchWorkbench({
         colorMode === "dark" && "dark"
       )}
     >
+      {windowsTitlebarToggle}
       {settingsModal}
       <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
     </div>

@@ -254,7 +254,7 @@ export function ContextMenu<T extends object>({
 
   return (
     <RootMenuContext.Provider
-      value={{ id, onAction: onAction as ((key: Key) => void) | undefined, close }}
+      value={{ id, ...(onAction ? { onAction: onAction as (key: Key) => void } : {}), close }}
     >
       <AriaPopover
         key={openCount}
@@ -271,7 +271,7 @@ export function ContextMenu<T extends object>({
         data-slot="context-menu"
         className={cn(PANEL, className)}
       >
-        <MenuList {...props} aria-label={ariaLabel} autoFocus={autoFocus} onAction={onAction} onClose={close} />
+        <MenuList {...props} aria-label={ariaLabel} autoFocus={autoFocus} {...(onAction ? { onAction } : {})} onClose={close} />
       </AriaPopover>
     </RootMenuContext.Provider>
   )
@@ -291,14 +291,16 @@ export function ContextMenuItem({
   variant = "default",
   className,
   children,
+  textValue,
   ...props
 }: ContextMenuItemProps) {
+  const resolvedTextValue = textValue ?? (typeof children === "string" ? children : undefined)
   return (
     <AriaMenuItem
       {...props}
       data-slot="context-menu-item"
       data-variant={variant}
-      textValue={props.textValue ?? (typeof children === "string" ? children : undefined)}
+      {...(resolvedTextValue !== undefined ? { textValue: resolvedTextValue } : {})}
       className={({ isFocused, isOpen, isDisabled }) =>
         cn(
           MENU_ITEM,
@@ -355,7 +357,11 @@ export function ContextMenuSubmenu({
   const direction = useDirection()
   return (
     <AriaSubmenuTrigger>
-      <ContextMenuItem icon={icon} textValue={textValue} isDisabled={isDisabled}>
+      <ContextMenuItem
+        {...(icon !== undefined ? { icon } : {})}
+        {...(textValue !== undefined ? { textValue } : {})}
+        {...(isDisabled !== undefined ? { isDisabled } : {})}
+      >
         {label}
       </ContextMenuItem>
       <AriaPopover
@@ -366,7 +372,10 @@ export function ContextMenuSubmenu({
         data-slot="context-menu-submenu"
         className={cn(PANEL, className)}
       >
-        <MenuList onAction={root?.onAction} onClose={root?.close}>
+        <MenuList
+          {...(root?.onAction ? { onAction: root.onAction } : {})}
+          {...(root?.close ? { onClose: root.close } : {})}
+        >
           {children}
         </MenuList>
       </AriaPopover>

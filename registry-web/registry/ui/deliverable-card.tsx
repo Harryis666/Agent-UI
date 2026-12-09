@@ -92,6 +92,10 @@ function TurnDeliverableCard({
   const config = KIND_CONFIG[item.kind] ?? KIND_CONFIG.file
   const Icon = config.Icon
   const canOpen = item.openable !== false && onOpen !== undefined
+  const subtitle =
+    item.degradedReason ??
+    item.summary ??
+    `${config.label}${item.version !== undefined ? ` · v${item.version}` : ""}`
 
   return (
     <button
@@ -103,29 +107,40 @@ function TurnDeliverableCard({
         if (canOpen) onOpen(item)
       }}
       className={cn(
-        "group/deliverable flex h-15 w-full min-w-0 items-center gap-3 rounded-xl border bg-card px-3 text-left text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        canOpen ? "cursor-pointer" : "cursor-default",
+        "group/deliverable flex min-h-16 w-full min-w-0 items-center gap-3.5 rounded-xl border border-border/80 bg-card/80 px-4 py-3 text-left text-card-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+        canOpen
+          ? "cursor-pointer hover:border-border hover:bg-accent/35"
+          : "cursor-default opacity-80",
         className
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-lg",
+          "flex size-9 shrink-0 -rotate-3 items-center justify-center rounded-lg",
           config.iconWrap
         )}
       >
-        <Icon className="size-4" />
+        <Icon className="size-5" />
       </span>
-      <span className="min-w-0">
-        <span className="block truncate text-[13px] text-foreground">{item.title}</span>
-        <span className="block truncate text-xs text-muted-foreground group-hover/deliverable:hidden">
-          {item.summary || config.label}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-sm font-semibold text-card-foreground">
+          {item.title}
         </span>
-        <span className="hidden truncate text-xs text-muted-foreground group-hover/deliverable:block">
-          Preview
+        <span
+          className={cn(
+            "truncate text-xs",
+            item.degradedReason ? "text-warning" : "text-muted-foreground"
+          )}
+        >
+          {subtitle}
         </span>
       </span>
+      {canOpen ? (
+        <span className="shrink-0 rounded-full border border-border/80 bg-background/60 px-3.5 py-1 text-xs font-medium text-foreground transition-colors group-hover/deliverable:border-primary/40 group-hover/deliverable:bg-accent">
+          打开
+        </span>
+      ) : null}
     </button>
   )
 }
@@ -149,12 +164,7 @@ function TurnDeliverableList({
       data-slot="turn-deliverable-list"
       className={cn("flex w-full min-w-0 flex-col gap-2 pt-1", className)}
     >
-      <div
-        className={cn(
-          "grid min-w-0 gap-2",
-          items.length > 1 ? "sm:grid-cols-2" : "grid-cols-1"
-        )}
-      >
+      <div className="grid min-w-0 grid-cols-1 gap-2">
         {visible.map((item) => (
           <TurnDeliverableCard
             key={item.id}

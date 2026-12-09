@@ -79,10 +79,13 @@ interface StyleTable {
 
 function readStyles(source: string): StyleTable {
   const root = xml(source).documentElement
-  const fonts = children(first(root, "fonts") ?? root, "font").map((font) => ({
-    ...(children(font, "b").length > 0 ? { bold: true } : {}),
-    ...(colorOf(first(font, "color")) !== undefined ? { color: colorOf(first(font, "color")) } : {}),
-  }))
+  const fonts = children(first(root, "fonts") ?? root, "font").map((font) => {
+    const color = colorOf(first(font, "color"))
+    return {
+      ...(children(font, "b").length > 0 ? { bold: true } : {}),
+      ...(color !== undefined ? { color } : {}),
+    }
+  })
   const fills = children(first(root, "fills") ?? root, "fill").map((fill) => {
     const pattern = first(fill, "patternFill")
     if (pattern?.getAttribute("patternType") !== "solid") return undefined

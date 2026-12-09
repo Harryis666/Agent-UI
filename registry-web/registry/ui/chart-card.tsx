@@ -26,7 +26,12 @@ export function resolveTone(index: number, color?: string, activeColor?: string)
       activeColor: activeColor ?? `color-mix(in oklab, ${color} 82%, var(--foreground))`,
     };
   }
-  return CHART_TONES[((index % CHART_TONES.length) + CHART_TONES.length) % CHART_TONES.length];
+  return (
+    CHART_TONES[((index % CHART_TONES.length) + CHART_TONES.length) % CHART_TONES.length] ?? {
+      color: "var(--chart-1)",
+      activeColor: "var(--chart-1)",
+    }
+  );
 }
 
 export function ChartCard({ className, children }: { className?: string; children: ReactNode }) {

@@ -33,10 +33,6 @@ import {
 
 import { useMotionConfig } from "@/registry/hooks/use-motion-config"
 import { cn } from "@/registry/lib/utils"
-import {
-  AgentLimitsCard,
-  type AgentLimitsCardProps,
-} from "@/registry/motion/surfaces/agent-limits-card"
 import { StarBorder } from "@/registry/motion/surfaces/star-border"
 import { ApprovalPanel, type ApprovalDecision } from "@/registry/ui/approval-panel"
 import { Badge } from "@/registry/ui/badge"
@@ -60,12 +56,6 @@ import { ScrollArea } from "@/registry/ui/scroll-area"
 import { Separator } from "@/registry/ui/separator"
 import { Slider } from "@/registry/ui/slider"
 import { Switch } from "@/registry/ui/switch"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/registry/ui/tooltip"
 
 /* ============================================================================
  * 0. 类型契约与默认数据集（纯数据驱动，外部业务可完全覆盖）
@@ -606,85 +596,49 @@ function ContextUsageRing({ percent }: { percent: number }) {
   )
 }
 
-function parseTokenLabel(value: string | undefined): number {
-  if (!value) return 0
-  const match = /([\d.]+)\s*([kKmM])?/.exec(value)
-  if (!match) return 0
-  const amount = Number(match[1])
-  if (!Number.isFinite(amount)) return 0
-  const unit = match[2]?.toLowerCase()
-  if (unit === "m") return Math.round(amount * 1_000_000)
-  if (unit === "k") return Math.round(amount * 1_000)
-  return Math.round(amount)
-}
-
-function contextFromBreakdown(
-  breakdown: ContextBreakdown | undefined,
-  percent: number
-): AgentLimitsCardProps["context"] | undefined {
-  if (!breakdown) return undefined
-  const segments = [
-    { label: "未缓存输入", tokens: parseTokenLabel(breakdown.uncachedInput) },
-    { label: "输出", tokens: parseTokenLabel(breakdown.output) },
-    { label: "缓存读取", tokens: parseTokenLabel(breakdown.cacheRead) },
-    { label: "缓存写入", tokens: parseTokenLabel(breakdown.cacheWrite) },
-  ].filter((segment) => segment.tokens > 0)
-  if (segments.length === 0) return undefined
-  const used = segments.reduce((sum, segment) => sum + segment.tokens, 0)
-  const max = percent > 0 ? Math.round(used / (percent / 100)) : used
-  return { max, segments }
-}
-
-function ContextUsageControl({
-  percent,
-  showValue = false,
-  breakdown,
-  usageCard,
-}: {
-  percent: number
-  showValue?: boolean
-  breakdown?: ContextBreakdown
-  usageCard?: Pick<AgentLimitsCardProps, "context" | "plan" | "planHref" | "limits">
-}) {
-  const isHigh = percent >= 80
-  const context = usageCard?.context ?? contextFromBreakdown(breakdown, percent)
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={`上下文占用 ${percent}%`}
-          className={cn(
-            "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-mono text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            showValue ? "gap-1.5 px-2 py-0.5" : "size-8",
-            isHigh && "bg-warning/15 text-warning"
-          )}
-        >
-          <ContextUsageRing percent={percent} />
-          {showValue ? <span>{percent}%</span> : null}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        align="end"
-        className="w-96 max-w-[calc(100vw-2rem)] border-0 bg-transparent p-0 shadow-lg"
-      >
-        <AgentLimitsCard
-          {...(context ? { context } : {})}
-          {...(usageCard?.plan ? { plan: usageCard.plan } : {})}
-          {...(usageCard?.planHref ? { planHref: usageCard.planHref } : {})}
-          {...(usageCard?.limits ? { limits: usageCard.limits } : {})}
-        />
-      </PopoverContent>
-    </Popover>
-  )
-}
-
 export interface ContextBreakdown {
   uncachedInput?: string
   output?: string
   cacheRead?: string
   cacheWrite?: string
+  systemTokens?: string
+  toolsTokens?: string
+  messageTokens?: string
+}
+
+const CONTEXT_LABELS: Record<keyof ContextBreakdown, string> = {
+  uncachedInput: "未缓存输入", output: "输出", cacheRead: "缓存读取", cacheWrite: "缓存写入",
+  systemTokens: "系统", toolsTokens: "工具", messageTokens: "消息",
+}
+
+function ContextUsageControl({ percent, tokensLabel, breakdown, showValue = false }: {
+  percent: number | undefined
+  tokensLabel: string | undefined
+  breakdown?: ContextBreakdown
+  showValue?: boolean
+}) {
+  const measured = percent !== undefined && Number.isFinite(percent) && percent >= 0 && percent <= 100
+  const rows = (Object.keys(CONTEXT_LABELS) as (keyof ContextBreakdown)[]).filter(key => breakdown?.[key] !== undefined)
+  if (!measured && !tokensLabel && !rows.length) return null
+  const summary = measured ? `${percent}%` : tokensLabel || "上下文"
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`上下文占用 ${summary}`} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 font-mono text-xs tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {measured ? <ContextUsageRing percent={percent} /> : null}
+          {showValue || !measured ? summary : null}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" className="w-64 space-y-2 text-sm tabular-nums">
+        <div className="font-medium">上下文用量</div>
+        {tokensLabel ? <p>{tokensLabel}</p> : null}
+        {measured ? <p>{percent}%</p> : null}
+        <dl>{rows.map(key => (
+          <div key={key} className="flex justify-between gap-3"><dt>{CONTEXT_LABELS[key]}</dt><dd>{breakdown?.[key]}</dd></div>
+        ))}</dl>
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 export interface ComposerStatusTabProps {
@@ -704,7 +658,8 @@ export function ComposerStatusTab({
   selectedFolderId,
   onSelectFolder,
   branch,
-  contextPercent = 57,
+  contextPercent,
+  contextTokensLabel,
   contextBreakdown,
   className,
 }: ComposerStatusTabProps) {
@@ -805,6 +760,7 @@ export function ComposerStatusTab({
 
       <ContextUsageControl
         percent={contextPercent}
+        tokensLabel={contextTokensLabel}
         {...(contextBreakdown ? { breakdown: contextBreakdown } : {})}
         showValue
       />
@@ -1909,6 +1865,7 @@ export type ComposerTakeover =
       title: string
       summary: string
       detail?: string
+      allowSession?: boolean
       onDecision?: (decision: ApprovalDecision) => void
     }
   | {
@@ -1972,6 +1929,7 @@ function ComposerTakeoverCard({ takeover }: { takeover: ComposerTakeover }) {
         <ApprovalPanel
           title={takeover.title}
           summary={takeover.summary}
+          {...(takeover.allowSession === undefined ? {} : { allowSession: takeover.allowSession })}
           {...(takeover.detail === undefined ? {} : { detail: takeover.detail })}
           {...(takeover.onDecision ? { onDecision: takeover.onDecision } : {})}
         />
@@ -2102,7 +2060,7 @@ export function ComposerPanel({
   statusTab,
   conversation = false,
   folders,
-  contextPercent = 57,
+  contextPercent,
   contextTokensLabel,
   contextBreakdown,
   queue,
@@ -2347,7 +2305,7 @@ export function ComposerPanel({
       {conversation || statusTab === null ? null : statusTab === undefined ? (
         <ComposerStatusTab
           {...(folders ? { folders } : {})}
-          contextPercent={contextPercent}
+          {...(contextPercent === undefined ? {} : { contextPercent })}
           {...(contextTokensLabel === undefined ? {} : { contextTokensLabel })}
           {...(contextBreakdown === undefined ? {} : { contextBreakdown })}
         />
@@ -2505,6 +2463,7 @@ export function ComposerPanel({
             {conversation ? (
               <ContextUsageControl
                 percent={contextPercent}
+                tokensLabel={contextTokensLabel}
                 {...(contextBreakdown ? { breakdown: contextBreakdown } : {})}
               />
             ) : null}
