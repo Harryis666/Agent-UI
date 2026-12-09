@@ -1162,7 +1162,7 @@ export function ResearchWorkbench({
           ...(catalogImport != null ? [{ id: "import", label: "外部收编" }] : []),
           ...Array.from(capabilityViews, ([id, { label }]) => ({ id, label })),
         ],
-        activeId: activeCapability ? capabilityViewKey : builtInSkillView,
+        activeId: capabilityViewKey !== undefined && activeCapability ? capabilityViewKey : builtInSkillView,
         label: capabilityViews.size ? "切换科研能力库视图" : "切换能力目录与外部收编",
         onChange: (id: string) => {
           if (id === "catalog" || (id === "import" && catalogImport != null)) {
