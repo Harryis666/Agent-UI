@@ -190,7 +190,10 @@ function isRosterChild(agent: HubAgent, agents: readonly HubAgent[]): boolean {
 }
 
 function rosterFamily(agent: HubAgent, agents: readonly HubAgent[]): HubAgent[] {
-  const children = agents.filter((item) => item.parentId === agent.id)
+  if (agent.id === ROSTER_ROOT_PARENT) return [agent]
+  const children = agents.filter(
+    (item) => item.parentId === agent.id && isRosterChild(item, agents),
+  )
   return children.length > 0 ? [agent, ...children] : [agent]
 }
 
