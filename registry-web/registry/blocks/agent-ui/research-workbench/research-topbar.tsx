@@ -83,7 +83,7 @@ function ResearchTopbar({
     <header
       data-slot="research-topbar"
       className={cn(
-        "@container/topbar grid h-12 w-full min-w-0 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 bg-sidebar px-3 text-sidebar-foreground select-none",
+        "@container/topbar grid h-12 w-full min-w-0 shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,max-content)_minmax(0,1fr)] items-center gap-3 bg-sidebar px-3 text-sidebar-foreground select-none",
         className
       )}
     >
@@ -178,13 +178,13 @@ function ResearchTopbar({
         )}
       </div>
 
-      <div className="flex justify-center">
+      <div className="flex min-w-0 justify-center">
         {viewOptions && viewOptions.length > 0 ? (
           <div
             role="radiogroup"
             aria-label={viewPillLabel ?? "切换视图模式"}
             data-slot="research-view-pill"
-            className="inline-flex h-8 items-center rounded-xl bg-sidebar-accent/85 p-0.5 ring-1 ring-sidebar-border/70"
+            className="inline-flex h-8 min-w-0 items-center overflow-x-auto rounded-xl bg-sidebar-accent/85 p-0.5 ring-1 ring-sidebar-border/70"
           >
             {viewOptions.map((option) => {
               const selected = resolvedActiveId === option.id

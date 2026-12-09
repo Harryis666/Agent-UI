@@ -66,7 +66,7 @@ import { ResearchTopbar } from "./research-topbar"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
 import { fileAddress, filePath, splitFileLocation } from "./document-source"
-import { focusPaperTab, upsertDetailTab } from "./research-types"
+import { focusPaperTab, researchContributionViews, upsertDetailTab } from "./research-types"
 import type {
   ResearchAgent,
   ResearchDetailGuide,
@@ -245,6 +245,8 @@ export function ResearchWorkbench({
   onAgentHubViewChange,
   agentHubCount,
   catalogImport,
+  capabilityModules,
+  settingsSections,
   runningAgentIds = [],
   detailGuides = [],
   composer,
@@ -350,6 +352,16 @@ export function ResearchWorkbench({
   const [selectedPaperId, setSelectedPaperId] = React.useState<string | undefined>(undefined)
   const [pendingPptFigures, setPendingPptFigures] = React.useState<PendingPptFigure[]>(() => readPendingPptFigures())
   const [skillView, setSkillView] = React.useState<"catalog" | "import">("catalog")
+  const [capabilityViewKey, setCapabilityViewKey] = React.useState<string>()
+  const capabilityViews = researchContributionViews(capabilityModules)
+  const activeCapability = capabilityViewKey === undefined ? undefined : capabilityViews.get(capabilityViewKey)
+  const builtInSkillView = catalogImport != null ? skillView : "catalog"
+
+  React.useEffect(() => {
+    if (capabilityViewKey !== undefined && activeCapability === undefined) {
+      setCapabilityViewKey(undefined)
+    }
+  }, [capabilityViewKey, activeCapability])
   const [navOpen, setNavOpen] = React.useState(false)
   const [dockOpen, setDockOpen] = React.useState(false)
   const [focusObject, setFocusObject] = React.useState<{ topicId: string; objectId: string }>()
@@ -980,11 +992,23 @@ export function ResearchWorkbench({
           />
         )
       case "skills":
+        if (activeCapability) {
+          return (
+            <section
+              key={capabilityViewKey}
+              aria-label={activeCapability.label}
+              data-slot="research-capability-view"
+              className="h-full min-h-0 min-w-0 overflow-auto bg-background text-foreground"
+            >
+              {activeCapability.content}
+            </section>
+          )
+        }
         return (
           <ResearchSkillHub
             skills={skillItems}
             catalogImport={catalogImport}
-            view={catalogImport ? skillView : "catalog"}
+            view={builtInSkillView}
             onViewChange={setSkillView}
             hideHeader
             onOpenCapabilities={() => setScreen("capabilities")}
@@ -995,6 +1019,7 @@ export function ResearchWorkbench({
         return (
           <ResearchSettings
             {...(modelSettings !== undefined ? { modelSettings } : {})}
+            settingsSections={settingsSections}
             embedded
             initialTab="general"
             skin={skin}
@@ -1023,6 +1048,7 @@ export function ResearchWorkbench({
         return (
           <ResearchSettings
             {...(modelSettings !== undefined ? { modelSettings } : {})}
+            settingsSections={settingsSections}
             embedded
             initialTab="profile"
             skin={skin}
@@ -1136,15 +1162,23 @@ export function ResearchWorkbench({
         onChange: (id: string) => setLibraryView(id as LibraryView),
       }
     }
-    if (screen === "skills" && catalogImport !== undefined) {
+    if (screen === "skills" && (catalogImport != null || capabilityViews.size > 0)) {
       return {
         options: [
           { id: "catalog", label: "能力目录" },
-          { id: "import", label: "外部收编" },
+          ...(catalogImport != null ? [{ id: "import", label: "外部收编" }] : []),
+          ...Array.from(capabilityViews, ([id, { label }]) => ({ id, label })),
         ],
-        activeId: skillView,
-        label: "切换能力目录与外部收编",
-        onChange: (id: string) => setSkillView(id as "catalog" | "import"),
+        activeId: capabilityViewKey !== undefined && activeCapability ? capabilityViewKey : builtInSkillView,
+        label: capabilityViews.size ? "切换科研能力库视图" : "切换能力目录与外部收编",
+        onChange: (id: string) => {
+          if (id === "catalog" || (id === "import" && catalogImport != null)) {
+            setSkillView(id)
+            setCapabilityViewKey(undefined)
+          } else if (capabilityViews.has(id)) {
+            setCapabilityViewKey(id)
+          }
+        },
       }
     }
     return undefined
@@ -1374,6 +1408,7 @@ export function ResearchWorkbench({
   const settingsModal = (
     <ResearchSettings
       {...(modelSettings !== undefined ? { modelSettings } : {})}
+      settingsSections={settingsSections}
       open={settingsOpen}
       onOpenChange={setSettingsOpen}
       initialTab={settingsTab}

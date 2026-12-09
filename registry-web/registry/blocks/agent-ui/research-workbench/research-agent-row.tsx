@@ -197,7 +197,7 @@ function ResearchAgentRow({
       {!presetsOnly ? (
       <div
         data-slot="research-agent-header"
-        className="grid h-12 w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-4 pt-1"
+        className="grid h-12 w-full min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,max-content)_minmax(0,1fr)] items-center gap-2 px-4 pt-1"
       >
         <div className="flex min-w-0 items-center gap-2">
           {onOpenNavigation ? (
@@ -285,13 +285,13 @@ function ResearchAgentRow({
           )}
         </div>
 
-        <div className="flex justify-center">
+        <div className="flex min-w-0 justify-center">
           {resolvedOptions ? (
             <div
               role="radiogroup"
               aria-label={viewPillLabel ?? "切换视图模式"}
               data-slot="research-view-pill"
-              className="inline-flex h-8 items-center rounded-full border border-border/60 bg-muted/85 p-0.5"
+              className="inline-flex h-8 min-w-0 items-center overflow-x-auto rounded-full border border-border/60 bg-muted/85 p-0.5"
             >
               {resolvedOptions.map((option) => {
                 const selected = resolvedActiveId === option.id
