@@ -30,8 +30,6 @@ import { cn } from "@/registry/lib/utils"
 import {
   agentSeal,
   formatCompactTokens,
-  hasPromptSnippet,
-  insertPromptSnippet,
   mergePack,
   parsePromptDocument,
   promptPreview,
@@ -105,6 +103,7 @@ export interface ResearchAgentHubProps {
   assembledPreview?: string
   className?: string
   ref?: React.Ref<HTMLDivElement>
+  /** Headings already present in the prompt. They render as removable clause blocks. */
   snippets?: PromptSnippetSpec[]
 }
 
@@ -180,6 +179,106 @@ function renderInlineMarkdown(text: string): React.ReactNode {
     }
     return <React.Fragment key={index}>{part}</React.Fragment>
   })
+}
+
+const ROSTER_ROOT_PARENT = "werden-supervisor"
+
+function isRosterChild(agent: HubAgent, agents: readonly HubAgent[]): boolean {
+  const parentId = agent.parentId
+  if (!parentId || parentId === ROSTER_ROOT_PARENT) return false
+  return agents.some((item) => item.id === parentId)
+}
+
+function rosterFamily(agent: HubAgent, agents: readonly HubAgent[]): HubAgent[] {
+  if (agent.id === ROSTER_ROOT_PARENT) return [agent]
+  const children = agents.filter(
+    (item) => item.parentId === agent.id && isRosterChild(item, agents),
+  )
+  return children.length > 0 ? [agent, ...children] : [agent]
+}
+
+const BRANCH_Y = 18
+const BRANCH_RADIUS = 6
+const BRANCH_WIDTH = 12
+const BRANCH_PATH = `M0.5 0 V${BRANCH_Y - BRANCH_RADIUS} Q0.5 ${BRANCH_Y} ${0.5 + BRANCH_RADIUS} ${BRANCH_Y} H11.5`
+
+function RosterBranch({ last }: { last: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 left-0 w-3 text-muted-foreground/70"
+    >
+      <svg
+        width={BRANCH_WIDTH}
+        height={BRANCH_Y + 1}
+        viewBox={`0 0 ${BRANCH_WIDTH} ${BRANCH_Y + 1}`}
+        fill="none"
+        className="absolute top-0 left-0"
+      >
+        <path d={BRANCH_PATH} stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+      {last ? null : (
+        <span
+          className="absolute left-0 w-px bg-muted-foreground/70"
+          style={{ top: BRANCH_Y - BRANCH_RADIUS, bottom: 0 }}
+        />
+      )}
+    </span>
+  )
+}
+
+function RosterMemberButton({
+  agent,
+  selected,
+  onSelect,
+}: {
+  agent: HubAgent
+  selected: boolean
+  onSelect: (id: string) => void
+}) {
+  const hasStatus = !!agent.status && agent.status !== "idle"
+  return (
+    <button
+      type="button"
+      aria-current={selected ? "true" : undefined}
+      title={`${agent.name} · ${agent.role}`}
+      onClick={() => onSelect(agent.id)}
+      className={cn(
+        "relative grid h-13 w-full shrink-0 cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+        selected
+          ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/90"
+          : "text-foreground hover:bg-muted/70",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "grid size-7.5 place-items-center rounded-md border font-serif text-base leading-none font-semibold",
+          selected
+            ? "border-foreground bg-foreground text-card"
+            : agent.kind === "builtin"
+              ? "border-foreground/25 bg-card text-foreground"
+              : "border-dashed border-foreground/25 bg-card text-foreground",
+        )}
+      >
+        {agentSeal(agent)}
+      </span>
+      <span className="grid min-w-0">
+        <b
+          className={cn(
+            "truncate text-sm font-medium",
+            hasStatus && "pr-3 @6xl/agents:pr-14",
+          )}
+        >
+          {agent.name}
+        </b>
+        <small className="truncate text-xs text-muted-foreground">
+          {agent.role}
+        </small>
+      </span>
+      <RosterStatus status={agent.status} />
+    </button>
+  )
 }
 
 function RosterStatus({ status }: { status: HubAgent["status"] }) {
@@ -567,7 +666,6 @@ function DossierPaper({
   const [writingFirst, setWritingFirst] = React.useState(false)
   const [firstLineDraft, setFirstLineDraft] = React.useState("")
   const [editingSnippetId, setEditingSnippetId] = React.useState<string | null>(null)
-  const [autoFocusSnippetLabel, setAutoFocusSnippetLabel] = React.useState<string | null>(null)
   const [lastEditedKey, setLastEditedKey] = React.useState<string | null>(null)
   const [freshSkillIds, setFreshSkillIds] = React.useState<ReadonlySet<string>>(new Set())
   const [localSavedFlash, setLocalSavedFlash] = React.useState(false)
@@ -704,7 +802,7 @@ function DossierPaper({
         aria-label={`${a.name} · 岗位说明书`}
         className="flex h-full min-h-0 w-full max-w-237 flex-col rounded-t-md border border-b-0 border-border/75 bg-card text-card-foreground shadow-sm"
       >
-        <div className="relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_12.5rem] overflow-hidden @6xl/agents:grid-cols-[minmax(0,1fr)_14.5rem]">
+        <div className="relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden @6xl/agents:grid-cols-[minmax(0,1fr)_14.5rem]">
           {/* Left Document Column */}
           <div
             ref={textColRef}
@@ -962,7 +1060,7 @@ function DossierPaper({
                               : promptPreview(a, p.skills))}
                         </pre>
                         <p className="mt-2 border-t border-border/60 pt-2 text-xs text-muted-foreground">
-                          改完正文或插入条款，这里会跟着变。
+                          改完正文，这里会跟着变。
                         </p>
                       </PopoverContent>
                     ) : null}
@@ -1095,8 +1193,6 @@ function DossierPaper({
                         const isFailed =
                           effectiveFooterState === "failed" &&
                           lastEditedKey === key
-                        const shouldAutoFocus =
-                          autoFocusSnippetLabel === block.label.trim()
                         return (
                           <div
                             key={block.id}
@@ -1140,12 +1236,8 @@ function DossierPaper({
                               value={block.body}
                               ariaLabel={`条款 ${block.label}`}
                               insideSnippet
-                              autoFocus={shouldAutoFocus}
                               onEditingChange={(ed) => {
                                 setEditingSnippetId(ed ? block.id : null)
-                                if (!ed && shouldAutoFocus) {
-                                  setAutoFocusSnippetLabel(null)
-                                }
                               }}
                               onChangeValue={(next) => {
                                 setLastEditedKey(key)
@@ -1640,61 +1732,11 @@ function DossierPaper({
             </section>
           </div>
 
-          {/* Right Margin Column */}
           <aside
-            aria-label="页边"
-            className="flex flex-col gap-5 overflow-y-auto border-l border-border/65 px-3.5 pt-5 pb-4 @6xl/agents:px-5 @6xl/agents:pt-6.5"
+            aria-label="近期执行"
+            className="hidden min-h-0 flex-col gap-5 overflow-y-auto border-l border-border/65 px-3.5 pt-5 pb-4 @6xl/agents:flex @6xl/agents:px-5 @6xl/agents:pt-6.5"
           >
             <section>
-              <h4 className="mb-2 text-xs font-semibold text-muted-foreground">
-                可插入条款
-              </h4>
-              <ul className="divide-y divide-border/60">
-                {activeSnippets.map((snip) => {
-                  const inserted = hasPromptSnippet(
-                    a.prompt,
-                    snip,
-                    snippetLabels,
-                  )
-                  if (inserted) {
-                    return (
-                      <li
-                        key={snip.label}
-                        className="-mx-2 flex h-7.5 items-center justify-between gap-2 px-2 text-xs text-muted-foreground"
-                      >
-                        <span className="truncate">{snip.label}</span>
-                        <em className="shrink-0 not-italic text-muted-foreground/80">
-                          已插入
-                        </em>
-                      </li>
-                    )
-                  }
-                  return (
-                    <li key={snip.label} className="-mx-2 h-7.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setWritingFirst(false)
-                          setLastEditedKey(`snippet:${snip.label.trim()}`)
-                          setAutoFocusSnippetLabel(snip.label.trim())
-                          change({
-                            prompt: insertPromptSnippet(a.prompt, snip),
-                          })
-                        }}
-                        className="flex size-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                      >
-                        <span className="truncate">{snip.label}</span>
-                        <span className="shrink-0 font-medium text-primary">
-                          +
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-
-            <section className="hidden @6xl/agents:block">
               <h4 className="mb-2 text-xs font-semibold text-muted-foreground">
                 近期执行
               </h4>
@@ -2005,7 +2047,9 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
             >
               {(Object.keys(SECTIONS) as (keyof typeof SECTIONS)[]).map(
                 (kind, sectionIdx) => {
-                  const group = p.agents.filter((x) => x.kind === kind)
+                  const group = p.agents.filter(
+                    (x) => x.kind === kind && !isRosterChild(x, p.agents),
+                  )
                   if (group.length === 0) return null
                   return (
                     <div
@@ -2019,51 +2063,43 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                         {SECTIONS[kind]}
                       </p>
                       {group.map((agent) => {
-                        const selected = agent.id === p.selectedId
-                        const hasStatus =
-                          !!agent.status && agent.status !== "idle"
+                        const family = rosterFamily(agent, p.agents)
+                        const [parent, ...children] = family
+                        if (!parent || children.length === 0) {
+                          return (
+                            <RosterMemberButton
+                              key={agent.id}
+                              agent={agent}
+                              selected={agent.id === p.selectedId}
+                              onSelect={p.onSelect}
+                            />
+                          )
+                        }
                         return (
-                          <button
-                            type="button"
-                            key={agent.id}
-                            aria-current={selected ? "true" : undefined}
-                            title={`${agent.name} · ${agent.role}`}
-                            onClick={() => p.onSelect(agent.id)}
-                            className={cn(
-                              "relative grid h-13 w-full shrink-0 cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-                              selected
-                                ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/90"
-                                : "text-foreground hover:bg-muted/70",
-                            )}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={cn(
-                                "grid size-7.5 place-items-center rounded-md border font-serif text-base leading-none font-semibold",
-                                selected
-                                  ? "border-foreground bg-foreground text-card"
-                                  : agent.kind === "builtin"
-                                    ? "border-foreground/25 bg-card text-foreground"
-                                    : "border-dashed border-foreground/25 bg-card text-foreground",
-                              )}
-                            >
-                              {agentSeal(agent)}
-                            </span>
-                            <span className="grid min-w-0">
-                              <b
-                                className={cn(
-                                  "truncate text-sm font-medium",
-                                  hasStatus && "pr-3 @6xl/agents:pr-14",
-                                )}
-                              >
-                                {agent.name}
-                              </b>
-                              <small className="truncate text-xs text-muted-foreground">
-                                {agent.role}
-                              </small>
-                            </span>
-                            <RosterStatus status={agent.status} />
-                          </button>
+                          <div key={agent.id} data-slot="agent-family">
+                            <RosterMemberButton
+                              agent={parent}
+                              selected={parent.id === p.selectedId}
+                              onSelect={p.onSelect}
+                            />
+                            {/* 树干对准父级印章中心：px-2.5 + size-7.5 / 2，再减去描边起点 0.5px。 */}
+                            <ul className="ps-[calc(var(--spacing)*6.25-0.5px)]">
+                              {children.map((member, index) => (
+                                <li
+                                  key={member.id}
+                                  data-slot="agent-family-branch"
+                                  className="relative ps-4"
+                                >
+                                  <RosterBranch last={index === children.length - 1} />
+                                  <RosterMemberButton
+                                    agent={member}
+                                    selected={member.id === p.selectedId}
+                                    onSelect={p.onSelect}
+                                  />
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
                         )
                       })}
                     </div>

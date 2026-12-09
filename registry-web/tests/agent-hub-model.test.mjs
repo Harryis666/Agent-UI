@@ -62,7 +62,7 @@ test("preview includes the draft, only mounted skill index and only active permi
   assert.doesNotMatch(value, /审校|inactive/)
 })
 
-test("agentSeal maps all 8 built-in presets and derives clean single-glyph stamps for custom members", () => {
+test("agentSeal maps built-in presets and derives clean single-glyph stamps for custom members", () => {
   const builtins = [
     ["werden-supervisor", "准"],
     ["werden-literature", "文"],
@@ -72,6 +72,9 @@ test("agentSeal maps all 8 built-in presets and derives clean single-glyph stamp
     ["werden-manuscript", "写"],
     ["werden-patent", "专"],
     ["werden-presentation", "演"],
+    ["werden-math", "数"],
+    ["werden-math-explorer", "数"],
+    ["werden-math-referee", "数"],
   ]
   for (const [id, seal] of builtins) {
     assert.equal(agentSeal({ id, name: "任意名称" }), seal)

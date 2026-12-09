@@ -21,6 +21,8 @@ export interface HubAgent {
   isModified?: boolean
   permissionsMapped?: boolean
   tone?: 1 | 2 | 3 | 4 | 5
+  /** Another roster member this one belongs to. The supervisor is not a nesting parent. */
+  parentId?: string | null
   status?: "idle" | "running" | "waiting_approval" | "error"
   stats?: { tokens: number; tasks: number; demo?: boolean }
 }
@@ -83,6 +85,9 @@ export const BUILTIN_AGENT_SEALS: Readonly<Record<string, string>> = {
   "werden-patent": "专",
   "werden-presentation": "演",
   "werden-design": "实",
+  "werden-math": "数",
+  "werden-math-explorer": "数",
+  "werden-math-referee": "数",
 }
 
 export function agentSeal(agent: Pick<HubAgent, "id" | "name">): string {
