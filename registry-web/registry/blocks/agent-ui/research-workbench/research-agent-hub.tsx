@@ -30,8 +30,6 @@ import { cn } from "@/registry/lib/utils"
 import {
   agentSeal,
   formatCompactTokens,
-  hasPromptSnippet,
-  insertPromptSnippet,
   mergePack,
   parsePromptDocument,
   promptPreview,
@@ -105,6 +103,7 @@ export interface ResearchAgentHubProps {
   assembledPreview?: string
   className?: string
   ref?: React.Ref<HTMLDivElement>
+  /** Headings already present in the prompt. They render as removable clause blocks. */
   snippets?: PromptSnippetSpec[]
 }
 
@@ -567,7 +566,6 @@ function DossierPaper({
   const [writingFirst, setWritingFirst] = React.useState(false)
   const [firstLineDraft, setFirstLineDraft] = React.useState("")
   const [editingSnippetId, setEditingSnippetId] = React.useState<string | null>(null)
-  const [autoFocusSnippetLabel, setAutoFocusSnippetLabel] = React.useState<string | null>(null)
   const [lastEditedKey, setLastEditedKey] = React.useState<string | null>(null)
   const [freshSkillIds, setFreshSkillIds] = React.useState<ReadonlySet<string>>(new Set())
   const [localSavedFlash, setLocalSavedFlash] = React.useState(false)
@@ -704,7 +702,7 @@ function DossierPaper({
         aria-label={`${a.name} · 岗位说明书`}
         className="flex h-full min-h-0 w-full max-w-237 flex-col rounded-t-md border border-b-0 border-border/75 bg-card text-card-foreground shadow-sm"
       >
-        <div className="relative grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_12.5rem] overflow-hidden @6xl/agents:grid-cols-[minmax(0,1fr)_14.5rem]">
+        <div className="relative grid min-h-0 flex-1 grid-cols-1 overflow-hidden @6xl/agents:grid-cols-[minmax(0,1fr)_14.5rem]">
           {/* Left Document Column */}
           <div
             ref={textColRef}
@@ -962,7 +960,7 @@ function DossierPaper({
                               : promptPreview(a, p.skills))}
                         </pre>
                         <p className="mt-2 border-t border-border/60 pt-2 text-xs text-muted-foreground">
-                          改完正文或插入条款，这里会跟着变。
+                          改完正文，这里会跟着变。
                         </p>
                       </PopoverContent>
                     ) : null}
@@ -1095,8 +1093,6 @@ function DossierPaper({
                         const isFailed =
                           effectiveFooterState === "failed" &&
                           lastEditedKey === key
-                        const shouldAutoFocus =
-                          autoFocusSnippetLabel === block.label.trim()
                         return (
                           <div
                             key={block.id}
@@ -1140,12 +1136,8 @@ function DossierPaper({
                               value={block.body}
                               ariaLabel={`条款 ${block.label}`}
                               insideSnippet
-                              autoFocus={shouldAutoFocus}
                               onEditingChange={(ed) => {
                                 setEditingSnippetId(ed ? block.id : null)
-                                if (!ed && shouldAutoFocus) {
-                                  setAutoFocusSnippetLabel(null)
-                                }
                               }}
                               onChangeValue={(next) => {
                                 setLastEditedKey(key)
@@ -1640,61 +1632,11 @@ function DossierPaper({
             </section>
           </div>
 
-          {/* Right Margin Column */}
           <aside
-            aria-label="页边"
-            className="flex flex-col gap-5 overflow-y-auto border-l border-border/65 px-3.5 pt-5 pb-4 @6xl/agents:px-5 @6xl/agents:pt-6.5"
+            aria-label="近期执行"
+            className="hidden min-h-0 flex-col gap-5 overflow-y-auto border-l border-border/65 px-3.5 pt-5 pb-4 @6xl/agents:flex @6xl/agents:px-5 @6xl/agents:pt-6.5"
           >
             <section>
-              <h4 className="mb-2 text-xs font-semibold text-muted-foreground">
-                可插入条款
-              </h4>
-              <ul className="divide-y divide-border/60">
-                {activeSnippets.map((snip) => {
-                  const inserted = hasPromptSnippet(
-                    a.prompt,
-                    snip,
-                    snippetLabels,
-                  )
-                  if (inserted) {
-                    return (
-                      <li
-                        key={snip.label}
-                        className="-mx-2 flex h-7.5 items-center justify-between gap-2 px-2 text-xs text-muted-foreground"
-                      >
-                        <span className="truncate">{snip.label}</span>
-                        <em className="shrink-0 not-italic text-muted-foreground/80">
-                          已插入
-                        </em>
-                      </li>
-                    )
-                  }
-                  return (
-                    <li key={snip.label} className="-mx-2 h-7.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setWritingFirst(false)
-                          setLastEditedKey(`snippet:${snip.label.trim()}`)
-                          setAutoFocusSnippetLabel(snip.label.trim())
-                          change({
-                            prompt: insertPromptSnippet(a.prompt, snip),
-                          })
-                        }}
-                        className="flex size-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 text-left text-xs text-foreground transition-colors hover:bg-secondary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                      >
-                        <span className="truncate">{snip.label}</span>
-                        <span className="shrink-0 font-medium text-primary">
-                          +
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-
-            <section className="hidden @6xl/agents:block">
               <h4 className="mb-2 text-xs font-semibold text-muted-foreground">
                 近期执行
               </h4>
