@@ -2082,7 +2082,8 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                               selected={parent.id === p.selectedId}
                               onSelect={p.onSelect}
                             />
-                            <ul className="ps-2.5">
+                            {/* 树干对准父级印章中心：px-2.5 + size-7.5 / 2，再减去描边起点 0.5px。 */}
+                            <ul className="ps-[calc(var(--spacing)*6.25-0.5px)]">
                               {children.map((member, index) => (
                                 <li
                                   key={member.id}
