@@ -220,7 +220,7 @@ function RosterMemberButton({
         selected
           ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/90"
           : grouped
-            ? "bg-card/80 text-foreground hover:bg-card"
+            ? "bg-card text-foreground hover:bg-accent/50"
             : "text-foreground hover:bg-muted/70",
       )}
     >
@@ -240,7 +240,8 @@ function RosterMemberButton({
       <span className="grid min-w-0">
         <b
           className={cn(
-            "truncate text-sm font-medium",
+            "truncate text-sm",
+            grouped ? "font-semibold" : "font-medium",
             hasStatus && "pr-3 @6xl/agents:pr-14",
           )}
         >
@@ -2052,7 +2053,7 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                           <div
                             key={agent.id}
                             data-slot="agent-family"
-                            className="flex flex-col gap-1.5 rounded-xl bg-muted/80 p-1.5"
+                            className="flex flex-col gap-1.5 rounded-xl border border-border/80 bg-muted p-1.5"
                           >
                             {family.map((member) => (
                               <RosterMemberButton
