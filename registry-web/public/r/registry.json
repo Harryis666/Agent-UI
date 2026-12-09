@@ -3042,7 +3042,6 @@
         "popover",
         "question-panel",
         "queue-dock",
-        "scroll-area",
         "separator",
         "slider",
         "switch",
@@ -3055,6 +3054,28 @@
           "path": "registry/blocks/agent-ui/composer-panel.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/composer-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-investigation-panel",
+      "type": "registry:block",
+      "title": "调查与追踪面板",
+      "description": "受控的记录检索、指标与并排详情；筛选、分页和确认内容由调用方注入。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "input",
+        "skeleton"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/investigation-panel.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/investigation-panel.tsx"
         }
       ]
     },

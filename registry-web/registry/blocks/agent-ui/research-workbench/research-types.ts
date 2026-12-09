@@ -25,6 +25,32 @@ export type ResearchSettingsTab =
   | "storage"
   | "agents"
 
+/** Host-owned content shown as an additional view in the research capability library. */
+export interface ResearchCapabilityModule {
+  /** Stable, non-blank ID, unique among contributed modules. */
+  id: string
+  label: string
+  content: ReactNode
+}
+
+/** Host-owned content shown as an additional section in settings. */
+export interface ResearchSettingsSection {
+  /** Stable, non-blank ID, unique among contributed sections. */
+  id: string
+  label: string
+  content: ReactNode
+}
+
+/** @internal Contributed view keys cannot shadow built-ins. Preserve order; first duplicate wins. */
+export function researchContributionViews<T extends { id: string }>(entries: readonly T[] | undefined) {
+  const views = new Map<string, T>()
+  for (const entry of entries ?? []) {
+    const key = `contribution:${entry.id}`
+    if (entry.id.trim() && !views.has(key)) views.set(key, entry)
+  }
+  return views
+}
+
 export type ResearchSkin = "studio" | "caffeine" | "mono"
 export type ResearchColorMode = "light" | "dark"
 export type ResearchDensity = "compact" | "default" | "comfortable"
@@ -1068,6 +1094,7 @@ export interface ResearchOnboardingProps {
 
 export interface ResearchSettingsProps {
   modelSettings?: ModelSettingsData | undefined
+  settingsSections?: readonly ResearchSettingsSection[] | undefined
   skin: ResearchSkin
   colorMode: ResearchColorMode
   density: ResearchDensity
@@ -1326,6 +1353,10 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   agentHubCount?: number
   /** Controlled catalog import/preview panel in the skills library. */
   catalogImport?: ReactNode
+  /** Additional views in the skills library, in caller order after the built-in views. */
+  capabilityModules?: readonly ResearchCapabilityModule[] | undefined
+  /** Additional sections shared by embedded settings and the settings modal. */
+  settingsSections?: readonly ResearchSettingsSection[] | undefined
   /** 沉浸坞里的小版输入框；缺省使用内置极简 ResearchMiniComposer。 */
   miniComposer?: ReactNode
   onMiniSubmit?: (text: string) => void

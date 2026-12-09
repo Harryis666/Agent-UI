@@ -13,6 +13,7 @@ import {
   PaletteIcon,
   PencilLineIcon,
   PlusIcon,
+  PuzzleIcon,
   SettingsIcon,
   ShieldAlertIcon,
   SparklesIcon,
@@ -39,6 +40,7 @@ import {
 import { Switch } from "@/registry/ui/switch"
 import { Textarea } from "@/registry/ui/textarea"
 
+import { researchContributionViews } from "./research-types"
 import type {
   Readiness,
   ResearchAgent,
@@ -54,7 +56,7 @@ import type {
 
 const NAV_GROUPS: Array<{
   label: string
-  items: Array<{ id: ResearchSettingsTab; label: string; icon: LucideIcon }>
+  items: Array<{ id: string; label: string; icon: LucideIcon }>
 }> = [
   {
     label: "研究者与贡献",
@@ -749,6 +751,7 @@ function AiProfileSection({
 
 function ResearchSettings({
   modelSettings,
+  settingsSections,
   skin,
   colorMode,
   density,
@@ -775,7 +778,21 @@ function ResearchSettings({
   onOpenCapabilities,
   className,
 }: ResearchSettingsProps) {
-  const [tab, setTab] = React.useState<ResearchSettingsTab>(initialTab)
+  const [selectedTab, setTab] = React.useState<string>(initialTab)
+  const sections = researchContributionViews(settingsSections)
+  const activeSection = sections.get(selectedTab)
+  const tab = activeSection
+    ? undefined
+    : Object.hasOwn(PAGE_TITLES, selectedTab)
+      ? (selectedTab as ResearchSettingsTab)
+      : initialTab
+  const navGroups = sections.size ? [
+    ...NAV_GROUPS,
+    {
+      label: "扩展设置",
+      items: Array.from(sections, ([id, section]) => ({ id, label: section.label, icon: PuzzleIcon })),
+    },
+  ] : NAV_GROUPS
   const [savedLabel, setSavedLabel] = React.useState<string | null>(null)
   const [localPrefs, setLocalPrefs] = React.useState<ResearchPreferences>(
     preferencesProp ?? DEFAULT_PREFERENCES
@@ -801,6 +818,10 @@ function ResearchSettings({
   React.useEffect(() => {
     setTab(initialTab)
   }, [initialTab, open])
+
+  React.useEffect(() => {
+    if (tab !== undefined && tab !== selectedTab) setTab(tab)
+  }, [selectedTab, tab])
 
   React.useEffect(() => {
     return () => {
@@ -839,6 +860,7 @@ function ResearchSettings({
 
   if (!open && !embedded) return null
 
+  const activeTabKey = activeSection ? selectedTab : tab
   const modalBody = (
     <div
       role={embedded ? undefined : "dialog"}
@@ -855,14 +877,14 @@ function ResearchSettings({
         aria-label="设置分区"
         className="hidden w-52 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border/70 bg-sidebar p-3 text-sidebar-foreground @2xl/settings:flex"
       >
-        {NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.label} className="flex flex-col gap-1">
             <span className="px-2 pt-1 text-xs font-medium text-muted-foreground">
               {group.label}
             </span>
             {group.items.map((item) => {
               const Icon = item.icon
-              const selected = tab === item.id
+              const selected = activeTabKey === item.id
               return (
                 <button
                   key={item.id}
@@ -890,7 +912,7 @@ function ResearchSettings({
       <div className="@container/settings-body flex min-w-0 flex-1 flex-col bg-background">
         <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 px-5 py-3.5">
           <h2 className="truncate text-base font-semibold tracking-tight">
-            {PAGE_TITLES[tab]}
+            {tab === undefined ? activeSection?.label : PAGE_TITLES[tab]}
           </h2>
           {!embedded && onOpenChange ? (
             <Button
@@ -910,14 +932,17 @@ function ResearchSettings({
           data-hide-scrollbar=""
           className="flex gap-1 overflow-x-auto border-b border-border/60 px-4 py-2 @2xl/settings:hidden"
         >
-          {NAV_GROUPS.flatMap((g) => g.items).map((item) => (
+          {navGroups.flatMap((g) => g.items).map((item) => (
             <button
               key={item.id}
               type="button"
+              aria-current={activeTabKey === item.id ? "page" : undefined}
+              data-slot="research-settings-tab"
+              data-tab={item.id}
               onClick={() => setTab(item.id)}
               className={cn(
                 "shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors",
-                tab === item.id
+                activeTabKey === item.id
                   ? "bg-card text-card-foreground shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
@@ -928,6 +953,11 @@ function ResearchSettings({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          {activeSection ? (
+            <section key={selectedTab} aria-label={activeSection.label} data-slot="research-settings-section">
+              {activeSection.content}
+            </section>
+          ) : null}
           {tab === "profile" ? (
             <AiProfileSection
               profile={activeProfile}

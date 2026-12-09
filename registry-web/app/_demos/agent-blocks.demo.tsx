@@ -18,6 +18,7 @@ import { SettingsModal } from "@/registry/blocks/agent-ui/screens/settings-modal
 import { SignInShowcase } from "@/registry/blocks/agent-ui/screens/sign-in-showcase"
 import { UploadDocuments } from "@/registry/blocks/agent-ui/screens/upload-documents"
 import { DshSkeletonThread } from "@/app/_demos/dsh-skeleton-thread"
+import { InvestigationPanelDemo } from "@/app/_demos/investigation-panel.demo"
 import { ApprovalPanel } from "@/registry/ui/approval-panel"
 import { PlanReviewPanel } from "@/registry/ui/plan-review-panel"
 import { QuestionPanel } from "@/registry/ui/question-panel"
@@ -542,6 +543,22 @@ function TakeoverCardsDemo() {
 }
 
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-investigation-panel",
+    group: "L2 · 智能体复合块",
+    navTitle: "调查与追踪面板",
+    title: "调查与追踪面板 (Investigation Panel)",
+    sourceOrigin: "custom-block",
+    registryName: "block-investigation-panel",
+    sourcePath: "registry-web/registry/blocks/agent-ui/investigation-panel.tsx",
+    description: "受控检索、指标、操作与详情。宽容器并排，窄容器上下排列。",
+    keywords: "investigation trace search diagnostics 调查 追踪 诊断",
+    usageSnippet: `import { InvestigationPanel } from "@/components/blocks/agent-ui/investigation-panel"
+
+<InvestigationPanel title="调查记录" query={query} onQueryChange={setQuery}
+  items={results} selectedId={selectedId} onSelect={selectRecord} details={details} />`,
+    render: () => <InvestigationPanelDemo />,
+  },
   {
     id: "block-research-question-canvas",
     group: "L2 · 智能体复合块",
