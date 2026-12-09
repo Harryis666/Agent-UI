@@ -181,6 +181,77 @@ function renderInlineMarkdown(text: string): React.ReactNode {
   })
 }
 
+const ROSTER_ROOT_PARENT = "werden-supervisor"
+
+function isRosterChild(agent: HubAgent, agents: readonly HubAgent[]): boolean {
+  const parentId = agent.parentId
+  if (!parentId || parentId === ROSTER_ROOT_PARENT) return false
+  return agents.some((item) => item.id === parentId)
+}
+
+function rosterFamily(agent: HubAgent, agents: readonly HubAgent[]): HubAgent[] {
+  const children = agents.filter((item) => item.parentId === agent.id)
+  return children.length > 0 ? [agent, ...children] : [agent]
+}
+
+function RosterMemberButton({
+  agent,
+  selected,
+  grouped = false,
+  onSelect,
+}: {
+  agent: HubAgent
+  selected: boolean
+  grouped?: boolean
+  onSelect: (id: string) => void
+}) {
+  const hasStatus = !!agent.status && agent.status !== "idle"
+  return (
+    <button
+      type="button"
+      aria-current={selected ? "true" : undefined}
+      title={`${agent.name} · ${agent.role}`}
+      onClick={() => onSelect(agent.id)}
+      className={cn(
+        "relative grid h-13 w-full shrink-0 cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
+        selected
+          ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/90"
+          : grouped
+            ? "bg-card/80 text-foreground hover:bg-card"
+            : "text-foreground hover:bg-muted/70",
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "grid size-7.5 place-items-center rounded-md border font-serif text-base leading-none font-semibold",
+          selected
+            ? "border-foreground bg-foreground text-card"
+            : agent.kind === "builtin"
+              ? "border-foreground/25 bg-card text-foreground"
+              : "border-dashed border-foreground/25 bg-card text-foreground",
+        )}
+      >
+        {agentSeal(agent)}
+      </span>
+      <span className="grid min-w-0">
+        <b
+          className={cn(
+            "truncate text-sm font-medium",
+            hasStatus && "pr-3 @6xl/agents:pr-14",
+          )}
+        >
+          {agent.name}
+        </b>
+        <small className="truncate text-xs text-muted-foreground">
+          {agent.role}
+        </small>
+      </span>
+      <RosterStatus status={agent.status} />
+    </button>
+  )
+}
+
 function RosterStatus({ status }: { status: HubAgent["status"] }) {
   if (!status || status === "idle") return null
   const label =
@@ -1947,7 +2018,9 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
             >
               {(Object.keys(SECTIONS) as (keyof typeof SECTIONS)[]).map(
                 (kind, sectionIdx) => {
-                  const group = p.agents.filter((x) => x.kind === kind)
+                  const group = p.agents.filter(
+                    (x) => x.kind === kind && !isRosterChild(x, p.agents),
+                  )
                   if (group.length === 0) return null
                   return (
                     <div
@@ -1961,51 +2034,33 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                         {SECTIONS[kind]}
                       </p>
                       {group.map((agent) => {
-                        const selected = agent.id === p.selectedId
-                        const hasStatus =
-                          !!agent.status && agent.status !== "idle"
+                        const family = rosterFamily(agent, p.agents)
+                        if (family.length === 1) {
+                          return (
+                            <RosterMemberButton
+                              key={agent.id}
+                              agent={agent}
+                              selected={agent.id === p.selectedId}
+                              onSelect={p.onSelect}
+                            />
+                          )
+                        }
                         return (
-                          <button
-                            type="button"
+                          <div
                             key={agent.id}
-                            aria-current={selected ? "true" : undefined}
-                            title={`${agent.name} · ${agent.role}`}
-                            onClick={() => p.onSelect(agent.id)}
-                            className={cn(
-                              "relative grid h-13 w-full shrink-0 cursor-pointer grid-cols-[1.875rem_minmax(0,1fr)] items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50",
-                              selected
-                                ? "bg-card text-card-foreground shadow-2xs ring-1 ring-border/90"
-                                : "text-foreground hover:bg-muted/70",
-                            )}
+                            data-slot="agent-family"
+                            className="flex flex-col gap-1.5 rounded-xl bg-muted/80 p-1.5"
                           >
-                            <span
-                              aria-hidden="true"
-                              className={cn(
-                                "grid size-7.5 place-items-center rounded-md border font-serif text-base leading-none font-semibold",
-                                selected
-                                  ? "border-foreground bg-foreground text-card"
-                                  : agent.kind === "builtin"
-                                    ? "border-foreground/25 bg-card text-foreground"
-                                    : "border-dashed border-foreground/25 bg-card text-foreground",
-                              )}
-                            >
-                              {agentSeal(agent)}
-                            </span>
-                            <span className="grid min-w-0">
-                              <b
-                                className={cn(
-                                  "truncate text-sm font-medium",
-                                  hasStatus && "pr-3 @6xl/agents:pr-14",
-                                )}
-                              >
-                                {agent.name}
-                              </b>
-                              <small className="truncate text-xs text-muted-foreground">
-                                {agent.role}
-                              </small>
-                            </span>
-                            <RosterStatus status={agent.status} />
-                          </button>
+                            {family.map((member) => (
+                              <RosterMemberButton
+                                key={member.id}
+                                agent={member}
+                                grouped
+                                selected={member.id === p.selectedId}
+                                onSelect={p.onSelect}
+                              />
+                            ))}
+                          </div>
                         )
                       })}
                     </div>
