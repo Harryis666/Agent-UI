@@ -4,7 +4,7 @@ import * as React from "react"
 import { CompassIcon, FolderOpenIcon, SparklesIcon } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
-import { Badge } from "@/registry/ui/badge"
+import { Chip } from "@/registry/ui/chip"
 import {
   Empty,
   EmptyDescription,
@@ -267,9 +267,14 @@ function ResearchHome({
           </h1>
           <p className="flex max-w-full flex-wrap items-center justify-center gap-1.5 text-sm text-muted-foreground">
             <span>我是</span>
-            <Badge variant="outline" data-slot="research-home-agent-tag">
+            <Chip
+              color="blue"
+              variant="caption"
+              data-slot="research-home-agent-tag"
+              className="max-w-full truncate"
+            >
               {agentName}
-            </Badge>
+            </Chip>
             <span>今天想从哪里开始？</span>
           </p>
         </div>
