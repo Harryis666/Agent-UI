@@ -3730,6 +3730,7 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "badge",
         "block-research-types",
         "empty",
         "utils"

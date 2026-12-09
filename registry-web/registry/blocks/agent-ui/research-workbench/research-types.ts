@@ -99,6 +99,10 @@ export interface ResearchSession {
   id: string
   title: string
   updatedLabel: string
+  /** 分身 Preset，用来画会话卡片上的标识。 */
+  agentId?: string
+  /** 这条会话当前是否还在跑。缺省视为空闲。 */
+  running?: boolean
 }
 
 export interface ResearchNode {
@@ -1056,8 +1060,12 @@ export interface ResearchHomeProps {
   quickActions: ResearchQuickAction[]
   topics: ResearchTopic[]
   inspirations: ResearchInspiration[]
+  /** 用来给会话卡片上的标识取色。缺省时标识用第一档色。 */
+  agents?: ResearchAgent[]
   onQuickPrompt: (prompt: string) => void
   onTopicChange: (topicId: string) => void
+  /** 打开一条历史会话。同时会先切到该会话所属课题。 */
+  onOpenSession?: (sessionId: string) => void
   className?: string
 }
 
