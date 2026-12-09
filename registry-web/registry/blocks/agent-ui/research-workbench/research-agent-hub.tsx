@@ -206,7 +206,7 @@ function RosterBranch({ last }: { last: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-y-0 left-0 w-3 text-border"
+      className="pointer-events-none absolute inset-y-0 left-0 w-3 text-muted-foreground/70"
     >
       <svg
         width={BRANCH_WIDTH}
@@ -219,7 +219,7 @@ function RosterBranch({ last }: { last: boolean }) {
       </svg>
       {last ? null : (
         <span
-          className="absolute left-0 w-px bg-border"
+          className="absolute left-0 w-px bg-muted-foreground/70"
           style={{ top: BRANCH_Y - BRANCH_RADIUS, bottom: 0 }}
         />
       )}
@@ -2082,12 +2082,12 @@ export function ResearchAgentHub(p: ResearchAgentHubProps) {
                               selected={parent.id === p.selectedId}
                               onSelect={p.onSelect}
                             />
-                            <ul>
+                            <ul className="ps-2.5">
                               {children.map((member, index) => (
                                 <li
                                   key={member.id}
                                   data-slot="agent-family-branch"
-                                  className="relative pl-4"
+                                  className="relative ps-4"
                                 >
                                   <RosterBranch last={index === children.length - 1} />
                                   <RosterMemberButton
