@@ -99,21 +99,23 @@ export const DEMO_AGENTS: ResearchAgent[] = [
 export const DEMO_RUNNING_AGENT_IDS = ["werden-experiment"]
 
 const surveySessions = [
-  { id: "sess-survey-1", title: "乘波体前缘该不该钝化", updatedLabel: "昨天" },
+  { id: "sess-survey-1", title: "乘波体前缘该不该钝化", updatedLabel: "昨天", agentId: "werden-literature" },
 ]
 const ideaSessions = [
-  { id: "sess-idea-1", title: "钝化半径和热流的关系", updatedLabel: "今天 09:40" },
+  { id: "sess-idea-1", title: "钝化半径和热流的关系", updatedLabel: "今天 09:40", agentId: "werden-ideation", running: true },
 ]
 const experimentSessions = [
   {
     id: "sess-exp-1",
     title: "马赫 6 的三组工况",
     updatedLabel: "今天 11:05",
+    agentId: "werden-experiment",
   },
   {
     id: "sess-exp-2",
     title: "对照：锐前缘",
     updatedLabel: "今天 11:20",
+    agentId: "werden-experiment",
   },
 ]
 

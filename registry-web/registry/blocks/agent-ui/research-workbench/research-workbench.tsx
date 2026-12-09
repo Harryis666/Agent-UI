@@ -844,8 +844,13 @@ export function ResearchWorkbench({
             quickActions={quickActions}
             topics={topics}
             inspirations={inspirations}
+            agents={agents}
             onQuickPrompt={(prompt) => onQuickPrompt?.(prompt)}
             onTopicChange={setTopic}
+            onOpenSession={(sessionId) => {
+              onOpenSession?.(sessionId)
+              setScreen("stream")
+            }}
           />
         )
       case "stream":
