@@ -23,7 +23,7 @@ import type {
   ResearchTextMaterialEntry,
   ResearchTopic,
   ResearchWorkspaceEntry,
-} from "./research-types"
+} from "@/registry/blocks/agent-ui/research-workbench/research-types"
 
 export const DEMO_USER_NAME = "陈予安"
 export const DEMO_USER_ROLE = "一年级研究生"

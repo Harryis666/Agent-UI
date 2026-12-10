@@ -263,7 +263,7 @@ function ResearchHome({
         <div className="flex w-full min-w-0 flex-col items-center gap-2 text-center">
           <SparklesIcon aria-hidden className="size-5 text-primary" />
           <h1 className="max-w-full truncate text-2xl font-semibold tracking-tight @xl/home:text-3xl">
-            {greetingFor(hour)}，{userName}
+            {userName ? `${greetingFor(hour)}，${userName}` : greetingFor(hour)}
           </h1>
           <p className="flex max-w-full flex-wrap items-center justify-center gap-1.5 text-sm text-muted-foreground">
             <span>我是</span>

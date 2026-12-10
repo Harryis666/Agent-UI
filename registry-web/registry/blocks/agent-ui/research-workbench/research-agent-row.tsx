@@ -331,17 +331,6 @@ function ResearchAgentRow({
               className="mx-0.5 hidden h-4 w-px shrink-0 bg-border/80 @lg/agents:block"
             />
           ) : null}
-          {demo ? (
-            <span
-              role="status"
-              data-slot="research-topbar-demo"
-              title="演示数据 · 对话尚未接通 DSH 会话"
-              className="max-w-60 truncate rounded-md border border-border/60 bg-muted/70 px-2 py-0.5 text-xs text-muted-foreground"
-            >
-              <span className="hidden @xl/agents:inline">演示数据 · 对话尚未接通 DSH 会话</span>
-              <span className="@xl/agents:hidden">演示</span>
-            </span>
-          ) : null}
           {detailAvailable && !detailOpen ? (
             <Button
               type="button"

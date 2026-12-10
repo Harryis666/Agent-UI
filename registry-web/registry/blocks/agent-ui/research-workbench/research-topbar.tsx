@@ -223,28 +223,15 @@ function ResearchTopbar({
             className="mx-0.5 hidden h-4 w-px shrink-0 bg-sidebar-border @lg/topbar:block"
           />
         ) : null}
-        {demo ? (
-          <>
-            <span
-              role="status"
-              data-slot="research-topbar-demo"
-              title="演示数据 · 对话尚未接通 DSH 会话"
-              className="max-w-60 truncate rounded-full bg-sidebar-accent/85 px-2.5 py-0.5 text-xs text-muted-foreground ring-1 ring-sidebar-border/70"
-            >
-              <span className="hidden @xl/topbar:inline">演示数据 · 对话尚未接通 DSH 会话</span>
-              <span className="@xl/topbar:hidden">演示</span>
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              data-slot="research-topbar-exit"
-              onClick={onExit}
-            >
-              返回 DSH 会话
-            </Button>
-          </>
-        ) : null}
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          data-slot="research-topbar-exit"
+          onClick={onExit}
+        >
+          返回 DSH 会话
+        </Button>
         {showDetailToggle && !detailOpen ? (
           <Button
             type="button"

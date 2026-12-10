@@ -440,7 +440,7 @@ function ResearcherProfileSection({
                   <Input
                     value={draft.userName}
                     onChange={(event) => setDraft((prev) => ({ ...prev, userName: event.target.value }))}
-                    placeholder="如：陈予安"
+                    placeholder="你的名字"
                   />
                 </label>
                 <label className="grid gap-1 text-xs font-medium text-muted-foreground">
@@ -578,7 +578,7 @@ function ResearcherProfileSection({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {metrics?.isDemoSample ? <Badge variant="outline">演示样本</Badge> : <Badge variant="secondary">实时聚合</Badge>}
+            <Badge variant="secondary">实时聚合</Badge>
             <Button
               type="button"
               variant="outline"
@@ -1301,10 +1301,10 @@ function ResearchSettings({
   onOpenChange,
   embedded = false,
   initialTab = "profile",
-  userName = "陈予安",
-  userRole = "硕士研究生",
-  dossierHeadline = "正在开展临近空间乘波体前缘气动热与热防护权衡研究，要求每条学术结论可回溯至原论文页码与段落锚点。",
-  dossierInterests = ["乘波体前缘", "热流测量", "证据可回溯写作"],
+  userName = "",
+  userRole = "",
+  dossierHeadline = "",
+  dossierInterests = [],
   topics = [],
   agents = [],
   onOpenCapabilities,

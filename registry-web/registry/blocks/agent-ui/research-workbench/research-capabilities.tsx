@@ -18,7 +18,7 @@ import type {
   ResearchCapabilitiesProps,
 } from "./research-types"
 
-const WRITE_BACK_NOTE = "演示，尚未写回预设"
+const WRITE_BACK_NOTE = "尚未写回预设"
 
 /** 蓝图坐标系（viewBox 0 0 400 260）里各舱位的锚点。 */
 const SLOT_ANCHORS: Record<CapabilitySlot, { x: number; y: number }> = {
