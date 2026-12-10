@@ -76,6 +76,7 @@ export function DocumentPreview({
   const [firstLine, setFirstLine] = React.useState(1)
   const more = React.useRef<AbortController | null>(null)
   const [text, setText] = React.useState("")
+  const [textAddress, setTextAddress] = React.useState<string>()
   const [eof, setEof] = React.useState(false)
   const [bytes, setBytes] = React.useState<DocumentBytes | undefined>(undefined)
   const [failure, setFailure] = React.useState<string | undefined>(undefined)
@@ -127,6 +128,7 @@ export function DocumentPreview({
         if (controller.signal.aborted) return
         setFirstLine(page.offset)
         setText(page.text)
+        setTextAddress(address)
         setEof(page.eof)
         versionRef.current = page.version
         setLoading(false)
@@ -161,12 +163,16 @@ export function DocumentPreview({
   }, [address, reader])
 
   const loadMore = () => {
-    if (eof || loading || more.current) return
+    if (eof || loading || textAddress !== address || more.current) return
     const offset = firstLine + text.replace(/\n$/, "").split("\n").length
     const controller = new AbortController()
     more.current = controller
     void reader.readText(address, offset, controller.signal).then((page) => {
       if (controller.signal.aborted) return
+      if (page.version !== versionRef.current) {
+        setReloadKey((value) => value + 1)
+        return
+      }
       setText((current) => `${current}${current.endsWith("\n") || current.length === 0 ? "" : "\n"}${page.text}`)
       setEof(page.eof)
     }).catch((error: unknown) => {
@@ -273,7 +279,13 @@ export function DocumentPreview({
         {loading && text.length === 0 && bytes === undefined ? (
           <p className="p-4 text-sm text-muted-foreground">正在读取…</p>
         ) : null}
-        {active === "markdown" ? <MarkdownBody address={address} reader={reader} source={text} wrap={wrap} {...(line !== undefined ? { line } : {})} nav={nav} /> : null}
+        {active === "markdown" && textAddress === address ? (
+          <MarkdownBody key={address} address={address} reader={reader} source={text} wrap={wrap} nav={nav}
+            {...(line !== undefined ? { line } : {})}
+            {...(failure !== undefined ? { failure } : {})}
+            {...(!loading && !eof ? { onLoadMore: loadMore } : {})}
+          />
+        ) : null}
         {active === "code" || active === "text" ? (
           <CodeBody
              firstLine={firstLine}
@@ -343,8 +355,9 @@ function Notice({ title, detail, children }: { title: string; detail?: string; c
   )
 }
 
-function MarkdownBody({ address, reader, source, wrap, line, nav }: {
+function MarkdownBody({ address, reader, source, wrap, line, nav, failure, onLoadMore }: {
   address: string; reader: DocumentPreviewReader; source: string; wrap: boolean; line?: number; nav: number
+  failure?: string; onLoadMore?: () => void
 }) {
   const renderImage = React.useCallback((href: string, alt: string) => {
     let path: string
@@ -379,6 +392,10 @@ function MarkdownBody({ address, reader, source, wrap, line, nav }: {
         <pre className="mb-4 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs">{front.raw}</pre>
       ) : null}
       <MarkdownView source={front.body} headingOffset={2} allowHtmlTables renderLocalImage={renderImage} />
+      {failure !== undefined ? <p role="status" className="text-sm text-muted-foreground">{failure}</p> : null}
+      {onLoadMore !== undefined ? (
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onLoadMore}>加载更多</Button>
+      ) : null}
     </div>
   )
 }
