@@ -128,7 +128,10 @@ export interface ResearchAgent {
 export interface ResearchSession {
   id: string
   title: string
+  /** 演示或已排版好的时间文案。有 `updatedAt` 时首页改用那个时间戳。 */
   updatedLabel: string
+  /** 最近一次用户可见活动的时间（Unix 毫秒）。缺省时首页只显示运行状态。 */
+  updatedAt?: number
   /** 分身 Preset，用来画会话卡片上的标识。 */
   agentId?: string
   /** 这条会话当前是否还在跑。缺省视为空闲。 */
