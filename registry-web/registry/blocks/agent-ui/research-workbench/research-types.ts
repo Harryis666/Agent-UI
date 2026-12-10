@@ -699,7 +699,7 @@ export type ResearchPaperPdfReason = "missing" | "too-large" | "unavailable"
 
 /** 只读原页载荷。失败原因留给舞台写明，不把缺文件画成空白页。 */
 export type ResearchPaperPdfPayload =
-  | { readonly ok: true; readonly data: Uint8Array }
+  | { readonly ok: true; readonly data: Uint8Array; readonly downloadUrl?: string }
   | { readonly ok: false; readonly reason: ResearchPaperPdfReason; readonly message: string }
 
 export interface ResearchPaperReaderData {

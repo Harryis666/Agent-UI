@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, FileWarningIcon } from "lucide-react"
+import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, FileWarningIcon } from "lucide-react"
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist"
 
 import { Button } from "@/registry/ui/button"
@@ -33,7 +33,7 @@ export function PaperPdfStage({
 }) {
   const [phase, setPhase] = React.useState<Phase>("loading")
   const [message, setMessage] = React.useState("")
-  const [payload, setPayload] = React.useState<Uint8Array | undefined>(undefined)
+  const [payload, setPayload] = React.useState<Extract<ResearchPaperPdfPayload, { ok: true }> | undefined>(undefined)
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -59,7 +59,7 @@ export function PaperPdfStage({
       (result) => {
         if (!active) return
         if (result.ok) {
-          setPayload(result.data)
+          setPayload(result)
           setPhase("ready")
           return
         }
@@ -98,10 +98,14 @@ export function PaperPdfStage({
             </p>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground">原文版面 · 只读</p>
+        {phase === "ready" && payload?.downloadUrl && /^\/(?![\/\\])[^\\]*$/.test(payload.downloadUrl) ? (
+          <Button asChild variant="outline" size="xs">
+            <a href={payload.downloadUrl} download><DownloadIcon aria-hidden />下载 PDF</a>
+          </Button>
+        ) : <p className="text-xs text-muted-foreground">原文版面 · 只读</p>}
       </div>
       {phase === "ready" && payload !== undefined ? (
-        <PdfViewport data={payload} />
+        <PdfViewport data={payload.data} />
       ) : phase === "ready" ? null : (
         <StageNotice phase={phase} message={message} />
       )}

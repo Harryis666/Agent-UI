@@ -49,6 +49,10 @@ type MarkdownViewProps = {
   onChange?: (next: string) => void
   /** 为 true 时才加载 http(s) 图片。默认只显示替代文本。 */
   allowRemoteImages?: boolean
+  /** Called only from parsed Markdown image tokens, never arbitrary HTML. */
+  renderLocalImage?: (href: string, alt: string) => React.ReactNode
+  /** Render HTML table fragments by rebuilding only standard table elements and text. */
+  allowHtmlTables?: boolean
   /**
    * 标题视觉层级偏移。0 表示 `#` 仍是 h1。
    * 文献仓右栏预览用 3，让窄栏里的一级标题从 h4 起排。
@@ -70,6 +74,8 @@ type MarkdownViewProps = {
 
 interface RenderOptions {
   allowRemoteImages: boolean
+  renderLocalImage?: ((href: string, alt: string) => React.ReactNode) | undefined
+  allowHtmlTables: boolean
   headingOffset: number
   citations?: Record<string, CitationAnchorItem> | undefined
   onOpenCitation?: ((citation: CitationAnchorItem) => void) | undefined
@@ -366,6 +372,8 @@ function renderToken(
     case "image": {
       const href = safeHref(token.href)
       const alt = restoreMath(token.text, atoms) || "图片"
+      const local = options.renderLocalImage?.(token.href, alt)
+      if (local != null) return <React.Fragment key={key}>{local}</React.Fragment>
       if (options.allowRemoteImages && href !== undefined) {
         return (
           // 远程图只有调用方显式打开才请求，并带 no-referrer。
@@ -474,15 +482,60 @@ function renderToken(
           className="me-2 align-middle"
         />
       )
-    case "html":
+    case "html": {
+      const html = restoreMath(token.text || token.raw, atoms)
+      if ('block' in token && token.block && options.allowHtmlTables && /^\s*<table[\s>]/i.test(html)) {
+        return <SafeHtmlTable key={key} source={html} renderImage={options.renderLocalImage} />
+      }
       return (
-        <span key={key}>{restoreMath(token.text || token.raw, atoms)}</span>
+        <span key={key}>{html}</span>
       )
+    }
     default:
       return (
         <span key={key}>{restoreMath(rawOf(token), atoms)}</span>
       )
   }
+}
+
+const TABLE_TAGS = new Set(["table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "br"])
+
+function SafeHtmlTable({ source, renderImage }: {
+  source: string
+  renderImage: RenderOptions["renderLocalImage"]
+}) {
+  const [content, setContent] = React.useState<React.ReactNode>(null)
+  React.useEffect(() => {
+    // A detached template is inert. Never insert parsed input markup or its attributes.
+    const template = document.createElement("template")
+    template.innerHTML = source
+    const table = Array.from(template.content.children).find((child) => child.localName === "table")
+    const project = (node: Node, key: string, depth: number): React.ReactNode => {
+      if (depth > 24) return null
+      if (node.nodeType === Node.TEXT_NODE) return node.textContent
+      if (node.nodeType !== Node.ELEMENT_NODE) return null
+      const element = node as Element
+      const tag = element.localName
+      if (tag === "img") {
+        const alt = element.getAttribute("alt") || "图片"
+        return <React.Fragment key={key}>{renderImage?.(element.getAttribute("src") ?? "", alt) ?? alt}</React.Fragment>
+      }
+      if (["script", "style", "iframe", "object", "template"].includes(tag)) return null
+      const children = Array.from(node.childNodes).map((child, index) => project(child, `${key}.${index}`, depth + 1))
+      if (!TABLE_TAGS.has(tag)) return <React.Fragment key={key}>{children}</React.Fragment>
+      if (tag === "br") return <br key={key} />
+      const props: { key: string; colSpan?: number; rowSpan?: number } = { key }
+      if (tag === "td" || tag === "th") {
+        for (const [attr, prop] of [["colspan", "colSpan"], ["rowspan", "rowSpan"]] as const) {
+          const value = Number(element.getAttribute(attr))
+          if (Number.isInteger(value) && value > 0 && value <= 100) props[prop] = value
+        }
+      }
+      return React.createElement(tag, props, children)
+    }
+    setContent(table ? project(table, "table", 0) : source)
+  }, [source, renderImage])
+  return <div data-slot="markdown-table" className="overflow-x-auto rounded-xl border border-border/80 bg-card text-xs">{content}</div>
 }
 
 function rawOf(token: Token): string {
@@ -805,6 +858,8 @@ function MarkdownView({
   source,
   onChange,
   allowRemoteImages = false,
+  renderLocalImage,
+  allowHtmlTables = false,
   headingOffset = 0,
   sourceToggle = false,
   mode: modeProp,
@@ -838,12 +893,14 @@ function MarkdownView({
   const renderOptions = React.useMemo<RenderOptions>(
     () => ({
       allowRemoteImages,
+      renderLocalImage,
+      allowHtmlTables,
       headingOffset: offset,
       citations,
       onOpenCitation,
       onActivateLink,
     }),
-    [allowRemoteImages, citations, offset, onActivateLink, onOpenCitation]
+    [allowRemoteImages, allowHtmlTables, renderLocalImage, citations, offset, onActivateLink, onOpenCitation]
   )
   const body = React.useMemo(
     () => renderMarkdown(draft, renderOptions),
