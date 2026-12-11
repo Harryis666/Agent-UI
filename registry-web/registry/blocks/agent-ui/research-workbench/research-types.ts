@@ -19,15 +19,45 @@ export type ResearchScreen =
 
 export type ResearchSettingsTab =
   | "profile"
-  | "general"
   | "appearance"
+  | "workflow"
   | "models"
+  | "engines"
   | "storage"
-  | "agents"
+
+/** Host-owned content shown as an additional view in the research capability library. */
+export interface ResearchCapabilityModule {
+  /** Stable, non-blank ID, unique among contributed modules. */
+  id: string
+  label: string
+  content: ReactNode
+}
+
+/** Host-owned content shown as an additional section in settings. */
+export interface ResearchSettingsSection {
+  /** Stable, non-blank ID, unique among contributed sections. */
+  id: string
+  label: string
+  content: ReactNode
+}
+
+/** @internal Contributed view keys cannot shadow built-ins. Preserve order; first duplicate wins. */
+export function researchContributionViews<T extends { id: string }>(entries: readonly T[] | undefined) {
+  const views = new Map<string, T>()
+  for (const entry of entries ?? []) {
+    const key = `contribution:${entry.id}`
+    if (entry.id.trim() && !views.has(key)) views.set(key, entry)
+  }
+  return views
+}
 
 export type ResearchSkin = "studio" | "caffeine" | "mono"
-export type ResearchColorMode = "light" | "dark"
+/** `system` means "follow the DSH host theme"; the workbench resolves it for rendering. */
+export type ResearchColorMode = "system" | "light" | "dark"
 export type ResearchDensity = "compact" | "default" | "comfortable"
+export type ResearchReadingScale = "small" | "normal" | "large"
+export type ResearchCanvasCreatePolicy = "propose" | "draft-only"
+export type ResearchCitationStyle = "apa" | "ieee" | "gbt7714" | "bibtex"
 export type ResearchAgentKind = "auto" | "specialist" | "custom"
 export const RESEARCH_OBJECT_KINDS = [
   "survey", "idea", "experiment", "dataset", "figure", "manuscript", "patent", "deck",
@@ -98,7 +128,10 @@ export interface ResearchAgent {
 export interface ResearchSession {
   id: string
   title: string
+  /** 演示或已排版好的时间文案。有 `updatedAt` 时首页改用那个时间戳。 */
   updatedLabel: string
+  /** 最近一次用户可见活动的时间（Unix 毫秒）。缺省时首页只显示运行状态。 */
+  updatedAt?: number
   /** 分身 Preset，用来画会话卡片上的标识。 */
   agentId?: string
   /** 这条会话当前是否还在跑。缺省视为空闲。 */
@@ -882,6 +915,33 @@ export interface ReadinessCheck {
   detail: string
 }
 
+/** One row of the aggregated environment self-check (`GET /werden/api/diagnostics`). */
+export interface ResearchDiagnosticCheck {
+  id: string
+  label: string
+  status: Readiness
+  /** 收起时的一行状态。 */
+  summary: string
+  /** 不可用时研究者会失去什么，绝不伪装成已经就绪。 */
+  detail: string
+  details?: string[]
+  /** 只有真正能修复时才给动作。 */
+  action?: { id: "return-dsh" | "open-engines" | "open-models"; label: string }
+}
+
+/** 真实运行时诊断：真实数据根、Schema 版本、已加载子组件与各引擎健康度。 */
+export interface ResearchDiagnostics {
+  storageRoot: string
+  schemaVersion: number
+  layoutVersion: number
+  components: string[]
+  checks: ResearchDiagnosticCheck[]
+  index: { figures: number; texts: number }
+  degraded: boolean
+  reason: string | null
+  generatedAt: number
+}
+
 export interface ResearchGraphNode {
   id: string
   topicId: string
@@ -913,6 +973,10 @@ export interface ResearchSidebarProps {
   userName: string
   userRole?: string
   colorMode?: ResearchColorMode
+  /** 解析后的实际明暗，决定用户菜单的切换方向。 */
+  resolvedColorMode?: "light" | "dark"
+  /** 环境自检是否存在未就绪项，决定「环境就绪检查」右侧的状态点。 */
+  diagnosticsDegraded?: boolean
   onScreenChange: (screen: ResearchScreen) => void
   onTopicChange: (topicId: string) => void
   onOpenSession: (sessionId: string) => void
@@ -970,7 +1034,20 @@ export interface ResearchSessionLineage {
 export interface ResearchPreferences {
   auditBeforeReportWrite: boolean
   defaultPageCitations: boolean
-  autoBindCanvasNode: boolean
+  notifyApprovals: boolean
+  notifyLongTasks: boolean
+  notifySound: boolean
+  reducedMotion: boolean
+  readingScale: ResearchReadingScale
+  canvasCreatePolicy: ResearchCanvasCreatePolicy
+  defaultStartAgentId?: string
+  /** 深度推演与审计模型；空值表示同默认模型。 */
+  reasoningModel?: string
+  /** 快速后台整理模型；空值表示同默认模型。 */
+  fastModel?: string
+  defaultJournalPreset?: string
+  defaultPlotPalette?: string
+  citationStyle: ResearchCitationStyle
 }
 
 /** 可编辑的研究者跨课题画像（对应 `.werden/dossier/profile.json`）。 */
@@ -1057,6 +1134,8 @@ export interface ResearchAgentRowProps {
   headerActions?: ReactNode
   onScreenChange: (screen: ResearchScreen) => void
   onNewSession?: (agentId: string) => void
+  /** 取代右上角「新会话」按钮的会话历史菜单。 */
+  sessionMenu?: ReactNode
   className?: string
 }
 
@@ -1083,8 +1162,11 @@ export interface ResearchOnboardingProps {
 
 export interface ResearchSettingsProps {
   modelSettings?: ModelSettingsData | undefined
+  settingsSections?: readonly ResearchSettingsSection[] | undefined
   skin: ResearchSkin
   colorMode: ResearchColorMode
+  /** 解析后的实际明暗，供 `system` 时展示“当前跟随宿主：浅色/深色”。 */
+  resolvedColorMode?: "light" | "dark"
   density: ResearchDensity
   onSkinChange: (skin: ResearchSkin) => void
   onColorModeChange: (mode: ResearchColorMode) => void
@@ -1093,6 +1175,10 @@ export interface ResearchSettingsProps {
   onPreferencesChange?: (patch: Partial<ResearchPreferences>) => void
   storageRoot?: string
   checks?: ReadinessCheck[]
+  diagnostics?: ResearchDiagnostics | null
+  onRecheckDiagnostics?: () => void
+  onDiagnosticAction?: (action: "return-dsh" | "open-engines" | "open-models") => void
+  onExportTopic?: () => void
   profile?: ResearcherProfileData
   onSaveProfile?: (profile: ResearcherProfileData) => void
   dossierMetrics?: ResearchDossierMetrics | null
@@ -1338,11 +1424,29 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   agentHub?: ReactNode
   /** 当宿主希望把「团队配置 | 科研办公室」胶囊统一抬升至工作台顶栏正中时使用。 */
   renderAgentHub?: (view: "team" | "office") => ReactNode
+  /** 当宿主希望提供自定义的科学问题演进画布（保留多课题总览与单课题切换）时使用。 */
+  renderCanvas?: (props: {
+    scope: "global" | "topic"
+    onScopeChange: (scope: "global" | "topic") => void
+    activeTopicId?: string
+    focusObject?: { topicId: string; objectId: string }
+    onOpenNode: (node: ResearchGraphNode) => void
+    onEnterTopic: (topicId: string, objectId?: string) => void
+    onStartConversation: () => void
+    onCreateTopic?: () => void
+    onExportTopic?: (topicId: string) => void | Promise<void>
+    onMoveObject?: (topicId: string, objectId: string, position: { x: number; y: number }, expectedRevision: number) => void | Promise<void>
+    onCreateObject?: (topicId: string, input: { kind: ResearchNodeKind; title: string; position: { x: number; y: number } }) => void | Promise<void>
+  }) => ReactNode
   agentHubView?: "team" | "office"
   onAgentHubViewChange?: (view: "team" | "office") => void
   agentHubCount?: number
   /** Controlled catalog import/preview panel in the skills library. */
   catalogImport?: ReactNode
+  /** Additional views in the skills library, in caller order after the built-in views. */
+  capabilityModules?: readonly ResearchCapabilityModule[] | undefined
+  /** Additional sections shared by embedded settings and the settings modal. */
+  settingsSections?: readonly ResearchSettingsSection[] | undefined
   /** 沉浸坞里的小版输入框；缺省使用内置极简 ResearchMiniComposer。 */
   miniComposer?: ReactNode
   onMiniSubmit?: (text: string) => void
@@ -1358,6 +1462,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   onTransferFile?: (file: DocumentFileTransfer) => void
   /** 从对话里打开一个文件。`nonce` 变化才处理一次。 */
   pendingFile?: { nonce: number; address: string; line?: number }
+  /** 从输入舱等外部入口打开设置弹窗。`nonce` 变化才处理一次。 */
+  settingsRequest?: { nonce: number; tab: ResearchSettingsTab }
   detailOpen?: boolean
   detailMode?: "side" | "full"
   /** 拖过之后的像素宽度。缺省时详情栏占左侧栏以外区域的一半。 */
@@ -1392,6 +1498,11 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   preferences?: ResearchPreferences
   onPreferencesChange?: (patch: Partial<ResearchPreferences>) => void
   storageRoot?: string
+  diagnostics?: ResearchDiagnostics | null
+  onRecheckDiagnostics?: () => void
+  onDiagnosticAction?: (action: "return-dsh" | "open-engines" | "open-models") => void
+  /** 宿主持有的实际明暗。`colorMode` 为 `system` 时用它解析。 */
+  hostColorMode?: "light" | "dark"
   researcherProfile?: ResearcherProfileData
   onSaveResearcherProfile?: (profile: ResearcherProfileData) => void
   dossierMetrics?: ResearchDossierMetrics | null
@@ -1402,6 +1513,8 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   /** 后台有子会话在跑的 Preset，在第二行亮脉冲点。 */
   runningAgentIds?: string[]
   onNewSession?: (agentId: string) => void
+  /** 放在智能体条右上角，替代「新会话」按钮。 */
+  sessionMenu?: ReactNode
   onCreateTopic?: () => void
   onImitateMaterial?: (materialId: string) => void
   onPinMaterial?: (materialId: string) => void

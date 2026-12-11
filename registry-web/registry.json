@@ -299,6 +299,19 @@
       ]
     },
     {
+      "name": "domain-knowledge-tradeoffs",
+      "type": "registry:lib",
+      "title": "domain-knowledge-tradeoffs",
+      "dependencies": [],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/domain-knowledge-tradeoffs.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "markdown-source",
       "type": "registry:lib",
       "title": "markdown-source",
@@ -3035,6 +3048,7 @@
         "approval-panel",
         "badge",
         "button",
+        "domain-knowledge-tradeoffs",
         "fx-star-border",
         "kbd",
         "model-providers",
@@ -3042,7 +3056,6 @@
         "popover",
         "question-panel",
         "queue-dock",
-        "scroll-area",
         "separator",
         "slider",
         "switch",
@@ -3055,6 +3068,28 @@
           "path": "registry/blocks/agent-ui/composer-panel.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/composer-panel.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-investigation-panel",
+      "type": "registry:block",
+      "title": "调查与追踪面板",
+      "description": "受控的记录检索、指标与并排详情；筛选、分页和确认内容由调用方注入。",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "button",
+        "empty",
+        "input",
+        "skeleton"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/investigation-panel.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/investigation-panel.tsx"
         }
       ]
     },
@@ -3543,13 +3578,24 @@
       "name": "block-model-settings",
       "type": "registry:block",
       "title": "block-model-settings",
-      "dependencies": [],
+      "dependencies": [
+        "lucide-react"
+      ],
       "registryDependencies": [
+        "alert",
+        "badge",
         "block-library-contract",
+        "block-research-types",
+        "block-settings-primitives",
         "button",
-        "input",
+        "collapsible",
+        "domain-knowledge-tradeoffs",
+        "input-group",
+        "popover",
         "progress",
-        "switch"
+        "select",
+        "switch",
+        "utils"
       ],
       "files": [
         {
@@ -4068,13 +4114,17 @@
         "lucide-react"
       ],
       "registryDependencies": [
+        "alert",
         "badge",
         "block-model-settings",
         "block-research-types",
+        "block-settings-primitives",
         "button",
+        "collapsible",
         "empty",
         "input",
-        "segmented-control",
+        "progress",
+        "select",
         "switch",
         "textarea",
         "utils"
@@ -4272,6 +4322,30 @@
           "path": "registry/blocks/agent-ui/research-workbench/sentence-detail-view.tsx",
           "type": "registry:block",
           "target": "components/blocks/agent-ui/research-workbench/sentence-detail-view.tsx"
+        }
+      ]
+    },
+    {
+      "name": "block-settings-primitives",
+      "type": "registry:block",
+      "title": "block-settings-primitives",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-research-types",
+        "button",
+        "collapsible",
+        "input-group",
+        "segmented-control",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/settings-primitives.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/settings-primitives.tsx"
         }
       ]
     },
