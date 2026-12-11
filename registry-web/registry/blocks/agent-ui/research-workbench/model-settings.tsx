@@ -777,8 +777,9 @@ export function EngineSettings({
             </Collapsible>
           </SettingsRow>
           <p className="py-2 pe-5 text-xs/relaxed text-muted-foreground">
-            MinerU 云端是唯一的解析通道。缺凭据、鉴权失败、超额或超时都会让作业显式失败，并把原因写进入库队列，
-            不再退化为纯文本层。
+            主通道是 MinerU 云端。缺凭据、401、429、超时或云端不可用时，降级为 PDF.js 纯文本
+            （pdfjs-basic · quality=text-only · 精度 page），作业进入 degraded 而不是 failed，
+            稳定原因为 MINERU_NOT_CONFIGURED / MINERU_AUTH / MINERU_QUOTA / MINERU_TIMEOUT。
           </p>
         </SettingsCard>
       </div>
@@ -921,7 +922,7 @@ export function EngineSettings({
           <CloudIcon aria-hidden />
           <AlertTitle>部分引擎处于降级状态</AlertTitle>
           <AlertDescription>
-            检索会更偏向关键词匹配；解析失败不会静默降级，原因写在入库队列里。
+            检索会更偏向关键词匹配；解析会降级为 PDF.js 纯文本，降级原因写入入库队列。
           </AlertDescription>
         </Alert>
       ) : null}
