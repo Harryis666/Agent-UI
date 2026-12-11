@@ -48,12 +48,12 @@ import {
  *
  *  ① 单一组件 —— 原子组件卡片墙（总览页 85 张 + 批量画廊 16 张单件卡）
  *  ② 组合组件 —— 复合块与整块页面（总览 20 个展位 + 批量 56 个展位）
- *  ③ 设计底座 —— L0 令牌、中文混排与三套主题
+ *  ③ 设计底座 —— L0 令牌、中文混排与九套主题
  *
  * 后来并入的东西全部落在这三块里：
  *  - 批量画廊的 72 个展位按类型拆分，块级进「组合组件」的切片 chip，原子级进「单一组件」；
  *  - 119 项内部源码依赖不单独成列表，作为所属块目录下的「源码附件」出现在「组合组件」；
- *  - 3 套主题在设计底座里以元数据卡呈现。
+ *  - 9 套主题在设计底座里以元数据卡呈现。
  *
  * 计数全部来自 demo 数组与 GALLERY_ASSETS，页面不写死任何总数。
  * ============================================================================ */
@@ -623,8 +623,15 @@ export default function GalleryHomePage() {
               <div className="flex flex-wrap items-baseline gap-2">
                 <h2 className="text-sm font-semibold text-foreground">主题皮肤</h2>
                 <span className="text-xs text-muted-foreground">
-                  三套皮肤共用同一组语义变量；顶栏可实时切换
+                  九套皮肤共用同一组语义变量；顶栏可实时切换
                 </span>
+                <a
+                  href="/themes/"
+                  className="ml-auto inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  亮暗并排对照
+                  <ArrowRightIcon className="size-3" />
+                </a>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {themeAssets.map((asset) => (
