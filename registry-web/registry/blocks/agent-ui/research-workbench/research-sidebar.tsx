@@ -17,6 +17,7 @@ import {
   SettingsIcon,
   SunIcon,
   UserRoundIcon,
+  WalletIcon,
   type LucideIcon,
 } from "lucide-react"
 
@@ -61,6 +62,11 @@ function isChatScreen(screen: ResearchScreen): boolean {
   return CHAT_SCREENS.includes(screen)
 }
 
+function formatSidebarYuan(microCny: number | undefined | null): string {
+  const value = typeof microCny === "number" && Number.isFinite(microCny) ? microCny : 0
+  return `¥${(value / 1_000_000).toFixed(2)}`
+}
+
 function ResearchSidebar({
   ingest,
   collapsed,
@@ -75,6 +81,9 @@ function ResearchSidebar({
   onOpenSettings,
   onColorModeChange,
   onToggleSidebar,
+  account,
+  accountActions,
+  onOpenAccountModal,
   showHeaderToggle = false,
   hideCollapseButton = false,
   className,
@@ -261,9 +270,33 @@ function ResearchSidebar({
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {userName}
               </span>
-              <span className="hidden max-w-20 shrink-0 truncate rounded-md bg-card/75 px-1.5 py-0.5 text-xs text-muted-foreground ring-1 ring-sidebar-border/60 dark:bg-background/60">
-                {userRole}
-              </span>
+              {account !== undefined && account !== null ? (
+                <span
+                  data-slot="research-sidebar-account-badge"
+                  className={cn(
+                    "max-w-24 shrink-0 truncate rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 tabular-nums",
+                    account.status === "authenticated"
+                      ? (account.wallet?.totalMicroCny ?? 0) <= 0
+                        ? "bg-destructive/12 text-destructive ring-destructive/30"
+                        : (account.wallet?.totalMicroCny ?? 0) < 5_000_000
+                          ? "bg-warning/15 text-warning ring-warning/35"
+                          : "bg-card/85 text-foreground ring-sidebar-border/70 dark:bg-background/60"
+                      : account.status === "offline_degraded"
+                        ? "bg-warning/15 text-warning ring-warning/35"
+                        : "bg-primary/12 text-primary ring-primary/25"
+                  )}
+                >
+                  {account.status === "authenticated"
+                    ? formatSidebarYuan(account.wallet?.totalMicroCny)
+                    : account.status === "offline_degraded"
+                      ? "云离线"
+                      : "登录云账号"}
+                </span>
+              ) : (
+                <span className="hidden max-w-20 shrink-0 truncate rounded-md bg-card/75 px-1.5 py-0.5 text-xs text-muted-foreground ring-1 ring-sidebar-border/60 dark:bg-background/60">
+                  {userRole}
+                </span>
+              )}
               <MoreHorizontalIcon
                 aria-hidden
                 className="size-4 shrink-0 text-muted-foreground"
@@ -324,7 +357,112 @@ function ResearchSidebar({
 
             <div className="my-1 h-px bg-border/60" />
 
+            {account !== undefined && account !== null ? (
+              <>
+                <div
+                  data-slot="research-user-menu-account"
+                  className="flex flex-col gap-2 rounded-xl border border-border/70 bg-muted/40 p-2.5 text-xs"
+                >
+                  {account.status === "authenticated" ? (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-foreground">
+                          {account.user?.email ?? "Werden 云账号"}
+                        </span>
+                        <span
+                          className={cn(
+                            "shrink-0 font-semibold tabular-nums",
+                            (account.wallet?.totalMicroCny ?? 0) <= 0
+                              ? "text-destructive"
+                              : (account.wallet?.totalMicroCny ?? 0) < 5_000_000
+                                ? "text-warning"
+                                : "text-foreground"
+                          )}
+                        >
+                          {formatSidebarYuan(account.wallet?.totalMicroCny)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                        <span>实充 {formatSidebarYuan(account.wallet?.cashMicroCny)}</span>
+                        <span>赠金 {formatSidebarYuan(account.wallet?.promoMicroCny)}</span>
+                      </div>
+                      {account.orgs && account.orgs.length > 1 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {account.orgs.map((org) => {
+                            const activeOrg = org.id === account.activeOrg?.id
+                            return (
+                              <button
+                                key={org.id}
+                                type="button"
+                                onClick={() => void accountActions?.onSwitchOrg?.(org.id)}
+                                className={cn(
+                                  "cursor-pointer rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
+                                  activeOrg
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-card text-muted-foreground hover:text-foreground"
+                                )}
+                              >
+                                {org.name}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      ) : null}
+                      <button
+                        type="button"
+                        data-slot="research-user-menu-recharge"
+                        onClick={() => {
+                          setMenuOpen(false)
+                          if (onOpenAccountModal) onOpenAccountModal("recharge")
+                          else openSettingsTab("account")
+                        }}
+                        className="mt-0.5 flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                      >
+                        <WalletIcon className="size-3.5" aria-hidden />
+                        <span>充值 / 兑换码</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-muted-foreground">
+                        {account.status === "offline_degraded"
+                          ? "云账号服务暂不可达，仍可使用 DSH 与自配模型。"
+                          : "登录后即可按人民币余额使用 Werden 云聚合大模型。"}
+                      </p>
+                      <button
+                        type="button"
+                        data-slot="research-user-menu-login"
+                        onClick={() => {
+                          setMenuOpen(false)
+                          if (onOpenAccountModal) onOpenAccountModal("auth")
+                          else openSettingsTab("account")
+                        }}
+                        className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary px-2 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                      >
+                        <WalletIcon className="size-3.5" aria-hidden />
+                        <span>{account.status === "offline_degraded" ? "查看云账号状态" : "登录 / 注册云账号"}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+                <div className="my-1 h-px bg-border/60" />
+              </>
+            ) : null}
+
             <ul className="flex flex-col gap-0.5">
+              {account !== undefined && account !== null ? (
+                <li className="list-none">
+                  <button
+                    type="button"
+                    data-slot="research-user-menu-account-settings"
+                    onClick={() => openSettingsTab("account")}
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+                  >
+                    <WalletIcon className="size-4 text-muted-foreground" />
+                    <span>云账号与充值</span>
+                  </button>
+                </li>
+              ) : null}
               <li className="list-none">
                 <button
                   type="button"
@@ -387,6 +525,21 @@ function ResearchSidebar({
             </ul>
 
             <div className="my-1 h-px bg-border/60" />
+
+            {account?.status === "authenticated" && accountActions?.onLogout ? (
+              <button
+                type="button"
+                data-slot="research-user-menu-cloud-logout"
+                onClick={() => {
+                  setMenuOpen(false)
+                  void accountActions.onLogout?.()
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <LogOutIcon className="size-4" />
+                <span>退出云账号</span>
+              </button>
+            ) : null}
 
             <button
               type="button"

@@ -3661,6 +3661,28 @@
       ]
     },
     {
+      "name": "block-research-account-dialog",
+      "type": "registry:block",
+      "title": "block-research-account-dialog",
+      "dependencies": [
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "block-research-types",
+        "button",
+        "input",
+        "utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/agent-ui/research-workbench/research-account-dialog.tsx",
+          "type": "registry:block",
+          "target": "components/blocks/agent-ui/research-workbench/research-account-dialog.tsx"
+        }
+      ]
+    },
+    {
       "name": "block-research-agent-hub",
       "type": "registry:block",
       "title": "block-research-agent-hub",
@@ -4274,6 +4296,7 @@
         "block-figure-library-helpers",
         "block-library-contract",
         "block-ppt-queue",
+        "block-research-account-dialog",
         "block-research-agent-row",
         "block-research-canvas-view",
         "block-research-capabilities",

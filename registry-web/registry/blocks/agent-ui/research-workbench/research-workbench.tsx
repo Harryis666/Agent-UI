@@ -50,6 +50,7 @@ import {
   DEMO_WORKSPACE_DEGRADED,
   DEMO_WORKSPACE_ENTRIES,
 } from "./research-data"
+import { ResearchAccountDialog } from "./research-account-dialog"
 import { ResearchAgentRow } from "./research-agent-row"
 import { ResearchCanvasView } from "./research-canvas-view"
 import { ResearchCapabilities } from "./research-capabilities"
@@ -68,6 +69,7 @@ import { ResearchSkillHub } from "./research-skill-hub"
 import { fileAddress, filePath, splitFileLocation } from "./document-source"
 import { focusPaperTab, researchContributionViews, upsertDetailTab } from "./research-types"
 import type {
+  ResearchAccountModalMode,
   ResearchAgent,
   ResearchDetailGuide,
   ResearchDetailTab,
@@ -339,6 +341,10 @@ export function ResearchWorkbench({
   researcherProfile,
   onSaveResearcherProfile,
   dossierMetrics, libraryData, modelSettings,
+  account,
+  accountActions,
+  accountModalMode: accountModalModeProp,
+  onAccountModalModeChange,
 }: ResearchWorkbenchProps) {
   const defaultAgentId = agents.find((agent) => agent.kind === "auto")?.id ?? agents[0]?.id ?? ""
   const [screen, setScreenState] = useHeld(screenProp, "home" as ResearchScreen)
@@ -375,6 +381,16 @@ export function ResearchWorkbench({
   const [objectAction, setObjectAction] = React.useState<{ key: string; status: "pending" | "done" | "error" }>()
   const [settingsOpen, setSettingsOpen] = React.useState(false)
   const [settingsTab, setSettingsTab] = React.useState<ResearchSettingsTab>("profile")
+  const [accountModalMode, setAccountModalModeState] = useHeld<ResearchAccountModalMode | null>(
+    accountModalModeProp,
+    null
+  )
+  function setAccountModalMode(next: ResearchAccountModalMode | null) {
+    setAccountModalModeState(next)
+    onAccountModalModeChange?.(next)
+  }
+  /** 云账号弹窗仅在宿主提供 account 时才算“真模态”。 */
+  const accountModalOpen = accountModalMode !== null && account !== undefined && account !== null
   // `system` defers to the host palette; everything visual reads the resolved value.
   const resolvedColorMode =
     colorMode === "system" ? (hostColorMode ?? "light") : colorMode
@@ -822,6 +838,8 @@ export function ResearchWorkbench({
       }}
       onOpenSettings={openSettingsModal}
       onColorModeChange={handleColorModeChange}
+      {...(account !== undefined ? { account } : {})}
+      onOpenAccountModal={(mode) => setAccountModalMode(mode)}
       onExit={() => onExit?.()}
       onToggleSidebar={toggleSidebar}
       showHeaderToggle={!narrow}
@@ -1075,6 +1093,9 @@ export function ResearchWorkbench({
             settingsSections={settingsSections}
             embedded
             initialTab="workflow"
+            {...(account !== undefined ? { account } : {})}
+            {...(accountActions !== undefined ? { accountActions } : {})}
+            onOpenAccountModal={(mode) => setAccountModalMode(mode)}
             skin={skin}
             colorMode={colorMode}
             density={density}
@@ -1109,6 +1130,9 @@ export function ResearchWorkbench({
             settingsSections={settingsSections}
             embedded
             initialTab="profile"
+            {...(account !== undefined ? { account } : {})}
+            {...(accountActions !== undefined ? { accountActions } : {})}
+            onOpenAccountModal={(mode) => setAccountModalMode(mode)}
             skin={skin}
             colorMode={colorMode}
             density={density}
@@ -1476,6 +1500,9 @@ export function ResearchWorkbench({
       open={settingsOpen}
       onOpenChange={setSettingsOpen}
       initialTab={settingsTab}
+      {...(account !== undefined ? { account } : {})}
+      {...(accountActions !== undefined ? { accountActions } : {})}
+      onOpenAccountModal={(mode) => setAccountModalMode(mode)}
       skin={skin}
       colorMode={colorMode}
       density={density}
@@ -1504,6 +1531,20 @@ export function ResearchWorkbench({
     />
   )
 
+  const accountDialogModal =
+    account !== undefined && account !== null ? (
+      <ResearchAccountDialog
+        open={accountModalOpen}
+        mode={accountModalMode ?? "auth"}
+        account={account}
+        {...(accountActions !== undefined ? { actions: accountActions } : {})}
+        onOpenChange={(next) => {
+          if (!next) setAccountModalMode(null)
+        }}
+        onModeChange={(nextMode) => setAccountModalMode(nextMode)}
+      />
+    ) : null
+
   const hasFullOverlay = overlayHost !== undefined && overlayHost !== null
 
   // 真宿主分栏模式：有 overlayHost（shell.overlay）时模态窗与窗口栏左折叠键跨整窗挂载；containerType 放在内层避免捕获 fixed 定位。
@@ -1528,6 +1569,7 @@ export function ResearchWorkbench({
           {stageSurface}
       </div>
       {!hasFullOverlay ? settingsModal : null}
+      {!hasFullOverlay ? accountDialogModal : null}
       {!hasFullOverlay ? (
         <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
       ) : null}
@@ -1545,10 +1587,10 @@ export function ResearchWorkbench({
       style={{ colorScheme: resolvedColorMode }}
       className={frame("relative h-full")}
     >
-      <div className="h-full" {...(settingsOpen && !hasFullOverlay ? { inert: true } : {})}>
+      <div className="h-full" {...((settingsOpen || accountModalOpen) && !hasFullOverlay ? { inert: true } : {})}>
         {sidebar}
       </div>
-      {settingsOpen && !hasFullOverlay ? (
+      {(settingsOpen || accountModalOpen) && !hasFullOverlay ? (
         <button
           type="button"
           aria-label="关闭设置窗"
@@ -1576,6 +1618,7 @@ export function ResearchWorkbench({
     >
       {windowsTitlebarToggle}
       {settingsModal}
+      {accountDialogModal}
       <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
     </div>
   ) : null
@@ -1622,6 +1665,7 @@ export function ResearchWorkbench({
           </div>
         ) : null}
         {settingsModal}
+        {accountDialogModal}
         <div ref={setPortalEl} data-werden-portal className="pointer-events-none absolute inset-0 z-40" />
       </PortalContainerProvider>
     </div>

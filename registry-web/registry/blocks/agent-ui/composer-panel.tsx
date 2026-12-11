@@ -180,10 +180,16 @@ export interface ComposerModelReasoning {
   defaultEffort?: string
 }
 
+export type ComposerModelSourceGroup = "werden-cloud" | "dsh-official" | "custom"
+
 export interface ComposerModelOption {
   id: string
   name: string
   tag?: string
+  /** Model lab/family id for Werden Cloud left rail (e.g. 'claude' | 'openai' | 'gemini' | 'deepseek' | 'glm' | 'grok' | 'minimax'). */
+  family?: string
+  /** Optional display label for the family rail. */
+  familyName?: string
   /** Adapter-declared reasoning metadata (e.g. DSH modelCatalog). */
   reasoning?: ComposerModelReasoning
 }
@@ -191,7 +197,21 @@ export interface ComposerModelOption {
 export interface ComposerModelProvider {
   id: string
   name: string
+  /** Source tier used by the 3-group model picker (Werden 云 / DSH 官方 / 自配模型). */
+  sourceGroup?: ComposerModelSourceGroup
   models: ComposerModelOption[]
+}
+
+export interface ComposerCloudAccountBanner {
+  status: "unauthenticated" | "authenticated" | "offline_degraded"
+  /** Pre-formatted CNY balance string such as '¥105.00'. */
+  balanceText?: string
+  lowBalance?: boolean
+  zeroBalance?: boolean
+  orgName?: string
+  degradedReason?: string | null
+  onOpenAuth?: () => void
+  onOpenRecharge?: () => void
 }
 
 export interface ComposerModelFailure {
@@ -1359,6 +1379,8 @@ export function ComposerKnowledgeChip({ data }: { data: ComposerKnowledgeData })
  * 6. 模块 5A：右下角「双栏厂商侧轨模型搜索 + 真实推理等级 / 6 档滑块」 (ComposerModelPicker)
  * ============================================================================ */
 export interface ComposerModelPickerProps {
+  /** Optional Werden Cloud account status strip inside the 3-group model picker. */
+  accountBanner?: ComposerCloudAccountBanner
   providers?: ComposerModelProvider[]
   providerFailures?: readonly ComposerModelFailure[]
   modelId?: string
@@ -1375,6 +1397,118 @@ export interface ComposerModelPickerProps {
   /** 严格目录模式：未选中模型显示「请选择模型」、触发器同步展示推理等级、仅对声明了 reasoning 的模型展示真实推理档位 */
   catalogMode?: boolean
   loading?: boolean
+}
+
+const SOURCE_GROUP_META: readonly {
+  id: ComposerModelSourceGroup
+  label: string
+  shortLabel: string
+  emptyHint: string
+}[] = [
+  {
+    id: "werden-cloud",
+    label: "Werden 云",
+    shortLabel: "Werden 云",
+    emptyHint: "暂无云模型目录",
+  },
+  {
+    id: "dsh-official",
+    label: "DSH 官方",
+    shortLabel: "DSH 官方",
+    emptyHint: "尚未登录 DSH 官方账号或配置官方密钥",
+  },
+  {
+    id: "custom",
+    label: "自配模型",
+    shortLabel: "自配",
+    emptyHint: "尚未在 DSH 中配置自建或第三方模型",
+  },
+]
+
+const CLOUD_FAMILY_ORDER = [
+  "claude",
+  "openai",
+  "gemini",
+  "deepseek",
+  "glm",
+  "grok",
+  "minimax",
+  "other",
+] as const
+
+const CLOUD_FAMILY_META: Record<string, { label: string; glyphId: string }> = {
+  claude: { label: "Claude", glyphId: "anthropic" },
+  openai: { label: "OpenAI", glyphId: "openai" },
+  gemini: { label: "Gemini", glyphId: "google" },
+  deepseek: { label: "DeepSeek", glyphId: "deepseek" },
+  glm: { label: "GLM", glyphId: "zhipu" },
+  grok: { label: "Grok", glyphId: "grok" },
+  minimax: { label: "MiniMax", glyphId: "minimax" },
+  other: { label: "其他云模型", glyphId: "werden-cloud" },
+}
+
+function classifyProviderSourceGroup(
+  provider: ComposerModelProvider
+): ComposerModelSourceGroup {
+  if (provider.sourceGroup) return provider.sourceGroup
+  if (provider.id === "werden-cloud") return "werden-cloud"
+  if (provider.id === "deepseek-account" || provider.id === "deepseek-official") {
+    return "dsh-official"
+  }
+  return "custom"
+}
+
+function inferModelFamily(model: ComposerModelOption): string {
+  if (model.family && model.family.trim()) return model.family.trim().toLowerCase()
+  const lower = `${model.id} ${model.name}`.toLowerCase()
+  if (lower.includes("claude")) return "claude"
+  if (lower.includes("gpt") || /\bo[134]\b/.test(lower) || lower.includes("codex")) return "openai"
+  if (lower.includes("gemini")) return "gemini"
+  if (lower.includes("deepseek")) return "deepseek"
+  if (lower.includes("glm") || lower.includes("zhipu")) return "glm"
+  if (lower.includes("grok")) return "grok"
+  if (lower.includes("minimax")) return "minimax"
+  return "other"
+}
+
+function expandCloudProviderByFamily(
+  cloudProviders: readonly ComposerModelProvider[]
+): ComposerModelProvider[] {
+  const buckets = new Map<string, ComposerModelOption[]>()
+  for (const provider of cloudProviders) {
+    for (const model of provider.models) {
+      const fam = inferModelFamily(model)
+      const list = buckets.get(fam) ?? []
+      list.push(model)
+      buckets.set(fam, list)
+    }
+  }
+  const orderedKeys = [
+    ...CLOUD_FAMILY_ORDER.filter((key) => buckets.has(key)),
+    ...[...buckets.keys()].filter(
+      (key) => !(CLOUD_FAMILY_ORDER as readonly string[]).includes(key)
+    ),
+  ]
+  return orderedKeys.map((fam) => {
+    const meta = CLOUD_FAMILY_META[fam] ?? {
+      label: buckets.get(fam)?.[0]?.familyName ?? fam.toUpperCase(),
+      glyphId: fam,
+    }
+    return {
+      id: `werden-cloud:${fam}`,
+      name: meta.label,
+      sourceGroup: "werden-cloud",
+      models: buckets.get(fam) ?? [],
+    }
+  })
+}
+
+function glyphIdForRailProvider(provider: ComposerModelProvider): string {
+  if (provider.id.startsWith("werden-cloud:")) {
+    const fam = provider.id.slice("werden-cloud:".length)
+    return CLOUD_FAMILY_META[fam]?.glyphId ?? fam
+  }
+  return provider.id
 }
 
 interface CatalogEffortChoice {
@@ -1470,9 +1604,22 @@ function groupCatalogModels(rows: readonly CatalogModelRow[], searching: boolean
   return groups
 }
 
-function catalogGroupHeading(group: CatalogModelGroup, searching: boolean): string | null {
+function catalogGroupHeading(
+  group: CatalogModelGroup,
+  searching: boolean,
+  hasSourceGroups = false
+): string | null {
   if (searching) {
-    return group.section === null ? group.provider.name : `${group.provider.name}${CATALOG_SECTION_MARK}${group.section}`
+    const base =
+      group.section === null
+        ? group.provider.name
+        : `${group.provider.name}${CATALOG_SECTION_MARK}${group.section}`
+    if (!hasSourceGroups) return base
+    const src = classifyProviderSourceGroup(group.provider)
+    const srcLabel =
+      SOURCE_GROUP_META.find((item) => item.id === src)?.shortLabel ?? ""
+    if (!srcLabel || base.startsWith(srcLabel)) return base
+    return `${srcLabel}${CATALOG_SECTION_MARK}${base}`
   }
   return group.section
 }
@@ -1554,6 +1701,7 @@ function ComposerMenuScroll({ className, children, ...props }: React.ComponentPr
 }
 
 export function ComposerModelPicker({
+  accountBanner,
   providers = DEFAULT_MODEL_PROVIDERS,
   providerFailures = [],
   modelId,
@@ -1587,6 +1735,13 @@ export function ComposerModelPicker({
   const [searchQuery, setSearchQuery] = React.useState<string | null>(null)
   const searchInputRef = React.useRef<HTMLInputElement>(null)
 
+  const hasSourceGroups =
+    providers.some(
+      (p) => p.sourceGroup !== undefined || p.id === "werden-cloud"
+    ) || accountBanner !== undefined
+  const [browsingGroup, setBrowsingGroup] =
+    React.useState<ComposerModelSourceGroup>("werden-cloud")
+
   const currentModelId = modelId ?? internalModel
   const currentEffort = effort ?? internalEffort
   const currentReasoningEffort =
@@ -1599,10 +1754,63 @@ export function ComposerModelPicker({
     currentModelId,
     isCatalogMode
   )
+  const selectedSourceGroup: ComposerModelSourceGroup | undefined =
+    selected.provider
+      ? classifyProviderSourceGroup(selected.provider)
+      : undefined
+
+  const groupedProviders = React.useMemo(() => {
+    const cloudRaw = providers.filter(
+      (p) => classifyProviderSourceGroup(p) === "werden-cloud"
+    )
+    const dsh = providers.filter(
+      (p) => classifyProviderSourceGroup(p) === "dsh-official"
+    )
+    const custom = providers.filter(
+      (p) => classifyProviderSourceGroup(p) === "custom"
+    )
+    return {
+      "werden-cloud": expandCloudProviderByFamily(cloudRaw),
+      "dsh-official": dsh,
+      custom,
+    } as Record<ComposerModelSourceGroup, ComposerModelProvider[]>
+  }, [providers])
+
+  const visibleSourceTabs = React.useMemo(() => {
+    if (!hasSourceGroups) return []
+    const hasCloud =
+      groupedProviders["werden-cloud"].length > 0 ||
+      accountBanner !== undefined
+    return SOURCE_GROUP_META.filter((tab) => {
+      if (tab.id === "werden-cloud") return hasCloud
+      return hasCloud || groupedProviders[tab.id].length > 0
+    })
+  }, [accountBanner, groupedProviders, hasSourceGroups])
+
+  const effectiveBrowsingGroup: ComposerModelSourceGroup =
+    visibleSourceTabs.some((t) => t.id === browsingGroup)
+      ? browsingGroup
+      : (visibleSourceTabs[0]?.id ?? "dsh-official")
+
+  const railProviders = hasSourceGroups
+    ? groupedProviders[effectiveBrowsingGroup]
+    : providers
+
+  const selectedRailProviderId = React.useMemo(() => {
+    if (!selected.provider || !selected.model) return undefined
+    if (
+      hasSourceGroups &&
+      classifyProviderSourceGroup(selected.provider) === "werden-cloud"
+    ) {
+      return `werden-cloud:${inferModelFamily(selected.model)}`
+    }
+    return selected.provider.id
+  }, [hasSourceGroups, selected.model, selected.provider])
+
   const activeProvider =
-    providers.find((p) => p.id === browsingProviderId) ??
-    selected.provider ??
-    providers[0]
+    railProviders.find((p) => p.id === browsingProviderId) ??
+    railProviders.find((p) => p.id === selectedRailProviderId) ??
+    railProviders[0]
 
   const isSearching = searchQuery !== null
   const sliderEffortLabel =
@@ -1647,6 +1855,15 @@ export function ComposerModelPicker({
     if (isSearching) searchInputRef.current?.focus()
   }, [isSearching])
 
+  const searchPoolProviders = React.useMemo(() => {
+    if (!hasSourceGroups) return providers
+    return [
+      ...groupedProviders["werden-cloud"],
+      ...groupedProviders["dsh-official"],
+      ...groupedProviders.custom,
+    ]
+  }, [groupedProviders, hasSourceGroups, providers])
+
   const filteredModels = React.useMemo(() => {
     if (!isSearching) {
       if (!activeProvider) return []
@@ -1656,7 +1873,7 @@ export function ComposerModelPicker({
       }))
     }
     const q = searchQuery.trim().toLowerCase()
-    return providers.flatMap((p) =>
+    return searchPoolProviders.flatMap((p) =>
       p.models
         .filter(
           (m) =>
@@ -1666,7 +1883,7 @@ export function ComposerModelPicker({
         )
         .map((m) => ({ provider: p, model: m }))
     )
-  }, [activeProvider, isSearching, providers, searchQuery])
+  }, [activeProvider, isSearching, searchPoolProviders, searchQuery])
 
   const modelGroups = React.useMemo(
     () => groupCatalogModels(filteredModels, isSearching),
@@ -1679,6 +1896,20 @@ export function ComposerModelPicker({
       : isCatalogMode && providers.length === 0
         ? "暂无可用模型"
         : (selected.model?.name ?? "请选择模型")
+
+  const isSelectedCloud = selectedSourceGroup === "werden-cloud"
+  const triggerGlyphId =
+    isSelectedCloud && selected.model
+      ? (CLOUD_FAMILY_META[inferModelFamily(selected.model)]?.glyphId ??
+        selected.provider?.id ??
+        "")
+      : (selected.provider?.id ?? "")
+
+  const triggerTooltip = isSelectedCloud
+    ? accountBanner?.status === "authenticated" && accountBanner.balanceText
+      ? `Werden 云模型 · 当前余额 ${accountBanner.balanceText}`
+      : "Werden 云模型"
+    : undefined
 
   const triggerAriaLabel = selected.model
     ? catalogEffortLabel
@@ -1695,9 +1926,25 @@ export function ComposerModelPicker({
           setSearchQuery(null)
           setEffortOpen(false)
         } else {
-          setBrowsingProviderId(
-            selected.provider?.id ?? providers[0]?.id ?? null
-          )
+          if (hasSourceGroups) {
+            const initialGroup =
+              selectedSourceGroup ??
+              (groupedProviders["werden-cloud"].length > 0
+                ? "werden-cloud"
+                : groupedProviders["dsh-official"].length > 0
+                  ? "dsh-official"
+                  : "custom")
+            setBrowsingGroup(initialGroup)
+            setBrowsingProviderId(
+              selectedRailProviderId ??
+                groupedProviders[initialGroup][0]?.id ??
+                null
+            )
+          } else {
+            setBrowsingProviderId(
+              selected.provider?.id ?? providers[0]?.id ?? null
+            )
+          }
         }
       }}
     >
@@ -1706,7 +1953,8 @@ export function ComposerModelPicker({
           type="button"
           variant="ghost"
           size="xs"
-          disabled={isCatalogMode && !loading && providers.length === 0}
+          title={triggerTooltip}
+          disabled={isCatalogMode && !loading && providers.length === 0 && !accountBanner}
           aria-label={triggerAriaLabel}
           className={cn(
             "h-8 gap-1.5 rounded-full px-2.5 text-xs text-muted-foreground hover:bg-muted/80 hover:text-foreground",
@@ -1714,11 +1962,19 @@ export function ComposerModelPicker({
           )}
         >
           <ProviderGlyph
-            providerId={selected.provider?.id ?? ""}
+            providerId={triggerGlyphId}
             {...(selected.provider?.name
               ? { providerName: selected.provider.name }
               : {})}
           />
+          {isSelectedCloud ? (
+            <span
+              data-slot="composer-model-source-badge"
+              className="shrink-0 rounded-full bg-primary/12 px-1.5 py-0.5 text-xs leading-none font-medium text-primary"
+            >
+              云
+            </span>
+          ) : null}
           <span
             className={cn(
               "max-w-44 truncate",
@@ -1760,16 +2016,79 @@ export function ComposerModelPicker({
             setSearchQuery("")
           }
         }}
-        className="flex h-72 w-[360px] max-w-[calc(100vw-2rem)] gap-2 overflow-hidden rounded-2xl p-2"
+        className={cn(
+          "flex max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl p-2",
+          hasSourceGroups
+            ? "h-88 w-96 flex-col gap-2"
+            : "h-72 w-[360px] gap-2"
+        )}
       >
-        {/* 左栏：40px 竖向厂商图标轨 */}
+        {hasSourceGroups && visibleSourceTabs.length > 0 ? (
+          <div
+            role="tablist"
+            aria-label="模型来源分组"
+            data-slot="composer-model-source-tabs"
+            className={cn(
+              "grid shrink-0 gap-1 rounded-xl bg-muted/60 p-1",
+              visibleSourceTabs.length === 1
+                ? "grid-cols-1"
+                : visibleSourceTabs.length === 2
+                  ? "grid-cols-2"
+                  : "grid-cols-3"
+            )}
+          >
+            {visibleSourceTabs.map((tab) => {
+              const active = !isSearching && effectiveBrowsingGroup === tab.id
+              const count = groupedProviders[tab.id].reduce(
+                (sum, p) => sum + p.models.length,
+                0
+              )
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  data-source-group={tab.id}
+                  onClick={() => {
+                    setBrowsingGroup(tab.id)
+                    setBrowsingProviderId(
+                      groupedProviders[tab.id][0]?.id ?? null
+                    )
+                    setSearchQuery(null)
+                  }}
+                  className={cn(
+                    "flex h-7 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors outline-none",
+                    active
+                      ? "bg-background text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <span className="truncate">{tab.label}</span>
+                  {count > 0 ? (
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {count}
+                    </span>
+                  ) : null}
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+
+        <div className="flex min-h-0 flex-1 gap-2 overflow-hidden">
+        {/* 左栏：40px 竖向厂商 / 云模型家族图标轨 */}
         <ComposerMenuScroll
           role="tablist"
-          aria-label="模型服务商"
+          aria-label={
+            hasSourceGroups && effectiveBrowsingGroup === "werden-cloud"
+              ? "云模型家族"
+              : "模型服务商"
+          }
           aria-orientation="vertical"
           className="flex h-full w-10 shrink-0 flex-col items-center gap-1 rounded-xl bg-muted/60 p-1"
         >
-          {providers.map((provider) => {
+          {railProviders.map((provider) => {
             const active =
               !isSearching && provider.id === activeProvider?.id
             return (
@@ -1792,7 +2111,7 @@ export function ComposerModelPicker({
                 )}
               >
                 <ProviderGlyph
-                  providerId={provider.id}
+                  providerId={glyphIdForRailProvider(provider)}
                   providerName={provider.name}
                 />
               </button>
@@ -1817,7 +2136,7 @@ export function ComposerModelPicker({
                       setSearchQuery(null)
                     }
                   }}
-                  placeholder="搜索模型…"
+                  placeholder={hasSourceGroups ? "跨三组搜索模型…" : "搜索模型…"}
                   className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
                 />
                 <button
@@ -1831,7 +2150,11 @@ export function ComposerModelPicker({
             ) : (
               <>
                 <span className="truncate text-xs font-semibold text-foreground">
-                  {activeProvider?.name ?? "模型"}
+                  {activeProvider?.name ??
+                    SOURCE_GROUP_META.find(
+                      (item) => item.id === effectiveBrowsingGroup
+                    )?.label ??
+                    "模型"}
                 </span>
                 <button
                   type="button"
@@ -1850,11 +2173,23 @@ export function ComposerModelPicker({
             <div className="flex flex-col gap-2">
               {filteredModels.length === 0 ? (
                 <div className="py-10 text-center text-xs text-muted-foreground">
-                  {providers.length === 0 ? "暂无可用模型" : "没有匹配的模型。"}
+                  {isSearching
+                    ? "没有匹配的模型。"
+                    : hasSourceGroups
+                      ? (SOURCE_GROUP_META.find(
+                          (item) => item.id === effectiveBrowsingGroup
+                        )?.emptyHint ?? "暂无可用模型")
+                      : providers.length === 0
+                        ? "暂无可用模型"
+                        : "没有匹配的模型。"}
                 </div>
               ) : (
                 modelGroups.map((group) => {
-                  const heading = catalogGroupHeading(group, isSearching)
+                  const heading = catalogGroupHeading(
+                    group,
+                    isSearching,
+                    hasSourceGroups
+                  )
                   return (
                     <div
                       key={group.key}
@@ -2106,6 +2441,92 @@ export function ComposerModelPicker({
             </div>
           </ComposerMenuScroll>
         </div>
+        </div>
+
+        {hasSourceGroups &&
+        accountBanner !== undefined &&
+        (isSearching || effectiveBrowsingGroup === "werden-cloud") ? (
+          <div
+            data-slot="composer-cloud-balance-strip"
+            className="flex shrink-0 items-center justify-between gap-2 border-t border-border/70 px-1.5 pt-1.5 text-xs"
+          >
+            {accountBanner.status === "authenticated" ? (
+              <>
+                <span className="flex min-w-0 items-center gap-1.5 truncate text-muted-foreground">
+                  <span>余额</span>
+                  <span
+                    className={cn(
+                      "font-semibold tabular-nums",
+                      accountBanner.zeroBalance
+                        ? "text-destructive"
+                        : accountBanner.lowBalance
+                          ? "text-warning"
+                          : "text-foreground"
+                    )}
+                  >
+                    {accountBanner.balanceText ?? "¥0.00"}
+                  </span>
+                  {accountBanner.orgName ? (
+                    <span className="truncate text-xs text-muted-foreground">
+                      · {accountBanner.orgName}
+                    </span>
+                  ) : null}
+                </span>
+                {accountBanner.onOpenRecharge ? (
+                  <button
+                    type="button"
+                    data-slot="composer-cloud-recharge-btn"
+                    onClick={() => {
+                      setOpen(false)
+                      accountBanner.onOpenRecharge?.()
+                    }}
+                    className="shrink-0 cursor-pointer rounded-md bg-primary/12 px-2 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+                  >
+                    充值
+                  </button>
+                ) : null}
+              </>
+            ) : accountBanner.status === "offline_degraded" ? (
+              <>
+                <span className="min-w-0 truncate text-warning">
+                  云服务暂不可达
+                </span>
+                {accountBanner.onOpenAuth ? (
+                  <button
+                    type="button"
+                    data-slot="composer-cloud-auth-btn"
+                    onClick={() => {
+                      setOpen(false)
+                      accountBanner.onOpenAuth?.()
+                    }}
+                    className="shrink-0 cursor-pointer rounded-md border border-border px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    查看状态
+                  </button>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <span className="min-w-0 truncate text-muted-foreground">
+                  未登录云账号
+                </span>
+                {accountBanner.onOpenAuth ? (
+                  <button
+                    type="button"
+                    data-slot="composer-cloud-auth-btn"
+                    onClick={() => {
+                      setOpen(false)
+                      accountBanner.onOpenAuth?.()
+                    }}
+                    className="shrink-0 cursor-pointer rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    登录启用云模型
+                  </button>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   )
@@ -2355,6 +2776,7 @@ export interface ComposerPanelProps {
   onReasoningEffortChange?: (effort: string | undefined) => void
   catalogMode?: boolean
   loadingModels?: boolean
+  accountBanner?: ComposerCloudAccountBanner
   showMic?: boolean
   showPermission?: boolean
   /** 领域知识胶囊；省略时不显示。 */
@@ -2423,6 +2845,7 @@ export function ComposerPanel({
   onReasoningEffortChange,
   catalogMode,
   loadingModels,
+  accountBanner,
   showMic = true,
   showPermission = true,
   knowledge,
@@ -2767,6 +3190,7 @@ export function ComposerPanel({
           {/* 右下：双栏模型路由/推理等级 + 语音声波 + 发送/终止三态钮 */}
           <div className="flex items-center gap-2">
             <ComposerModelPicker
+              {...(accountBanner !== undefined ? { accountBanner } : {})}
               providers={providers}
               {...(providerFailures ? { providerFailures } : {})}
               modelId={activeModelId}
