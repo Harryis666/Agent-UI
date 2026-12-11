@@ -4,7 +4,7 @@ import * as React from "react"
 import { CompassIcon, FolderOpenIcon, SparklesIcon } from "lucide-react"
 
 import { cn } from "@/registry/lib/utils"
-import { Badge } from "@/registry/ui/badge"
+import { Chip } from "@/registry/ui/chip"
 import {
   Empty,
   EmptyDescription,
@@ -45,6 +45,42 @@ interface HomeSession {
   updatedLabel: string
   running: boolean
   agentId?: string
+  updatedAt?: number
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, "0")
+}
+
+function sameLocalDay(left: Date, right: Date): boolean {
+  return left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate()
+}
+
+/** 首页会话卡的相对时间。没有可用时间戳时返回空串，调用方不画占位符。 */
+export function formatSessionTime(updatedAt: number, now: number): string {
+  if (!Number.isFinite(updatedAt) || updatedAt <= 0 || !Number.isFinite(now)) return ""
+  const delta = now - updatedAt
+  if (delta >= 0 && delta < 60_000) return "刚刚"
+  if (delta >= 0 && delta < 3_600_000) return `${Math.floor(delta / 60_000)} 分钟前`
+  const then = new Date(updatedAt)
+  const today = new Date(now)
+  const clock = `${pad2(then.getHours())}:${pad2(then.getMinutes())}`
+  if (sameLocalDay(then, today)) return `今天 ${clock}`
+  const yesterday = new Date(today)
+  yesterday.setDate(today.getDate() - 1)
+  if (sameLocalDay(then, yesterday)) return `昨天 ${clock}`
+  if (then.getFullYear() === today.getFullYear()) return `${then.getMonth() + 1}月${then.getDate()}日`
+  return `${then.getFullYear()}-${pad2(then.getMonth() + 1)}-${pad2(then.getDate())}`
+}
+
+function activityStamp(value: number | undefined): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined
+}
+
+function visibleSessionTime(session: HomeSession, now: number | null): string {
+  const stamp = activityStamp(session.updatedAt)
+  if (stamp !== undefined && now !== null) return formatSessionTime(stamp, now)
+  return session.updatedLabel.trim()
 }
 
 function toneFor(agents: ResearchAgent[], agentId: string | undefined): ResearchAgentTone {
@@ -67,10 +103,13 @@ function sessionsFor(topics: ResearchTopic[]): HomeSession[] {
         running: session.running === true,
       }
       if (session.agentId) row.agentId = session.agentId
+      const stamp = activityStamp(session.updatedAt)
+      if (stamp !== undefined) row.updatedAt = stamp
       return row
     })
   )
-  return [...rows.filter((row) => row.running), ...rows.filter((row) => !row.running)]
+  const byRecency = (left: HomeSession, right: HomeSession) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0)
+  return [...rows.filter((row) => row.running).sort(byRecency), ...rows.filter((row) => !row.running).sort(byRecency)]
 }
 
 /** 分身标识：八瓣星芒，色阶与顶栏 Preset 一致。 */
@@ -95,12 +134,15 @@ function SessionMark({ tone }: { tone: ResearchAgentTone }) {
 function SessionCard({
   session,
   tone,
+  now,
   onOpen,
 }: {
   session: HomeSession
   tone: ResearchAgentTone
+  now: number | null
   onOpen: (session: HomeSession) => void
 }) {
+  const time = visibleSessionTime(session, now)
   return (
     <button
       type="button"
@@ -114,8 +156,12 @@ function SessionCard({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-sm font-medium">{session.title}</span>
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="truncate tabular-nums">{session.updatedLabel.trim() || "—"}</span>
-          <span aria-hidden>·</span>
+          {time ? (
+            <>
+              <span className="truncate tabular-nums">{time}</span>
+              <span aria-hidden>·</span>
+            </>
+          ) : null}
           <span className={cn("inline-flex shrink-0 items-center gap-1", session.running && "text-info")}>
             <span
               aria-hidden
@@ -239,6 +285,7 @@ function ResearchHome({
   className,
 }: ResearchHomeProps) {
   const [hour, setHour] = React.useState<number | null>(null)
+  const [now, setNow] = React.useState<number | null>(null)
   const sessions = sessionsFor(topics)
 
   function openSession(session: HomeSession) {
@@ -248,6 +295,9 @@ function ResearchHome({
 
   React.useEffect(() => {
     setHour(new Date().getHours())
+    setNow(Date.now())
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
   }, [])
 
   return (
@@ -267,9 +317,14 @@ function ResearchHome({
           </h1>
           <p className="flex max-w-full flex-wrap items-center justify-center gap-1.5 text-sm text-muted-foreground">
             <span>我是</span>
-            <Badge variant="outline" data-slot="research-home-agent-tag">
+            <Chip
+              color="blue"
+              variant="caption"
+              data-slot="research-home-agent-tag"
+              className="max-w-full truncate"
+            >
               {agentName}
-            </Badge>
+            </Chip>
             <span>今天想从哪里开始？</span>
           </p>
         </div>
@@ -327,7 +382,7 @@ function ResearchHome({
             <ul aria-label="会话历史" className="grid grid-cols-1 gap-2 @xl/home:grid-cols-2">
               {sessions.map((session) => (
                 <li key={session.id} className="list-none">
-                  <SessionCard session={session} tone={toneFor(agents, session.agentId)} onOpen={openSession} />
+                  <SessionCard session={session} tone={toneFor(agents, session.agentId)} now={now} onOpen={openSession} />
                 </li>
               ))}
             </ul>

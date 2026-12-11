@@ -18,6 +18,7 @@ export type ResearchScreen =
   | "onboarding"
 
 export type ResearchSettingsTab =
+  | "account"
   | "profile"
   | "appearance"
   | "workflow"
@@ -49,6 +50,75 @@ export function researchContributionViews<T extends { id: string }>(entries: rea
     if (entry.id.trim() && !views.has(key)) views.set(key, entry)
   }
   return views
+}
+
+export type ResearchAccountModalMode = "auth" | "recharge"
+
+export interface ResearchAccountWallet {
+  promoMicroCny: number
+  planMicroCny: number
+  cashMicroCny: number
+  totalMicroCny: number
+  invoiceableMicroCny: number
+}
+
+export interface ResearchAccountOrg {
+  id: string
+  kind: "personal" | "lab"
+  name: string
+  role: "owner" | "admin" | "member"
+  monthlyCapMicroCny?: number | null
+  monthSpentMicroCny?: number
+}
+
+export interface ResearchAccountPaymentCapabilities {
+  redeemCode: boolean
+  offlineTransfer: boolean
+  wechatPay: boolean
+  alipay: boolean
+}
+
+export interface ResearchAccountUser {
+  id: string
+  email: string
+  username: string | null
+  accountTier: "regular" | "edu" | "go" | "plus" | "pro"
+  emailVerified: boolean
+}
+
+export interface ResearchAccountState {
+  status: "unauthenticated" | "authenticated" | "offline_degraded"
+  apiConfigured: boolean
+  providerId: string
+  user?: ResearchAccountUser
+  activeOrg?: ResearchAccountOrg
+  orgs?: readonly ResearchAccountOrg[]
+  wallet?: ResearchAccountWallet
+  usageSyncedAt?: string | null
+  paymentCapabilities?: ResearchAccountPaymentCapabilities
+  degradedReason?: string | null
+}
+
+export interface ResearchAccountRedeemResult {
+  redeemed: true
+  bucket: "promo" | "cash"
+  creditedMicroCny: number
+  invoiceable: boolean
+  wallet: ResearchAccountWallet
+}
+
+export interface ResearchAccountActions {
+  onLogin?: (payload: { email: string; password: string }) => Promise<void>
+  onRegister?: (payload: {
+    email: string
+    username: string
+    password: string
+    inviteCode?: string
+  }) => Promise<void>
+  onLogout?: () => Promise<void>
+  onRedeem?: (code: string) => Promise<ResearchAccountRedeemResult>
+  onSwitchOrg?: (orgId: string) => Promise<void>
+  onRefresh?: () => Promise<void>
 }
 
 export type ResearchSkin = "studio" | "caffeine" | "mono"
@@ -128,7 +198,10 @@ export interface ResearchAgent {
 export interface ResearchSession {
   id: string
   title: string
+  /** 演示或已排版好的时间文案。有 `updatedAt` 时首页改用那个时间戳。 */
   updatedLabel: string
+  /** 最近一次用户可见活动的时间（Unix 毫秒）。缺省时首页只显示运行状态。 */
+  updatedAt?: number
   /** 分身 Preset，用来画会话卡片上的标识。 */
   agentId?: string
   /** 这条会话当前是否还在跑。缺省视为空闲。 */
@@ -980,6 +1053,10 @@ export interface ResearchSidebarProps {
   onExit: () => void
   onOpenSettings?: (tab?: ResearchSettingsTab) => void
   onColorModeChange?: (mode: ResearchColorMode) => void
+  /** 可选 Werden 云账号状态；传 null 或省略时隐藏云账号与余额 UI。 */
+  account?: ResearchAccountState | null
+  accountActions?: ResearchAccountActions
+  onOpenAccountModal?: (mode: ResearchAccountModalMode) => void
   /** 新建课题。缺省时不显示入口。 */
   onCreateTopic?: () => void
   /** 折叠或收起左栏按钮。宿主分栏模式下展开态顶部也用它。 */
@@ -1191,6 +1268,9 @@ export interface ResearchSettingsProps {
   topics?: ResearchTopic[]
   agents?: ResearchAgent[]
   onOpenCapabilities?: () => void
+  account?: ResearchAccountState | null
+  accountActions?: ResearchAccountActions
+  onOpenAccountModal?: (mode: ResearchAccountModalMode) => void
   className?: string
 }
 
@@ -1569,4 +1649,10 @@ export interface ResearchWorkbenchProps extends ResearchCanvasActions {
   workspaceDegraded?: string
   /** 变化时坞自动展开对话流（例如新消息数）。 */
   threadActivityKey?: string | number
+  /** 可选 Werden 云账号状态；为 null 时视为插件已关闭，彻底隐藏账号与余额 UI。 */
+  account?: ResearchAccountState | null
+  accountActions?: ResearchAccountActions
+  /** 受控账号登录 / 充值弹窗模式（传 null 关闭）；缺省由工作台内部管理。 */
+  accountModalMode?: ResearchAccountModalMode | null
+  onAccountModalModeChange?: (mode: ResearchAccountModalMode | null) => void
 }
