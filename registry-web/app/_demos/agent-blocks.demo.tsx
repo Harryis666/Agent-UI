@@ -41,6 +41,7 @@ import {
 import { type QueueDockItem } from "@/registry/ui/queue-dock"
 import { type TodoStripItem } from "@/registry/ui/todo-strip"
 import { Button } from "@/registry/ui/button"
+import { KpiRowDemo } from "./kpi-row.demo"
 
 import type { ShowcaseEntry } from "./types"
 
@@ -544,6 +545,29 @@ function TakeoverCardsDemo() {
 }
 
 export const COMPOUND_BLOCK_ENTRIES: ShowcaseEntry[] = [
+  {
+    id: "block-kpi-row",
+    group: "L2 · 智能体复合块",
+    navTitle: "KPI 指标行",
+    title: "KPI 指标行 (KPI Row)",
+    badge: "统计总览",
+    sourceOrigin: "custom-block",
+    registryName: "block-kpi-row",
+    sourcePath: "registry-web/registry/blocks/dashboard/kpi-row.tsx",
+    description:
+      "统计页第一屏的四格指标：数值续滚、环比角标与趋势折线；容器查询自动分成 1/2/4 栏，带标题槽、加载骨架与空态。",
+    keywords:
+      "kpi metric stats tokens cost cache quota 指标 统计 token 成本 配额 趋势",
+    usageSnippet: `import { KpiRow } from "@/components/blocks/dashboard/kpi-row"
+
+<KpiRow
+  label="用量总览"
+  items={[
+    { id: "tokens", label: "Tokens", value: 1284000, format: "compact", delta: 0.14, series: [18, 24, 30, 27, 36] },
+  ]}
+/>`,
+    render: () => <KpiRowDemo />,
+  },
   {
     id: "block-investigation-panel",
     group: "L2 · 智能体复合块",
