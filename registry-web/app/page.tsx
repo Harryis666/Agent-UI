@@ -1,22 +1,47 @@
 "use client"
 
 import * as React from "react"
+import { ArrowRightIcon, ExternalLinkIcon, LayersIcon } from "lucide-react"
 
 import {
   GalleryShell,
   PreviewBooth,
   SingleComponentCard,
   SingleComponentInspectorSheet,
-  type CorridorView,
+  type GalleryView,
 } from "@/app/_components/gallery-shell"
 import {
+  CatalogAssetCard,
+  COVERAGE_META,
+} from "@/app/_components/catalog-asset-card"
+import {
   COMPOUND_BLOCK_ENTRIES,
-  SINGLE_CATEGORY_LABELS,
   SINGLE_COMPONENT_ITEMS,
   tokensTypographyDemo,
-  type SingleComponentCategory,
   type SingleComponentItem,
 } from "@/app/_demos"
+import {
+  GALLERY_ASSETS,
+  GALLERY_PLACEMENTS,
+  GALLERY_STATS,
+  PLACEMENT_BY_ID,
+  type GalleryAsset,
+  type GalleryCoverage,
+  type GalleryPlacement,
+} from "@/app/_lib/gallery-index"
+import {
+  GALLERY_GROUPS,
+  groupIdFor,
+  groupSingles,
+  type GroupedSingles,
+} from "@/app/_lib/gallery-groups"
+import {
+  batchSliceHref,
+  groupHash,
+  readGalleryHash,
+  replaceGalleryHash,
+  scrollToElement,
+} from "@/app/_lib/gallery-hash"
 import { Button } from "@/registry/ui/button"
 import {
   Empty,
@@ -26,240 +51,625 @@ import {
   EmptyTitle,
 } from "@/registry/ui/empty"
 
-import { GALLERY_STATS } from "@/app/_lib/gallery-index"
+/* ============================================================================
+ * 画廊总览：四个入口
+ *
+ *  ① 按用途找 —— 「我要做会话列表 / 审批卡 / 设置面板」，按任务分组看卡片
+ *  ② 全部资产 —— 306 项注册资产的元数据，含 129 项没有展位的纯源码资产
+ *  ③ 组合案例 —— 20 个全宽展位 + 三个整页场景
+ *  ④ 设计底座 —— L0 令牌与三套主题
+ *
+ * 计数全部来自 GALLERY_STATS / demo 数组，页面不写死任何总数。
+ * ============================================================================ */
 
-const TOTAL_REGISTRY_ASSETS = GALLERY_STATS.registry.total
+/** 每个资产的首个页面展位 / 批量展位：用于「在画廊查看」跳转 */
+const PAGE_PLACEMENT_BY_ASSET = new Map<string, GalleryPlacement>()
+const BATCH_PLACEMENT_BY_ASSET = new Map<string, GalleryPlacement>()
+for (const placement of GALLERY_PLACEMENTS) {
+  const bucket =
+    placement.surface === "page"
+      ? PAGE_PLACEMENT_BY_ASSET
+      : BATCH_PLACEMENT_BY_ASSET
+  if (!bucket.has(placement.asset)) bucket.set(placement.asset, placement)
+}
 
-const CATEGORY_ORDER: Array<"all" | SingleComponentCategory> = [
-  "all",
-  "agent",
-  "motion",
-  "form-glue",
-  "feedback-display",
-  "nav-overlay",
+const ASSET_TYPES = ["block", "ui", "lib", "hook", "theme"] as const
+type AssetType = (typeof ASSET_TYPES)[number]
+const COVERAGE_ORDER: GalleryCoverage[] = [
+  "previewed",
+  "internal",
+  "leaf",
+  "theme",
 ]
 
+const SCENE_LINKS = [
+  { href: "research-canvas/", label: "研究画布整页", hint: "节点、选区与产物" },
+  { href: "research-workbench/", label: "研究工作台整页", hint: "问答 + 证据链" },
+  { href: "template/", label: "工作台模板整页", hint: "侧边栏 + 内容区骨架" },
+]
+
+function matchesText(query: string, ...fields: Array<string | undefined>) {
+  return fields.some((field) => (field ?? "").toLowerCase().includes(query))
+}
+
 export default function GalleryHomePage() {
-  const [activeView, setActiveView] = React.useState<CorridorView>("singles")
-  const [activeCategory, setActiveCategory] = React.useState<
-    "all" | SingleComponentCategory
-  >("all")
+  const [view, setView] = React.useState<GalleryView>("purpose")
   const [query, setQuery] = React.useState("")
   const [inspectingItem, setInspectingItem] =
     React.useState<SingleComponentItem | null>(null)
 
+  // ① 按用途找
+  const [activeGroupId, setActiveGroupId] = React.useState<string>(
+    GALLERY_GROUPS[0]?.id ?? ""
+  )
+  const [showAllGroups, setShowAllGroups] = React.useState(false)
+
+  // ② 全部资产
+  const [typeFilter, setTypeFilter] = React.useState<AssetType | "all">("all")
+  const [coverageFilter, setCoverageFilter] = React.useState<
+    GalleryCoverage | "all"
+  >("all")
+
+  // 深链待滚动目标 + 批量画廊提示
+  const [pendingScroll, setPendingScroll] = React.useState<string | null>(null)
+  const [batchNotice, setBatchNotice] = React.useState<string | null>(null)
+
   const q = query.trim().toLowerCase()
 
-  // 分类计数（受搜索词联动）
+  /* ---------------------------- 搜索与分组 ---------------------------- */
+
   const searchedSingles = React.useMemo(() => {
     if (!q) return SINGLE_COMPONENT_ITEMS
-    return SINGLE_COMPONENT_ITEMS.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.registryName.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        item.keywords.toLowerCase().includes(q)
+    return SINGLE_COMPONENT_ITEMS.filter((item) =>
+      matchesText(q, item.title, item.registryName, item.description, item.keywords)
     )
   }, [q])
 
-  const visibleSingles = React.useMemo(() => {
-    if (activeCategory === "all") return searchedSingles
-    return searchedSingles.filter((item) => item.category === activeCategory)
-  }, [searchedSingles, activeCategory])
+  const groups = React.useMemo(
+    () => groupSingles(searchedSingles),
+    [searchedSingles]
+  )
 
-  const categoryCounts = React.useMemo(() => {
-    const counts: Record<"all" | SingleComponentCategory, number> = {
-      all: searchedSingles.length,
-      agent: 0,
-      motion: 0,
-      "form-glue": 0,
-      "feedback-display": 0,
-      "nav-overlay": 0,
-    }
-    for (const item of searchedSingles) {
-      counts[item.category] += 1
-    }
-    return counts
-  }, [searchedSingles])
+  const activeGroup: GroupedSingles | undefined = React.useMemo(() => {
+    if (showAllGroups) return undefined
+    return groups.find((entry) => entry.group.id === activeGroupId) ?? groups[0]
+  }, [groups, activeGroupId, showAllGroups])
 
   const visibleCompounds = React.useMemo(() => {
     if (!q) return COMPOUND_BLOCK_ENTRIES
-    return COMPOUND_BLOCK_ENTRIES.filter(
-      (entry) =>
-        entry.title.toLowerCase().includes(q) ||
-        entry.navTitle.toLowerCase().includes(q) ||
-        entry.description.toLowerCase().includes(q) ||
-        entry.keywords.toLowerCase().includes(q) ||
-        (entry.registryName ?? "").toLowerCase().includes(q)
+    return COMPOUND_BLOCK_ENTRIES.filter((entry) =>
+      matchesText(
+        q,
+        entry.title,
+        entry.navTitle,
+        entry.description,
+        entry.keywords,
+        entry.registryName
+      )
     )
   }, [q])
 
-  const subToolbar =
-    activeView === "singles" ? (
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="单一组件领域筛选"
-          className="flex flex-wrap items-center gap-1.5"
+  const searchedAssets = React.useMemo(() => {
+    if (!q) return GALLERY_ASSETS
+    return GALLERY_ASSETS.filter((asset) =>
+      matchesText(q, asset.name, asset.title, asset.description, asset.path)
+    )
+  }, [q])
+
+  const visibleAssets = React.useMemo(() => {
+    return searchedAssets.filter(
+      (asset) =>
+        (typeFilter === "all" || asset.type === typeFilter) &&
+        (coverageFilter === "all" || asset.coverage === coverageFilter)
+    )
+  }, [searchedAssets, typeFilter, coverageFilter])
+
+  const typeCounts = React.useMemo(() => {
+    const counts: Record<string, number> = { all: searchedAssets.length }
+    for (const type of ASSET_TYPES) counts[type] = 0
+    for (const asset of searchedAssets) {
+      counts[asset.type] = (counts[asset.type] ?? 0) + 1
+    }
+    return counts
+  }, [searchedAssets])
+
+  const coverageCounts = React.useMemo(() => {
+    const counts: Record<string, number> = { all: searchedAssets.length }
+    for (const coverage of COVERAGE_ORDER) counts[coverage] = 0
+    for (const asset of searchedAssets) {
+      counts[asset.coverage] = (counts[asset.coverage] ?? 0) + 1
+    }
+    return counts
+  }, [searchedAssets])
+
+  const themeAssets = React.useMemo(
+    () => GALLERY_ASSETS.filter((asset) => asset.type === "theme"),
+    []
+  )
+
+  /* ------------------------------- 深链 ------------------------------- */
+
+  const goToPlacement = React.useCallback((placement: GalleryPlacement) => {
+    if (placement.surface === "batch") {
+      setBatchNotice(placement.slice)
+      return
+    }
+    setBatchNotice(null)
+    if (placement.slice === "compounds") {
+      setView("booths")
+    } else if (placement.slice === "singles") {
+      setView("purpose")
+      setShowAllGroups(false)
+      setActiveGroupId(groupIdFor(placement.asset))
+    } else {
+      setView("tokens")
+    }
+    setPendingScroll(placement.id)
+    replaceGalleryHash(placement.id)
+  }, [])
+
+  // 首屏：解析 #group-* / #slice-* / #card-* / #<placementId>
+  React.useEffect(() => {
+    const target = readGalleryHash()
+    if (!target) return
+
+    if (target.kind === "group") {
+      setView("purpose")
+      setShowAllGroups(false)
+      setActiveGroupId(target.id)
+      setPendingScroll(`group-${target.id}`)
+      return
+    }
+    if (target.kind === "slice") {
+      setBatchNotice(target.id)
+      return
+    }
+    if (target.kind === "card") {
+      setView("assets")
+      setPendingScroll(`card-${target.id}`)
+      return
+    }
+
+    const placement = PLACEMENT_BY_ID.get(target.id)
+    if (placement) goToPlacement(placement)
+    // 只在挂载时解析一次；之后的跳转都由用户操作驱动
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // 视图 / 分组渲染完成后再滚动，避免目标节点还不存在
+  React.useEffect(() => {
+    if (!pendingScroll) return
+    const raf = requestAnimationFrame(() => {
+      if (scrollToElement(pendingScroll)) setPendingScroll(null)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [pendingScroll, view, activeGroupId, showAllGroups])
+
+  /* ------------------------------ 交互 ------------------------------ */
+
+  function changeView(next: GalleryView) {
+    setView(next)
+    setBatchNotice(null)
+    setPendingScroll(null)
+    replaceGalleryHash(next === "purpose" ? groupHash(activeGroupId) : "")
+  }
+
+  function selectGroup(groupId: string) {
+    setShowAllGroups(false)
+    setActiveGroupId(groupId)
+    setPendingScroll(`group-${groupId}`)
+    replaceGalleryHash(groupHash(groupId))
+  }
+
+  /* ---------------------------- 二级工具栏 ---------------------------- */
+
+  const groupToolbar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div
+        role="tablist"
+        aria-label="按用途分组"
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {groups.map((entry) => {
+          const selected =
+            !showAllGroups && entry.group.id === (activeGroup?.group.id ?? activeGroupId)
+          return (
+            <Button
+              key={entry.group.id}
+              role="tab"
+              aria-selected={selected}
+              variant={selected ? "secondary" : "ghost"}
+              size="xs"
+              onClick={() => selectGroup(entry.group.id)}
+              title={entry.group.hint}
+            >
+              <span>{entry.group.label}</span>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                {entry.items.length}
+              </span>
+            </Button>
+          )
+        })}
+        <Button
+          variant={showAllGroups ? "secondary" : "outline"}
+          size="xs"
+          onClick={() => {
+            setShowAllGroups((prev) => !prev)
+            replaceGalleryHash("")
+          }}
         >
-          {CATEGORY_ORDER.map((cat) => {
-            const label =
-              cat === "all" ? "全部组件" : SINGLE_CATEGORY_LABELS[cat]
-            const count = categoryCounts[cat]
-            const selected = activeCategory === cat
+          <LayersIcon className="size-3.5" />
+          <span>{showAllGroups ? "只看一组" : "展开全部"}</span>
+        </Button>
+      </div>
+
+      <span className="hidden text-xs text-muted-foreground xl:inline">
+        {activeGroup
+          ? activeGroup.group.hint
+          : `${groups.length} 个用途分组 · 共 ${searchedSingles.length} 个可预览组件`}
+      </span>
+    </div>
+  )
+
+  const assetToolbar = (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs text-muted-foreground">层级</span>
+          {(["all", ...ASSET_TYPES] as const).map((type) => {
+            const selected = typeFilter === type
+            const label = type === "all" ? "全部" : type
             return (
               <Button
-                key={cat}
-                role="tab"
-                aria-selected={selected}
+                key={type}
                 variant={selected ? "secondary" : "ghost"}
                 size="xs"
-                onClick={() => setActiveCategory(cat)}
-                className="rounded-full px-3"
+                aria-pressed={selected}
+                onClick={() => setTypeFilter(type)}
               >
-                <span>{label}</span>
-                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                  {count}
+                {label}
+                <span className="text-muted-foreground tabular-nums">
+                  {typeCounts[type] ?? 0}
                 </span>
               </Button>
             )
           })}
         </div>
 
-        <span className="hidden text-xs text-muted-foreground xl:inline">
-          卡片内组件均可直接点击交互 · 点击标题或右上角图标查看源码与 CLI 安装命令
-        </span>
-      </div>
-    ) : activeView === "compounds" ? (
-      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          {COMPOUND_BLOCK_ENTRIES.map((entry) => (
-            <Button
-              key={entry.id}
-              variant="ghost"
-              size="xs"
-              asChild
-              className="rounded-full px-3 text-muted-foreground hover:text-foreground"
-            >
-              <a href={`#${entry.id}`}>{entry.navTitle}</a>
-            </Button>
-          ))}
+          <span className="mr-1 text-xs text-muted-foreground">可预览性</span>
+          {(["all", ...COVERAGE_ORDER] as const).map((coverage) => {
+            const selected = coverageFilter === coverage
+            const label =
+              coverage === "all" ? "全部" : COVERAGE_META[coverage].label
+            return (
+              <Button
+                key={coverage}
+                variant={selected ? "secondary" : "ghost"}
+                size="xs"
+                aria-pressed={selected}
+                onClick={() => setCoverageFilter(coverage)}
+                title={
+                  coverage === "all" ? undefined : COVERAGE_META[coverage].hint
+                }
+              >
+                {label}
+                <span className="text-muted-foreground tabular-nums">
+                  {coverageCounts[coverage] ?? 0}
+                </span>
+              </Button>
+            )
+          })}
         </div>
-        <span className="hidden text-xs text-muted-foreground lg:inline">
-          支持右上角切换 100% / 560px 分屏 / 375px 手机视口，验证 @container 容器自适应
-        </span>
       </div>
-    ) : undefined
+
+      <p className="text-xs text-muted-foreground">
+        {GALLERY_STATS.registry.total} 项注册资产 ·{" "}
+        {GALLERY_STATS.coverage.previewed} 项可预览 ·{" "}
+        {GALLERY_STATS.coverage.internal} 项仅源码分发 ·{" "}
+        {GALLERY_STATS.coverage.leaf} 项待补展位 ·{" "}
+        {GALLERY_STATS.coverage.theme} 项设计令牌
+      </p>
+    </div>
+  )
+
+  const boothToolbar = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {COMPOUND_BLOCK_ENTRIES.map((entry) => (
+          <Button
+            key={entry.id}
+            variant="ghost"
+            size="xs"
+            asChild
+          >
+            <a href={`#${entry.id}`}>{entry.navTitle}</a>
+          </Button>
+        ))}
+      </div>
+      <span className="hidden text-xs text-muted-foreground lg:inline">
+        支持右上角切换 100% / 560px 分屏 / 375px 手机视口，验证 @container 容器自适应
+      </span>
+    </div>
+  )
+
+  const batchNoticeBar = batchNotice ? (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-info/30 bg-info/8 px-3 py-2 text-xs">
+      <span className="text-muted-foreground">
+        该组件在批量画廊的「{batchNotice}」切片里：
+      </span>
+      <Button variant="outline" size="xs" asChild>
+        <a href={batchSliceHref(batchNotice)}>
+          打开 /batch/#slice-{batchNotice}
+          <ArrowRightIcon />
+        </a>
+      </Button>
+    </div>
+  ) : null
+
+  const subToolbar =
+    view === "purpose"
+      ? groupToolbar
+      : view === "assets"
+        ? assetToolbar
+        : view === "booths"
+          ? boothToolbar
+          : undefined
+
+  /* ------------------------------ 渲染 ------------------------------ */
 
   return (
     <>
       <GalleryShell
-        activeView={activeView}
-        onViewChange={setActiveView}
+        activeView={view}
+        onViewChange={changeView}
         singleCount={SINGLE_COMPONENT_ITEMS.length}
         compoundCount={COMPOUND_BLOCK_ENTRIES.length}
-        totalRegistryCount={TOTAL_REGISTRY_ASSETS}
+        totalRegistryCount={GALLERY_STATS.registry.total}
         searchQuery={query}
-        onSearchChange={(next) => {
-          setQuery(next)
-          if (next.trim() && activeCategory !== "all") {
-            setActiveCategory("all")
-          }
-        }}
-        subToolbar={subToolbar}
+        onSearchChange={setQuery}
+        subToolbar={
+          <>
+            {batchNoticeBar}
+            {subToolbar}
+          </>
+        }
       >
-        {/* 视图 ①：单一组件走廊（一行四列卡片墙） */}
-        {activeView === "singles" &&
-          (visibleSingles.length === 0 ? (
+        {/* ① 按用途找 ------------------------------------------------ */}
+        {view === "purpose" &&
+          (searchedSingles.length === 0 ? (
             <Empty className="rounded-3xl border py-16">
               <EmptyHeader>
-                <EmptyTitle>未找到匹配的单一组件</EmptyTitle>
+                <EmptyTitle>没有匹配的组件</EmptyTitle>
                 <EmptyDescription>
-                  尝试搜索 &quot;通知&quot;、&quot;步进&quot;、&quot;trace&quot;、&quot;thinking&quot;、&quot;popover&quot; 或清空筛选条件。
+                  试试「会话」「审批」「画布」「表格」，或到「全部资产」里按注册名搜索——
+                  那里也包含 129 项没有独立展位的纯源码资产。
                 </EmptyDescription>
               </EmptyHeader>
-              {visibleCompounds.length > 0 && (
+              {searchedAssets.length > 0 && (
                 <EmptyContent>
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setActiveView("compounds")}
+                    onClick={() => setView("assets")}
                   >
-                    在「组合组件」中找到 {visibleCompounds.length} 个匹配项 →
+                    在「全部资产」中找到 {searchedAssets.length} 项 →
                   </Button>
                 </EmptyContent>
               )}
             </Empty>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {visibleSingles.map((item) => (
-                <SingleComponentCard
-                  key={item.id}
-                  item={item}
-                  onInspect={setInspectingItem}
-                />
-              ))}
+            <div className="flex flex-col gap-8">
+              {(showAllGroups ? groups : activeGroup ? [activeGroup] : []).map(
+                (entry) => (
+                  <section
+                    key={entry.group.id}
+                    id={`group-${entry.group.id}`}
+                    className="flex scroll-mt-28 flex-col gap-3"
+                  >
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <h2 className="text-sm font-semibold text-foreground">
+                        {entry.group.label}
+                      </h2>
+                      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                        {entry.items.length} 个组件
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {entry.group.hint}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                      {entry.items.map((item) => (
+                        <SingleComponentCard
+                          key={item.id}
+                          item={item}
+                          onInspect={setInspectingItem}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )
+              )}
+
+              {!showAllGroups && (
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-xs text-muted-foreground">
+                  <span>
+                    还差什么？复合块（对话舱、工作台、审批接管）在「组合案例」，纯源码资产在「全部资产」。
+                  </span>
+                  <Button variant="ghost" size="xs" onClick={() => setView("booths")}>
+                    组合案例 {COMPOUND_BLOCK_ENTRIES.length}
+                    <ArrowRightIcon />
+                  </Button>
+                  <Button variant="ghost" size="xs" onClick={() => setView("assets")}>
+                    全部资产 {GALLERY_STATS.registry.total}
+                    <ArrowRightIcon />
+                  </Button>
+                </div>
+              )}
             </div>
           ))}
 
-        {/* 视图 ②：组合组件走廊（全宽多视口大展位） */}
-        {activeView === "compounds" &&
-          (visibleCompounds.length === 0 ? (
+        {/* ② 全部资产 ------------------------------------------------ */}
+        {view === "assets" &&
+          (visibleAssets.length === 0 ? (
             <Empty className="rounded-3xl border py-16">
               <EmptyHeader>
-                <EmptyTitle>未找到匹配的组合组件</EmptyTitle>
+                <EmptyTitle>当前筛选下没有资产</EmptyTitle>
                 <EmptyDescription>
-                  尝试搜索 &quot;workbench&quot;、&quot;composer&quot;、&quot;审批&quot; 或切换到「单一组件」走廊。
+                  清空层级 / 可预览性筛选，或换个关键词。可预览组件也可以回到「按用途找」按任务浏览。
                 </EmptyDescription>
               </EmptyHeader>
-              {searchedSingles.length > 0 && (
-                <EmptyContent>
+              <EmptyContent>
+                <div className="flex flex-wrap items-center justify-center gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setActiveView("singles")}
+                    onClick={() => {
+                      setTypeFilter("all")
+                      setCoverageFilter("all")
+                    }}
                   >
-                    在「单一组件」中找到 {searchedSingles.length} 个匹配项 →
+                    清空筛选
                   </Button>
-                </EmptyContent>
-              )}
+                  {searchedSingles.length > 0 && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setView("purpose")}
+                    >
+                      按用途找 {searchedSingles.length}
+                    </Button>
+                  )}
+                </div>
+              </EmptyContent>
             </Empty>
           ) : (
-            <div className="flex flex-col gap-6">
-              {visibleCompounds.map((entry) => (
-                <PreviewBooth
-                  key={entry.id}
-                  id={entry.id}
-                  title={entry.title}
-                  registryName={entry.registryName}
-                  sourceOrigin={entry.sourceOrigin}
-                  sourcePath={entry.sourcePath}
-                  description={entry.description}
-                  usageSnippet={entry.usageSnippet}
-                >
-                  {entry.render()}
-                </PreviewBooth>
-              ))}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {visibleAssets.map((asset: GalleryAsset) => {
+                const pagePlacement = PAGE_PLACEMENT_BY_ASSET.get(asset.name)
+                const batchPlacement = BATCH_PLACEMENT_BY_ASSET.get(asset.name)
+                return (
+                  <div key={asset.name} id={`card-${asset.name}`} className="scroll-mt-28">
+                    <CatalogAssetCard
+                      asset={asset}
+                      onPreview={
+                        pagePlacement
+                          ? () => goToPlacement(pagePlacement)
+                          : undefined
+                      }
+                      previewHref={
+                        !pagePlacement && batchPlacement
+                          ? batchSliceHref(batchPlacement.slice)
+                          : undefined
+                      }
+                      previewLabel={
+                        pagePlacement ? "在画廊查看" : "在批量画廊查看"
+                      }
+                    />
+                  </div>
+                )
+              })}
             </div>
           ))}
 
-        {/* 视图 ③：L0 视觉令牌与中文混排底座 */}
-        {activeView === "tokens" && (
-          <PreviewBooth
-            id={tokensTypographyDemo.id}
-            title={tokensTypographyDemo.title}
-            registryName={tokensTypographyDemo.registryName}
-            sourceOrigin={tokensTypographyDemo.sourceOrigin}
-            sourcePath={tokensTypographyDemo.sourcePath}
-            description={tokensTypographyDemo.description}
-            usageSnippet={tokensTypographyDemo.usageSnippet}
-          >
-            {tokensTypographyDemo.render()}
-          </PreviewBooth>
+        {/* ③ 组合案例 ------------------------------------------------ */}
+        {view === "booths" && (
+          <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-muted/20 px-4 py-3 text-xs text-muted-foreground">
+              <span>整页场景：</span>
+              {SCENE_LINKS.map((scene) => (
+                <Button key={scene.href} variant="outline" size="xs" asChild>
+                  <a href={scene.href} title={scene.hint}>
+                    {scene.label}
+                    <ExternalLinkIcon />
+                  </a>
+                </Button>
+              ))}
+              <span className="mx-1 hidden h-4 w-px bg-border sm:block" />
+              <span>按切片平铺的数据看板：</span>
+              <Button variant="outline" size="xs" asChild>
+                <a href="batch/">
+                  批量画廊 /batch
+                  <ExternalLinkIcon />
+                </a>
+              </Button>
+            </div>
+
+            {visibleCompounds.length === 0 ? (
+              <Empty className="rounded-3xl border py-16">
+                <EmptyHeader>
+                  <EmptyTitle>没有匹配的组合案例</EmptyTitle>
+                  <EmptyDescription>
+                    试试「workbench」「composer」「审批」，或回到「按用途找」。
+                  </EmptyDescription>
+                </EmptyHeader>
+                {searchedSingles.length > 0 && (
+                  <EmptyContent>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setView("purpose")}
+                    >
+                      按用途找 {searchedSingles.length}
+                    </Button>
+                  </EmptyContent>
+                )}
+              </Empty>
+            ) : (
+              <div className="flex flex-col gap-6">
+                {visibleCompounds.map((entry) => (
+                  <PreviewBooth
+                    key={entry.id}
+                    id={entry.id}
+                    title={entry.title}
+                    registryName={entry.registryName}
+                    sourceOrigin={entry.sourceOrigin}
+                    sourcePath={entry.sourcePath}
+                    description={entry.description}
+                    usageSnippet={entry.usageSnippet}
+                  >
+                    {entry.render()}
+                  </PreviewBooth>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ④ 设计底座 ------------------------------------------------ */}
+        {view === "tokens" && (
+          <div className="flex flex-col gap-6">
+            <PreviewBooth
+              id={tokensTypographyDemo.id}
+              title={tokensTypographyDemo.title}
+              registryName={tokensTypographyDemo.registryName}
+              sourceOrigin={tokensTypographyDemo.sourceOrigin}
+              sourcePath={tokensTypographyDemo.sourcePath}
+              description={tokensTypographyDemo.description}
+              usageSnippet={tokensTypographyDemo.usageSnippet}
+            >
+              {tokensTypographyDemo.render()}
+            </PreviewBooth>
+
+            <section className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-baseline gap-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                  主题皮肤
+                </h2>
+                <span className="text-xs text-muted-foreground">
+                  三套皮肤共用同一组语义变量；顶栏可实时切换
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {themeAssets.map((asset) => (
+                  <CatalogAssetCard key={asset.name} asset={asset} />
+                ))}
+              </div>
+            </section>
+          </div>
         )}
       </GalleryShell>
 
-      {/* 单一组件点击弹出的代码与 CLI 安装抽屉 */}
       <SingleComponentInspectorSheet
         item={inspectingItem}
         onClose={() => setInspectingItem(null)}

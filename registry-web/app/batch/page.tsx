@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { MoonIcon, SunIcon } from "lucide-react"
+import { ArrowLeftIcon, MoonIcon, SunIcon } from "lucide-react"
 
 import {
   PreviewBooth,
@@ -26,6 +26,7 @@ import { BATCH_SESSION_AGENT_ENTRIES } from "@/app/_demos/batch-session-agent.de
 import { BATCH_SESSION_TREE_ENTRIES } from "@/app/_demos/batch-session-tree.demo"
 import { BATCH_U1_ENTRIES } from "@/app/_demos/batch-u1.demo"
 import { BATCH_U2_ENTRIES } from "@/app/_demos/batch-u2.demo"
+import { readGalleryHash, replaceGalleryHash } from "@/app/_lib/gallery-hash"
 import type { ShowcaseEntry, SingleComponentItem } from "@/app/_demos/types"
 import { THEME_PRESETS, useThemeConfig } from "@/registry/hooks/use-theme-config"
 import { cn } from "@/registry/lib/utils"
@@ -37,6 +38,9 @@ import { Button } from "@/registry/ui/button"
  *
  * 片数、组件数与副标题里的分类计数全部由 demo 数组求和得出，
  * 新增一个 slice 不需要再改文案。
+ *
+ * 深链：/batch/#slice-q1 直接落到对应切片，切换切片时用 replaceState 同步，
+ * 从总览页「该组件在批量画廊」跳过来不会丢上下文。
  */
 interface BatchSlice {
   id: string
@@ -117,6 +121,18 @@ export default function BatchGalleryPage() {
   const active = SLICES.find((slice) => slice.id === activeId) ?? SLICES[0]
   const { mode, skin, setSkin, toggleMode, mounted } = useThemeConfig()
 
+  // 支持 /batch/#slice-q1：从总览页跳过来时直接落到对应切片
+  React.useEffect(() => {
+    const target = readGalleryHash()
+    if (target?.kind !== "slice") return
+    if (SLICES.some((slice) => slice.id === target.id)) setActiveId(target.id)
+  }, [])
+
+  function selectSlice(sliceId: string) {
+    setActiveId(sliceId)
+    replaceGalleryHash(`slice-${sliceId}`)
+  }
+
   const entries = active.entries ?? []
   const items = active.items ?? []
 
@@ -125,9 +141,16 @@ export default function BatchGalleryPage() {
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-sm">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
-            <h1 className="truncate text-base font-semibold tracking-tight">
-              批量组件画廊 · {COMPONENT_COUNT} 件
-            </h1>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="icon-xs" asChild aria-label="返回组件画廊">
+                <a href="../" title="返回组件画廊（按用途找 / 全部资产）">
+                  <ArrowLeftIcon />
+                </a>
+              </Button>
+              <h1 className="truncate text-base font-semibold tracking-tight">
+                批量组件画廊 · {COMPONENT_COUNT} 件
+              </h1>
+            </div>
             <p className="truncate text-xs text-muted-foreground">
               {SLICE_COUNT} 个 slice · {BOOTH_COUNT} 个展位 + {CARD_COUNT} 张单件卡 ·
               数据全部来自确定性 fixtures
@@ -175,7 +198,7 @@ export default function BatchGalleryPage() {
                 key={slice.id}
                 type="button"
                 aria-current={selected ? "true" : undefined}
-                onClick={() => setActiveId(slice.id)}
+                onClick={() => selectSlice(slice.id)}
                 className={cn(
                   "flex shrink-0 flex-col items-start gap-0.5 rounded-xl px-3 py-2 text-left transition-colors",
                   "focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
