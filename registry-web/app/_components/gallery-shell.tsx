@@ -9,7 +9,6 @@ import {
   CopyIcon,
   EyeIcon,
   LayersIcon,
-  LibraryIcon,
   MonitorIcon,
   MoonIcon,
   PaletteIcon,
@@ -486,7 +485,7 @@ export function PreviewBooth({
  *    ① 按用途找（任务分组） ② 全部资产（306 项元数据）
  *    ③ 组合案例（全宽展位） ④ 设计底座（令牌与主题）
  * ============================================================================ */
-export type GalleryView = "purpose" | "assets" | "booths" | "tokens"
+export type GalleryView = "singles" | "compounds" | "tokens"
 
 /** 旧命名别名：页面已在 PR3 切换到 GalleryView，保留以免外部引用断裂 */
 export type CorridorView = GalleryView
@@ -538,43 +537,31 @@ export function GalleryShell({
                 className="hidden data-[orientation=vertical]:h-5 sm:block"
               />
 
-              {/* 核心视图切换器：按用途找 → 全部资产 → 组合案例 → 设计底座 */}
+              {/* 三个顶级板块：单一组件 → 组合组件 → 设计底座 */}
               <nav
                 aria-label="组件画廊入口"
                 className="flex items-center rounded-xl border bg-muted/40 p-0.5"
               >
                 <Button
-                  variant={activeView === "purpose" ? "default" : "ghost"}
+                  variant={activeView === "singles" ? "default" : "ghost"}
                   size="xs"
-                  onClick={() => onViewChange("purpose")}
-                  title="按「我要做什么」查找组件"
+                  onClick={() => onViewChange("singles")}
+                  title="原子组件卡片墙：一行四列，可直接交互"
                 >
                   <CompassIcon className="size-3.5" />
-                  <span>按用途找</span>
+                  <span>单一组件</span>
                   <span className="font-mono text-xs opacity-80 tabular-nums">
                     ({singleCount})
                   </span>
                 </Button>
                 <Button
-                  variant={activeView === "assets" ? "default" : "ghost"}
+                  variant={activeView === "compounds" ? "default" : "ghost"}
                   size="xs"
-                  onClick={() => onViewChange("assets")}
-                  title="全部注册资产的元数据、源码路径与安装命令"
-                >
-                  <LibraryIcon className="size-3.5" />
-                  <span>全部资产</span>
-                  <span className="font-mono text-xs opacity-80 tabular-nums">
-                    ({totalRegistryCount})
-                  </span>
-                </Button>
-                <Button
-                  variant={activeView === "booths" ? "default" : "ghost"}
-                  size="xs"
-                  onClick={() => onViewChange("booths")}
-                  title="整块页面与复合业务块的全宽预览"
+                  onClick={() => onViewChange("compounds")}
+                  title="复合块与整块页面的全宽预览，含该块的源码附件"
                 >
                   <BlocksIcon className="size-3.5" />
-                  <span>组合案例</span>
+                  <span>组合组件</span>
                   <span className="font-mono text-xs opacity-80 tabular-nums">
                     ({compoundCount})
                   </span>
