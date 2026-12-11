@@ -3860,8 +3860,8 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "badge",
         "block-research-types",
+        "chip",
         "empty",
         "utils"
       ],
