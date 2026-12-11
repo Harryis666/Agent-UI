@@ -38,6 +38,10 @@ export interface TurnDeliverableItem {
   tabId?: string
   /** 资源协议地址，如 `werden:survey/...` */
   address?: string
+  /** Tier 1 working document identity. */
+  docId?: string
+  /** Distinguishes process documents, formal Objects, and host-presented files. */
+  origin?: "doc" | "object" | "present"
 }
 
 export interface TurnDeliverableCardProps {
