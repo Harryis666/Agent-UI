@@ -213,8 +213,8 @@ export default function GalleryHomePage() {
     replaceGalleryHash(placement.id)
   }, [])
 
-  // 首屏：解析 #group-* / #slice-* / #card-* / #<placementId>
-  React.useEffect(() => {
+  // 解析 #group-* / #slice-* / #card-* / #<placementId>
+  const applyGalleryHash = React.useCallback(() => {
     const target = readGalleryHash()
     if (!target) return
 
@@ -245,9 +245,14 @@ export default function GalleryHomePage() {
     }
     // 未知锚点：清掉坏 hash，不让地址栏留一个永远滚不到的目标
     replaceGalleryHash("")
-    // 只在挂载时解析一次；之后的跳转都由用户操作驱动
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [goToPlacement])
+
+  // 首屏解析一次；站内只改 hash（不刷新文档）时也要重新解析
+  React.useEffect(() => {
+    applyGalleryHash()
+    window.addEventListener("hashchange", applyGalleryHash)
+    return () => window.removeEventListener("hashchange", applyGalleryHash)
+  }, [applyGalleryHash])
 
   // 视图 / 分组渲染完成后再滚动，避免目标节点还不存在
   React.useEffect(() => {
