@@ -11,6 +11,7 @@ import {
   type GalleryView,
 } from "@/app/_components/gallery-shell"
 import {
+  ASSET_TYPE_META,
   CatalogAssetCard,
   COVERAGE_META,
 } from "@/app/_components/catalog-asset-card"
@@ -23,6 +24,7 @@ import {
 import {
   GALLERY_ASSETS,
   GALLERY_PLACEMENTS,
+  GALLERY_SLICES,
   GALLERY_STATS,
   PLACEMENT_BY_ID,
   type GalleryAsset,
@@ -112,7 +114,10 @@ export default function GalleryHomePage() {
 
   // 深链待滚动目标 + 批量画廊提示
   const [pendingScroll, setPendingScroll] = React.useState<string | null>(null)
-  const [batchNotice, setBatchNotice] = React.useState<string | null>(null)
+  const [batchNotice, setBatchNotice] = React.useState<{
+    slice: string
+    from: "placement" | "slice"
+  } | null>(null)
 
   const q = query.trim().toLowerCase()
 
@@ -191,7 +196,7 @@ export default function GalleryHomePage() {
 
   const goToPlacement = React.useCallback((placement: GalleryPlacement) => {
     if (placement.surface === "batch") {
-      setBatchNotice(placement.slice)
+      setBatchNotice({ slice: placement.slice, from: "placement" })
       return
     }
     setBatchNotice(null)
@@ -214,14 +219,17 @@ export default function GalleryHomePage() {
     if (!target) return
 
     if (target.kind === "group") {
+      const known = GALLERY_GROUPS.some((group) => group.id === target.id)
+      const groupId = known ? target.id : (GALLERY_GROUPS[0]?.id ?? "")
       setView("purpose")
       setShowAllGroups(false)
-      setActiveGroupId(target.id)
-      setPendingScroll(`group-${target.id}`)
+      setActiveGroupId(groupId)
+      setPendingScroll(`group-${groupId}`)
+      if (!known && groupId) replaceGalleryHash(groupHash(groupId))
       return
     }
     if (target.kind === "slice") {
-      setBatchNotice(target.id)
+      setBatchNotice({ slice: target.id, from: "slice" })
       return
     }
     if (target.kind === "card") {
@@ -231,7 +239,12 @@ export default function GalleryHomePage() {
     }
 
     const placement = PLACEMENT_BY_ID.get(target.id)
-    if (placement) goToPlacement(placement)
+    if (placement) {
+      goToPlacement(placement)
+      return
+    }
+    // 未知锚点：清掉坏 hash，不让地址栏留一个永远滚不到的目标
+    replaceGalleryHash("")
     // 只在挂载时解析一次；之后的跳转都由用户操作驱动
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -240,10 +253,20 @@ export default function GalleryHomePage() {
   React.useEffect(() => {
     if (!pendingScroll) return
     const raf = requestAnimationFrame(() => {
-      if (scrollToElement(pendingScroll)) setPendingScroll(null)
+      scrollToElement(pendingScroll)
+      setPendingScroll(null)
     })
     return () => cancelAnimationFrame(raf)
   }, [pendingScroll, view, activeGroupId, showAllGroups])
+
+  // 搜索把当前分组筛空时，让高亮分组与 URL 一起回落到第一个仍有结果的分组
+  React.useEffect(() => {
+    if (showAllGroups || groups.length === 0) return
+    if (groups.some((entry) => entry.group.id === activeGroupId)) return
+    const next = groups[0].group.id
+    setActiveGroupId(next)
+    replaceGalleryHash(groupHash(next))
+  }, [groups, activeGroupId, showAllGroups])
 
   /* ------------------------------ 交互 ------------------------------ */
 
@@ -266,7 +289,7 @@ export default function GalleryHomePage() {
   const groupToolbar = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div
-        role="tablist"
+        role="group"
         aria-label="按用途分组"
         className="flex flex-wrap items-center gap-1.5"
       >
@@ -276,8 +299,7 @@ export default function GalleryHomePage() {
           return (
             <Button
               key={entry.group.id}
-              role="tab"
-              aria-selected={selected}
+              aria-pressed={selected}
               variant={selected ? "secondary" : "ghost"}
               size="xs"
               onClick={() => selectGroup(entry.group.id)}
@@ -293,6 +315,7 @@ export default function GalleryHomePage() {
         <Button
           variant={showAllGroups ? "secondary" : "outline"}
           size="xs"
+          aria-pressed={showAllGroups}
           onClick={() => {
             setShowAllGroups((prev) => !prev)
             replaceGalleryHash("")
@@ -318,7 +341,8 @@ export default function GalleryHomePage() {
           <span className="mr-1 text-xs text-muted-foreground">层级</span>
           {(["all", ...ASSET_TYPES] as const).map((type) => {
             const selected = typeFilter === type
-            const label = type === "all" ? "全部" : type
+            const label =
+              type === "all" ? "全部" : (ASSET_TYPE_META[type]?.label ?? type)
             return (
               <Button
                 key={type}
@@ -393,14 +417,19 @@ export default function GalleryHomePage() {
     </div>
   )
 
+  const batchNoticeSlice = batchNotice
+    ? GALLERY_SLICES.find((slice) => slice.id === batchNotice.slice)
+    : undefined
   const batchNoticeBar = batchNotice ? (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-info/30 bg-info/8 px-3 py-2 text-xs">
       <span className="text-muted-foreground">
-        该组件在批量画廊的「{batchNotice}」切片里：
+        {batchNotice.from === "slice"
+          ? `批量画廊切片「${batchNoticeSlice?.label ?? batchNotice.slice}」：`
+          : `该组件在批量画廊的「${batchNoticeSlice?.label ?? batchNotice.slice}」切片里：`}
       </span>
       <Button variant="outline" size="xs" asChild>
-        <a href={batchSliceHref(batchNotice)}>
-          打开 /batch/#slice-{batchNotice}
+        <a href={batchSliceHref(batchNotice.slice)}>
+          打开 /batch/#slice-{batchNotice.slice}
           <ArrowRightIcon />
         </a>
       </Button>
@@ -443,7 +472,9 @@ export default function GalleryHomePage() {
                 <EmptyTitle>没有匹配的组件</EmptyTitle>
                 <EmptyDescription>
                   试试「会话」「审批」「画布」「表格」，或到「全部资产」里按注册名搜索——
-                  那里也包含 129 项没有独立展位的纯源码资产。
+                  那里也包含 {GALLERY_STATS.coverage.internal +
+                    GALLERY_STATS.coverage.leaf}{" "}
+                  项没有独立展位的纯源码资产。
                 </EmptyDescription>
               </EmptyHeader>
               {searchedAssets.length > 0 && (
@@ -480,11 +511,16 @@ export default function GalleryHomePage() {
                     </div>
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                       {entry.items.map((item) => (
-                        <SingleComponentCard
+                        <div
                           key={item.id}
-                          item={item}
-                          onInspect={setInspectingItem}
-                        />
+                          id={item.id}
+                          className="grid min-w-0 scroll-mt-28"
+                        >
+                          <SingleComponentCard
+                            item={item}
+                            onInspect={setInspectingItem}
+                          />
+                        </div>
                       ))}
                     </div>
                   </section>
