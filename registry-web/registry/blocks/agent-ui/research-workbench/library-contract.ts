@@ -89,7 +89,6 @@ export interface EnginePrefs {
   defaultModel: string
   visionModel: string
   visionEndpoint: string
-  localMineruCommand: string
   pythonCommand: string
   scholarMailto: string
   maxSearchResults: number

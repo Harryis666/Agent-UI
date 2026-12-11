@@ -753,7 +753,7 @@ export function EngineSettings({
           <CredentialRow name="mineruApiKey" data={data} />
           <SettingsRow
             label="高级配置"
-            description="只有自建部署时才需要覆盖本地命令与 Python 解释器路径。"
+            description="只有自建部署时才需要覆盖 Python 解释器路径。"
           >
             <Collapsible>
               <CollapsibleTrigger asChild>
@@ -764,14 +764,6 @@ export function EngineSettings({
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <div className="flex flex-col gap-2 pt-2">
-                  <SavableField
-                    label="本地 MinerU 命令"
-                    value={prefs.localMineruCommand ?? ""}
-                    placeholder="/opt/mineru/bin/mineru"
-                    icon={TerminalIcon}
-                    disabled={!data.onPreferences}
-                    onCommit={(value) => setPref({ localMineruCommand: value })}
-                  />
                   <SavableField
                     label="Python OCR 解释器"
                     value={prefs.pythonCommand ?? ""}
