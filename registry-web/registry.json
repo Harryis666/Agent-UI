@@ -3766,22 +3766,6 @@
       ]
     },
     {
-      "name": "block-research-data",
-      "type": "registry:block",
-      "title": "block-research-data",
-      "dependencies": [],
-      "registryDependencies": [
-        "block-research-types"
-      ],
-      "files": [
-        {
-          "path": "registry/blocks/agent-ui/research-workbench/research-data.ts",
-          "type": "registry:block",
-          "target": "components/blocks/agent-ui/research-workbench/research-data.ts"
-        }
-      ]
-    },
-    {
       "name": "block-research-detail",
       "type": "registry:block",
       "title": "block-research-detail",
@@ -4300,7 +4284,6 @@
         "block-research-agent-row",
         "block-research-canvas-view",
         "block-research-capabilities",
-        "block-research-data",
         "block-research-detail",
         "block-research-dock",
         "block-research-dossier",

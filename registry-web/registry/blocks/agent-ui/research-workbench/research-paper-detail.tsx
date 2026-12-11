@@ -189,14 +189,14 @@ function Reader({
             </EmptyHeader>
             <EmptyContent>
               <div className="flex flex-wrap justify-center gap-2">
-                <Button type="button" size="sm" onClick={() => setNotice("演示数据，获取全文尚未接通。")}>
+                <Button type="button" size="sm" onClick={() => setNotice("获取全文尚未接通。")}>
                   获取全文
                 </Button>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => setNotice("演示数据，关联本地 PDF 尚未接通。")}
+                  onClick={() => setNotice("关联本地 PDF 尚未接通。")}
                 >
                   关联本地 PDF
                 </Button>

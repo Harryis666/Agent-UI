@@ -309,10 +309,9 @@ export function TavottoDetailPane({ real, topicId, openStem, request, previewUrl
         className="flex h-full min-h-0 flex-col items-center justify-center gap-3 p-6 text-center"
       >
         <LayersIcon className="size-8 text-muted-foreground" aria-hidden />
-        <h3 className="text-sm font-semibold text-foreground">Tavotto 科研绘图排版工作室（演示态）</h3>
+        <h3 className="text-sm font-semibold text-foreground">绘图宿主尚未接通</h3>
         <p className="max-w-sm text-xs/relaxed text-muted-foreground">
-          当前工作台处于离线演示数据模式，尚未接通 DSH 宿主桥接。在真实 DSH 宿主启动后，本页签将自动托管本机
-          Tavotto 引擎并挂载当前课题的 figures/ 目录，支持通用原子图与复合图瀑布流选型、32 套科研调色板及 600 dpi 矢量投稿导出。
+          还不能打开 Tavotto 或挂载课题的 figures 目录。接通宿主桥接后再打开这一页。
         </p>
       </div>
     )

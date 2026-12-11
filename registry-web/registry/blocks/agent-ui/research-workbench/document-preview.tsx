@@ -76,6 +76,7 @@ export function DocumentPreview({
   const [firstLine, setFirstLine] = React.useState(1)
   const more = React.useRef<AbortController | null>(null)
   const [text, setText] = React.useState("")
+  const [textAddress, setTextAddress] = React.useState<string>()
   const [eof, setEof] = React.useState(false)
   const [bytes, setBytes] = React.useState<DocumentBytes | undefined>(undefined)
   const [failure, setFailure] = React.useState<string | undefined>(undefined)
@@ -127,6 +128,7 @@ export function DocumentPreview({
         if (controller.signal.aborted) return
         setFirstLine(page.offset)
         setText(page.text)
+        setTextAddress(address)
         setEof(page.eof)
         versionRef.current = page.version
         setLoading(false)
@@ -161,12 +163,16 @@ export function DocumentPreview({
   }, [address, reader])
 
   const loadMore = () => {
-    if (eof || loading || more.current) return
+    if (eof || loading || textAddress !== address || more.current) return
     const offset = firstLine + text.replace(/\n$/, "").split("\n").length
     const controller = new AbortController()
     more.current = controller
     void reader.readText(address, offset, controller.signal).then((page) => {
       if (controller.signal.aborted) return
+      if (page.version !== versionRef.current) {
+        setReloadKey((value) => value + 1)
+        return
+      }
       setText((current) => `${current}${current.endsWith("\n") || current.length === 0 ? "" : "\n"}${page.text}`)
       setEof(page.eof)
     }).catch((error: unknown) => {
@@ -273,7 +279,13 @@ export function DocumentPreview({
         {loading && text.length === 0 && bytes === undefined ? (
           <p className="p-4 text-sm text-muted-foreground">正在读取…</p>
         ) : null}
-        {active === "markdown" ? <MarkdownBody source={text} wrap={wrap} {...(line !== undefined ? { line } : {})} nav={nav} /> : null}
+        {active === "markdown" && textAddress === address ? (
+          <MarkdownBody key={address} address={address} reader={reader} source={text} wrap={wrap} nav={nav}
+            {...(line !== undefined ? { line } : {})}
+            {...(failure !== undefined ? { failure } : {})}
+            {...(!loading && !eof ? { onLoadMore: loadMore } : {})}
+          />
+        ) : null}
         {active === "code" || active === "text" ? (
           <CodeBody
              firstLine={firstLine}
@@ -343,7 +355,19 @@ function Notice({ title, detail, children }: { title: string; detail?: string; c
   )
 }
 
-function MarkdownBody({ source, wrap, line, nav }: { source: string; wrap: boolean; line?: number; nav: number }) {
+function MarkdownBody({ address, reader, source, wrap, line, nav, failure, onLoadMore }: {
+  address: string; reader: DocumentPreviewReader; source: string; wrap: boolean; line?: number; nav: number
+  failure?: string; onLoadMore?: () => void
+}) {
+  const renderImage = React.useCallback((href: string, alt: string) => {
+    let path: string
+    try { path = decodeURIComponent(href).replace(/^\.\//, "") } catch { return null }
+    // Only a raster image below the document's own directory; no remotes, traversal,
+    // SVG, query strings, or inline HTML payloads are sent to the workspace reader.
+    if (!/^(?:[\w-][\w .-]*\/)*[\w-][\w .-]*\.(?:png|jpe?g|webp|gif)$/i.test(path)) return null
+    const target = siblingAddress(address, path)
+    return target === undefined ? null : <MarkdownAsset key={target} address={target} reader={reader} mediaType={mediaTypeFor(path)} alt={alt} />
+  }, [address, reader])
   const front = readFrontmatter(source)
   const scroller = React.useRef<HTMLDivElement>(null)
   React.useEffect(() => {
@@ -367,8 +391,54 @@ function MarkdownBody({ source, wrap, line, nav }: { source: string; wrap: boole
       {front.raw !== undefined && front.fields === undefined ? (
         <pre className="mb-4 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs">{front.raw}</pre>
       ) : null}
-      <MarkdownView source={front.body} headingOffset={2} />
+      <MarkdownView source={front.body} headingOffset={2} allowHtmlTables renderLocalImage={renderImage} />
+      {failure !== undefined ? <p role="status" className="text-sm text-muted-foreground">{failure}</p> : null}
+      {onLoadMore !== undefined ? (
+        <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onLoadMore}>加载更多</Button>
+      ) : null}
     </div>
+  )
+}
+
+function MarkdownAsset({ address, reader, alt, mediaType }: {
+  address: string; reader: DocumentPreviewReader; alt: string; mediaType: string
+}) {
+  const target = React.useRef<HTMLSpanElement>(null)
+  const [url, setUrl] = React.useState<string>()
+  const [failed, setFailed] = React.useState(false)
+  React.useEffect(() => {
+    const controller = new AbortController()
+    let blob: string | undefined
+    const load = () => {
+      void reader.readBytes(address, controller.signal).then(({ data }) => {
+        if (controller.signal.aborted) return
+        blob = URL.createObjectURL(new Blob([Uint8Array.from(data)], { type: mediaType }))
+        setUrl(blob)
+      }, () => { if (!controller.signal.aborted) setFailed(true) })
+    }
+    // Wait until the placeholder is near the viewport before fetching paper figures.
+    const observer = typeof IntersectionObserver === "function" && target.current
+      ? new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer?.disconnect()
+        load()
+      }, { rootMargin: "160px" })
+      : undefined
+    if (observer && target.current) observer.observe(target.current)
+    else load()
+    return () => {
+      observer?.disconnect()
+      controller.abort()
+      if (blob !== undefined) URL.revokeObjectURL(blob)
+    }
+  }, [address, mediaType, reader])
+  return (
+    <span ref={target} data-slot="document-markdown-image" className="block">
+      {url !== undefined && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt={alt} className="h-auto max-w-full rounded-lg" onError={() => setFailed(true)} />
+      ) : <span className="text-muted-foreground">{alt}{failed ? "（图片不可用）" : null}</span>}
+    </span>
   )
 }
 

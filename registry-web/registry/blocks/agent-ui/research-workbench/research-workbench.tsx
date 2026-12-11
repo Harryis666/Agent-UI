@@ -23,33 +23,6 @@ import {
 import { TavottoDetailPane, extractOpenStemFromAddress } from "./tavotto-panel"
 import { SentenceDetailView } from "./sentence-detail-view"
 import { WritingProvenancePanel } from "./writing-provenance-panel"
-
-import {
-  DEMO_AGENTS,
-  DEMO_CHECKS,
-  DEMO_DETAIL_TABS,
-  DEMO_NODE_TAB_ID,
-  libraryPaperTab,
-  DEMO_DOSSIER_HEADLINE,
-  DEMO_DOSSIER_INTERESTS,
-  DEMO_EDGES,
-  DEMO_EXPERIMENTS,
-  DEMO_GLOSSARY_TERMS,
-  DEMO_GRAPH_NODES,
-  DEMO_INSPIRATIONS,
-  DEMO_MATERIALS,
-  DEMO_MODULES,
-  DEMO_PAPERS,
-  DEMO_QUICK_ACTIONS,
-  DEMO_RETRIEVAL,
-  DEMO_SKILL_ITEMS,
-  DEMO_TEXT_MATERIALS,
-  DEMO_TOPICS,
-  DEMO_USER_NAME,
-  DEMO_USER_ROLE,
-  DEMO_WORKSPACE_DEGRADED,
-  DEMO_WORKSPACE_ENTRIES,
-} from "./research-data"
 import { ResearchAccountDialog } from "./research-account-dialog"
 import { ResearchAgentRow } from "./research-agent-row"
 import { ResearchCanvasView } from "./research-canvas-view"
@@ -67,7 +40,7 @@ import { ResearchTopbar } from "./research-topbar"
 import { ResearchSidebar } from "./research-sidebar"
 import { ResearchSkillHub } from "./research-skill-hub"
 import { fileAddress, filePath, splitFileLocation } from "./document-source"
-import { focusPaperTab, researchContributionViews, upsertDetailTab } from "./research-types"
+import { researchContributionViews, upsertDetailTab } from "./research-types"
 import type {
   ResearchAccountModalMode,
   ResearchAgent,
@@ -213,34 +186,36 @@ function newGuideTab(): ResearchDetailTab {
 const MAIN_SCREENS: ResearchScreen[] = ["home", "stream", "canvas"]
 const DETAIL_SCREENS: ResearchScreen[] = ["home", "stream", "canvas", "library"]
 
+const EMPTY_RETRIEVAL = { mode: "keyword" as const, degraded: true, reason: "检索尚未就绪" }
+
 export function ResearchWorkbench({
   className,
-  userName = DEMO_USER_NAME,
-  userRole = DEMO_USER_ROLE,
-  demo = true,
+  userName = "",
+  userRole = "",
+  demo = false,
   collapsed = false,
-  agents = DEMO_AGENTS,
-  topics = DEMO_TOPICS,
-  edges = DEMO_EDGES,
-  graphNodes = DEMO_GRAPH_NODES,
-  quickActions = DEMO_QUICK_ACTIONS,
-  inspirations = DEMO_INSPIRATIONS,
-  materials = DEMO_MATERIALS,
-  glossaryTerms = DEMO_GLOSSARY_TERMS,
-  papers = DEMO_PAPERS,
-  experiments = DEMO_EXPERIMENTS,
+  agents = [],
+  topics = [],
+  edges = [],
+  graphNodes = [],
+  quickActions = [],
+  inspirations = [],
+  materials = [],
+  glossaryTerms = [],
+  papers = [],
+  experiments = [],
   experimentLandscape,
-  textMaterials = DEMO_TEXT_MATERIALS,
+  textMaterials = [],
   autoOrganize,
   onTriggerAutoOrganize,
-  retrieval = DEMO_RETRIEVAL,
-  modules = DEMO_MODULES,
-  skillItems = DEMO_SKILL_ITEMS,
-  checks = DEMO_CHECKS,
-  dossierHeadline = DEMO_DOSSIER_HEADLINE,
-  dossierInterests = DEMO_DOSSIER_INTERESTS,
-  workspaceEntries = DEMO_WORKSPACE_ENTRIES,
-  workspaceDegraded = DEMO_WORKSPACE_DEGRADED,
+  retrieval = EMPTY_RETRIEVAL,
+  modules = [],
+  skillItems = [],
+  checks = [],
+  dossierHeadline = "",
+  dossierInterests = [],
+  workspaceEntries = [],
+  workspaceDegraded = "",
   agentHub,
   renderAgentHub,
   renderCanvas,
@@ -666,18 +641,13 @@ export function ResearchWorkbench({
     openTab(tab, replaceId)
   }
 
-  /** 演示路由：`werden:<kind>/<id>` 落到演示页签。外部先拿到机会。 */
+  /** `werden:<kind>/<id>` is resolved by the host bridge. */
   function openAddress(address: string) {
-    if (onOpenAddress?.(address) === true) return
     const [path, hash] = address.split("#")
     const base = path ?? address
     const line = hash?.startsWith("L") ? Number(hash.slice(1)) : undefined
-    const tab = DEMO_DETAIL_TABS.find(
-      (item) => item.address === base || base.endsWith(`/${item.id}`)
-    )
-    if (tab === undefined) return
-    if (line !== undefined && Number.isFinite(line)) openTab(focusPaperTab(tab, line))
-    else openTab(tab)
+    if (line !== undefined && Number.isFinite(line) && onOpenAddress?.(base) === true) return
+    onOpenAddress?.(address)
   }
 
   function enterCanvasTopic(next: string, objectId?: string) {
@@ -694,12 +664,9 @@ export function ResearchWorkbench({
     const reference = objectReference(node)
     if (!reference) return
     if (!node.ghost && onOpenAddress?.(reference.address) === true) return
-    const presetId = DEMO_NODE_TAB_ID[node.id]
-    const supplied = DEMO_DETAIL_TABS.find((tab) => demo && (tab.address === reference.address || (presetId !== undefined && tab.id === presetId)))
     openTab({
-      ...supplied,
       id: node.ghost ? `ghost:${node.topicId}:${node.id}` : `object:${node.id}`,
-      kind: supplied?.kind ?? detailKindFor(node.kind),
+      kind: detailKindFor(node.kind),
       address: reference.address,
       title: reference.title,
       ...(node.ghost ? { ghost: node.ghost, previewTopicId: node.topicId } : {}),
@@ -747,18 +714,18 @@ export function ResearchWorkbench({
   }
 
   function openMaterial(materialId: string) {
-    if (!demo && onOpenAddress?.(`werden:material/${materialId}`) === true) return
+    if (onOpenAddress?.(`werden:material/${materialId}`) === true) return
     const material = materials.find((item) => item.id === materialId)
+    const sourceLabel = material?.paperTitle !== undefined
+      ? `${material.paperTitle}${material.page !== undefined ? ` · 第 ${material.page} 页` : ""}`
+      : material?.title
     openTab({
       id: `material-${materialId}`,
       kind: "material",
       address: `werden:material/${materialId}`,
       title: material?.title ?? "素材",
-      sourceLabel:
-        material?.paperTitle !== undefined
-          ? `演示素材 · ${material.paperTitle}${material.page !== undefined ? ` · 第 ${material.page} 页` : ""}`
-          : "演示素材",
-      paragraphs: [material?.caption ?? "这是演示素材。"],
+      ...(sourceLabel ? { sourceLabel } : {}),
+      ...(material?.caption ? { paragraphs: [material.caption] } : {}),
       ...(material?.page !== undefined
         ? {
             anchors: [
@@ -775,11 +742,6 @@ export function ResearchWorkbench({
   }
 
   function openPaper(paperId: string) {
-    if (!onLoadPaperReader) {
-      const paper = papers.find((item) => item.id === paperId)
-      const preset = paper && libraryPaperTab(paper)
-      if (preset) { openTab(preset); return }
-    }
     setScreen("library")
     setLibraryView("papers")
     setSelectedPaperId(paperId)

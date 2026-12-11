@@ -17,13 +17,31 @@ import { cn } from "@/registry/lib/utils"
 
 import {
   DEMO_AGENTS,
+  DEMO_USER_NAME,
+  DEMO_USER_ROLE,
+  DEMO_EDGES,
+  DEMO_QUICK_ACTIONS,
+  DEMO_INSPIRATIONS,
+  DEMO_MATERIALS,
+  DEMO_GLOSSARY_TERMS,
+  DEMO_PAPERS,
+  DEMO_EXPERIMENTS,
+  DEMO_TEXT_MATERIALS,
+  DEMO_RETRIEVAL,
+  DEMO_MODULES,
+  DEMO_SKILL_ITEMS,
+  DEMO_CHECKS,
+  DEMO_DOSSIER_HEADLINE,
+  DEMO_DOSSIER_INTERESTS,
+  DEMO_WORKSPACE_ENTRIES,
+  DEMO_WORKSPACE_DEGRADED,
   DEMO_DETAIL_TABS,
   DEMO_DOSSIER_METRICS,
   DEMO_GRAPH_NODES,
   DEMO_LINK_PAPER,
   DEMO_RUNNING_AGENT_IDS,
   DEMO_TOPICS,
-} from "@/registry/blocks/agent-ui/research-workbench/research-data"
+} from "./research-demo-data"
 import { splitFileLocation } from "@/registry/blocks/agent-ui/research-workbench/document-source"
 import { ResearchWorkbench } from "@/registry/blocks/agent-ui/research-workbench/research-workbench"
 import { createDemoDocumentReader } from "@/app/research-workbench/demo-documents"
@@ -604,6 +622,25 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
       agentHubCount={5}
       {...(className !== undefined ? { className } : {})}
       demo
+      userName={DEMO_USER_NAME}
+      userRole={DEMO_USER_ROLE}
+      agents={DEMO_AGENTS}
+      edges={DEMO_EDGES}
+      quickActions={DEMO_QUICK_ACTIONS}
+      inspirations={DEMO_INSPIRATIONS}
+      materials={DEMO_MATERIALS}
+      glossaryTerms={DEMO_GLOSSARY_TERMS}
+      papers={DEMO_PAPERS}
+      experiments={DEMO_EXPERIMENTS}
+      textMaterials={DEMO_TEXT_MATERIALS}
+      retrieval={DEMO_RETRIEVAL}
+      modules={DEMO_MODULES}
+      skillItems={DEMO_SKILL_ITEMS}
+      checks={DEMO_CHECKS}
+      dossierHeadline={DEMO_DOSSIER_HEADLINE}
+      dossierInterests={DEMO_DOSSIER_INTERESTS}
+      workspaceEntries={DEMO_WORKSPACE_ENTRIES}
+      workspaceDegraded={DEMO_WORKSPACE_DEGRADED}
       screen={screen}
       sessionId={sessionId}
       documentReader={documentReader}

@@ -383,7 +383,7 @@ export function ModelRoutingSettings({
           <AlertTriangleIcon aria-hidden />
           <AlertTitle>尚未检测到可用模型</AlertTitle>
           <AlertDescription>
-            当前对话处于演示 / 降级状态，请先在 DSH 宿主完成模型提供方配置。
+            当前对话处于降级状态，请先在 DSH 宿主完成模型提供方配置。
             {data.onReturnToHost ? (
               <Button type="button" size="xs" variant="outline" className="ms-2" onClick={data.onReturnToHost}>
                 返回 DSH 配置
