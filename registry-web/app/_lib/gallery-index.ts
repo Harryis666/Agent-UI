@@ -4,9 +4,28 @@ export type GallerySurface = "page" | "batch"
 export type GalleryCoverage = "previewed" | "internal" | "leaf" | "theme"
 export type GalleryPlacementKind = "booth" | "card"
 
+/** registry.json 的 type 形如 `registry:ui`；画廊 UI 只关心后半段 */
+export type GalleryAssetType = "block" | "ui" | "lib" | "hook" | "theme"
+
+/** registry.json 目前只产出这五种 type；新增类型必须在这里显式登记 */
+const REGISTRY_TYPE_TO_ASSET_TYPE: Record<string, GalleryAssetType> = {
+  "registry:block": "block",
+  "registry:ui": "ui",
+  "registry:lib": "lib",
+  "registry:hook": "hook",
+  "registry:theme": "theme",
+}
+
+function assetTypeOf(type: string): GalleryAssetType {
+  const mapped = REGISTRY_TYPE_TO_ASSET_TYPE[type]
+  // 不静默降级：未知类型直接让构建期的静态预渲染失败，而不是变成一张没有任何分组的卡片
+  if (!mapped) throw new Error(`画廊索引遇到未登记的 registry type：${type}`)
+  return mapped
+}
+
 export interface GalleryAsset {
   name: string
-  type: string
+  type: GalleryAssetType
   /** registry.json 里的中文标题；无标题时回落为注册名 */
   title: string
   /** registry.json 里的一句话说明（最长 200 字） */
@@ -57,7 +76,13 @@ export interface GalleryStats {
  */
 export const GALLERY_STATS = snapshot.stats as GalleryStats
 export const GALLERY_SLICES = snapshot.slices as readonly GallerySlice[]
-export const GALLERY_ASSETS = snapshot.assets as readonly GalleryAsset[]
+export const GALLERY_ASSETS: readonly GalleryAsset[] = (
+  snapshot.assets as readonly (Omit<GalleryAsset, "type"> & { type: string })[]
+).map((asset) => ({
+  ...asset,
+  // 快照保留 registry.json 原文（registry:ui），UI 只拿到 ui / block …
+  type: assetTypeOf(asset.type),
+}))
 export const GALLERY_PLACEMENTS = snapshot.placements as readonly GalleryPlacement[]
 export const GALLERY_DUPLICATES = snapshot.duplicates as readonly {
   asset: string

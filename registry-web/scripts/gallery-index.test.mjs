@@ -154,3 +154,29 @@ test("落盘的 gallery-snapshot.json 与源码一致（漂移检测）", () => 
     "快照漂移：请运行 pnpm --dir registry-web gallery:write"
   )
 })
+
+test("用途分组：85 个单一组件各归一组，且分组与层级正交", () => {
+  const groupsFile = path.join(ROOT, "app", "_lib", "gallery-groups.json")
+  const groups = JSON.parse(fs.readFileSync(groupsFile, "utf8")).groups
+  const singles = snapshot.placements
+    .filter((placement) => placement.slice === "singles")
+    .map((placement) => placement.asset)
+  const members = groups.flatMap((group) => group.members)
+
+  assert.equal(groups.length, 8)
+  assert.equal(members.length, singles.length)
+  assert.equal(new Set(members).size, members.length, "同一个注册名只能归入一个分组")
+  assert.deepEqual([...members].sort(), [...singles].sort())
+
+  assert.equal(new Set(groups.map((group) => group.id)).size, groups.length)
+  for (const group of groups) {
+    assert.ok(group.label.length > 0, `${group.id} 缺少 label`)
+    assert.ok(group.hint.length >= 8, `${group.id} 的 hint 太短，无法说明用途`)
+  }
+
+  // buildSnapshot 在模块加载时已跑过一遍校验；这里再断言总数，防止两边口径漂移
+  const registry = JSON.parse(
+    fs.readFileSync(path.join(ROOT, "registry.json"), "utf8")
+  )
+  assert.equal(registry.items.length, snapshot.stats.registry.total)
+})
