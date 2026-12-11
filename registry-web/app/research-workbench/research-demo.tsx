@@ -602,7 +602,7 @@ export function ResearchWorkbenchDemo({ className }: { className?: string }) {
         onOpenSentence: id => { const c = DEMO_CITATIONS[id]; if (c) handleOpenCitation(c) },
         onUseSentence: id => { const c = DEMO_CITATIONS[id]; if (c?.quote) { setDraft(c.quote); setScreen('stream') } },
         onOpenExperiment: () => openHref(DEMO_LINK_PAPER),
-        ingest: { running: true, paused: false, done: 1, total: 2, mineruChannel: '本地', jobs: [
+        ingest: { running: true, paused: false, done: 1, total: 2, mineruChannel: '云端', jobs: [
           { sourceId: 'sample-paper', title: '乘波体前缘热流研究（演示）', stage: 'deriving', parseDone: true, deriveDone: false, embedDone: false, extractor: 'mineru-cli' },
           { sourceId: 'sample-finished', title: '前缘半径的敏感度分析（演示）', stage: 'ready', parseDone: true, deriveDone: true, embedDone: true, condenseDone: true, condenseStatus: 'degraded', condenseReason: '演示：模型未连接', extractor: 'mineru-cli' },
         ] },

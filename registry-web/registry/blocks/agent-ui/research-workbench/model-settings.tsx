@@ -735,19 +735,9 @@ export function EngineSettings({
         <SettingsCard>
           <SettingsRow
             label="解析通道"
-            description="自动优选会在本地与云端之间挑选当前可用的通道。"
+            description="文献解析固定使用 MinerU 云端（需配置 MinerU API Key）；解析结果与降级原因见素材库入库队列。"
           >
-            <SegmentedSetting
-              ariaLabel="解析通道"
-              value={prefs.mineruChannel}
-              disabled={!data.onPreferences}
-              options={[
-                { id: "auto", label: "自动优选" },
-                { id: "local", label: "本地 CLI" },
-                { id: "cloud", label: "云端精准" },
-              ]}
-              onChange={(channel) => setPref({ mineruChannel: channel })}
-            />
+            <Badge variant="outline">MinerU 云端</Badge>
           </SettingsRow>
           <SettingsRow
             label="后台入库自动整理"
@@ -760,20 +750,7 @@ export function EngineSettings({
               onCheckedChange={(value) => setPref({ autoIngest: value })}
             />
           </SettingsRow>
-          <SettingsRow
-            label="允许向云端上传科研 PDF"
-            description="未发表手稿或涉密数据建议保持关闭，改用本地 CLI 或 PDF.js 纯文本。"
-          >
-            <Switch
-              aria-label="允许向云端上传科研 PDF"
-              checked={prefs.allowCloudUpload ?? false}
-              disabled={!data.onPreferences}
-              onCheckedChange={(value) => setPref({ allowCloudUpload: value })}
-            />
-          </SettingsRow>
-          {prefs.mineruChannel === "auto" || prefs.mineruChannel === "cloud" ? (
-            <CredentialRow name="mineruApiKey" data={data} />
-          ) : null}
+          <CredentialRow name="mineruApiKey" data={data} />
           <SettingsRow
             label="高级配置"
             description="只有自建部署时才需要覆盖本地命令与 Python 解释器路径。"
@@ -808,7 +785,8 @@ export function EngineSettings({
             </Collapsible>
           </SettingsRow>
           <p className="py-2 pe-5 text-xs/relaxed text-muted-foreground">
-            MinerU 不可用时会自动退回 PDF.js 纯文本层，不生成图表切片，并如实标示降级。
+            MinerU 云端是唯一的解析通道。缺凭据、鉴权失败、超额或超时都会让作业显式失败，并把原因写进入库队列，
+            不再退化为纯文本层。
           </p>
         </SettingsCard>
       </div>
@@ -951,19 +929,19 @@ export function EngineSettings({
           <CloudIcon aria-hidden />
           <AlertTitle>部分引擎处于降级状态</AlertTitle>
           <AlertDescription>
-            检索会更偏向关键词匹配，解析会退回纯文本；界面上会如实标注降级原因。
+            检索会更偏向关键词匹配；解析失败不会静默降级，原因写在入库队列里。
           </AlertDescription>
         </Alert>
       ) : null}
       <ServiceAccordionCard
         icon={GlobeIcon}
         title="云端解析隐私提示"
-        summary="开启云端上传前，请确认手稿与数据已获授权"
+        summary="云端解析会把 PDF 发送到 MinerU，请确认手稿与数据已获授权"
         status="ready"
       >
         <p>
-          云端通道会把 PDF 发送到你配置的 MinerU 服务。未发表手稿、受限数据或第三方版权材料请保持关闭，
-          改用本地 CLI 或 PDF.js 纯文本。
+          解析会把 PDF 发送到你配置的 MinerU 云端服务，这是当前唯一的解析通道。
+          未发表手稿、受限数据或第三方版权材料，请在获得授权后再导入。
         </p>
         <p className="flex items-center gap-1.5">
           <DatabaseIcon aria-hidden className="size-3.5" />

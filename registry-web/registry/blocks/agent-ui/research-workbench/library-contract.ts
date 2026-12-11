@@ -85,8 +85,6 @@ export interface PackageStatus {
 }
 export interface EnginePrefs {
   autoIngest: boolean
-  allowCloudUpload: boolean
-  mineruChannel: "auto" | "local" | "cloud"
   digupDownloadSource: "huggingface" | "hf-mirror" | "local"
   defaultModel: string
   visionModel: string
