@@ -26,9 +26,9 @@ import {
   EmptyTitle,
 } from "@/registry/ui/empty"
 
-import registryData from "@/registry.json"
+import { GALLERY_STATS } from "@/app/_lib/gallery-index"
 
-const TOTAL_REGISTRY_ASSETS = registryData.items.length
+const TOTAL_REGISTRY_ASSETS = GALLERY_STATS.registry.total
 
 const CATEGORY_ORDER: Array<"all" | SingleComponentCategory> = [
   "all",
