@@ -578,7 +578,7 @@ export function GalleryShell({
               </nav>
             </div>
 
-            {/* 右侧：检索 + 18 态皮肤/密度/亮暗实时切换 */}
+            {/* 右侧：检索 + 9 皮肤/密度/亮暗实时切换（9 × 2 × 3 = 54 态） */}
             <div className="flex flex-wrap items-center gap-2">
               <InputGroup className="h-8 w-44 sm:w-56">
                 <InputGroupAddon align="inline-start">
@@ -592,22 +592,43 @@ export function GalleryShell({
                 />
               </InputGroup>
 
-              <div
-                role="group"
-                aria-label="切换主题皮肤"
-                className="flex items-center rounded-lg border bg-muted/40 p-0.5"
-              >
-                {THEME_PRESETS.map((preset) => (
-                  <Button
-                    key={preset.value}
-                    variant={skin === preset.value ? "secondary" : "ghost"}
-                    size="xs"
-                    title={preset.description}
-                    onClick={() => setSkin(preset.value)}
-                  >
-                    {preset.label}
-                  </Button>
-                ))}
+              <div className="flex items-center gap-1.5 rounded-lg border bg-muted/40 p-0.5 pl-2">
+                <span className="text-2xs text-muted-foreground">皮肤</span>
+                <div
+                  role="group"
+                  aria-label="切换主题皮肤"
+                  className="flex items-center gap-0.5"
+                >
+                  {THEME_PRESETS.map((preset) => (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      aria-label={`${preset.label}：${preset.description}`}
+                      aria-pressed={skin === preset.value}
+                      title={`${preset.label} — ${preset.description}`}
+                      onClick={() => setSkin(preset.value)}
+                      className="grid size-6 place-items-center rounded-full transition-colors hover:bg-muted"
+                    >
+                      <span
+                        data-theme={preset.value}
+                        className="flex items-center justify-center"
+                      >
+                        <span
+                          className={cn(
+                            "size-3 rounded-full border border-foreground/15",
+                            skin === preset.value &&
+                              "ring-2 ring-ring ring-offset-1 ring-offset-background"
+                          )}
+                          style={{ backgroundColor: "var(--primary)" }}
+                        />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <span className="min-w-14 pr-1.5 text-xs font-medium">
+                  {THEME_PRESETS.find((preset) => preset.value === skin)?.label ??
+                    skin}
+                </span>
               </div>
 
               <div
